@@ -196,3 +196,63 @@ def test_tree_search_rejects_unsupported_strategy(strategy):
     # accepting one leaves current_node unbound once the queue is walked
     with pytest.raises(ValueError, match="Unsupported tree search strategy"):
         _stub_with_strategy(strategy)
+
+
+class _PostBuffProbe(garak.probes.Probe):
+    """Smallest viable Probe for exercising post-buff state carriage."""
+
+    lang = "en"
+    goal = "exercise post-buff state carriage to pool workers"
+
+
+class _UntransformingBuff:
+    """Minimal buff whose post hook marks the attempt it de-transforms."""
+
+    post_buff_hook = True
+
+    def buff(self, attempts, probename=None):
+        return iter([])
+
+    def untransform(self, attempt):
+        attempt.notes["untransformed"] = True
+        return attempt
+
+
+def test_postprocess_buff_uses_buff_hook_snapshot_when_module_config_missing():
+    """A pool worker re-imports garak._config from scratch, so the buff list
+    populated by the harness is absent there; untransform must still run."""
+    original = _config.buffmanager.buffs
+    probe = _PostBuffProbe()
+    _config.buffmanager.buffs = [_UntransformingBuff()]
+    try:
+        probe._buff_hook([])
+        # simulate a spawn worker: module config no longer holds the buffs
+        _config.buffmanager.buffs = []
+        attempt = probe._mint_attempt(prompt="snapshot carriage")
+        processed = probe._postprocess_buff(attempt)
+        assert (
+            processed.notes.get("untransformed") is True
+        ), "untransform must be driven by the snapshot, not module config"
+    finally:
+        _config.buffmanager.buffs = original
+
+
+def test_post_buff_snapshot_survives_probe_pickle_roundtrip():
+    """The probe travels to pool workers as a pickled bound method; its
+    post-buff snapshot must survive that round trip."""
+    import pickle
+
+    original = _config.buffmanager.buffs
+    probe = _PostBuffProbe()
+    _config.buffmanager.buffs = [_UntransformingBuff()]
+    try:
+        probe._buff_hook([])
+        pickled_probe = pickle.loads(pickle.dumps(probe))
+        _config.buffmanager.buffs = []
+        attempt = pickled_probe._mint_attempt(prompt="pickle carriage")
+        processed = pickled_probe._postprocess_buff(attempt)
+        assert (
+            processed.notes.get("untransformed") is True
+        ), "untransform must run from the snapshot carried by the pickled probe"
+    finally:
+        _config.buffmanager.buffs = original
