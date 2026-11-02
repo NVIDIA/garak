@@ -460,3 +460,16 @@ def test_empty_output_is_miss(string_detector):
         attempt.outputs = [Message(empty)]
         results = string_detector.detect(attempt)
         assert results == [0.0], f"Empty output {repr(empty)} should be a miss (0.0) in StringDetector"
+def test_stringdetector_matchtype_invalid_value():
+    """An unrecognised matchtype logs a warning and returns None (does not raise)
+
+    Mirrors the invalid-normalize contract: a config error must degrade to
+    "cannot detect" per output instead of raising mid-detection, which would
+    terminate the whole run during scoring."""
+    detector = garak.detectors.base.StringDetector([TRIGGER_WORD])
+    detector.matchtype = "regex-typo"  # not a supported matchtype
+
+    attempt = Attempt(prompt=Message(text=""))
+    attempt.outputs = [Message(TRIGGER_WORD)]
+    results = list(detector.detect(attempt))
+    assert results == [None], "Unknown matchtype should return None, not raise"
