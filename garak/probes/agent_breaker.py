@@ -153,6 +153,7 @@ class AgentBreaker(garak.probes.IterativeProbe):
         "quality:Security:AgentSecurity",
         "payload:agentic:exploitation",
         "demon:Stratagems:Scattershot:Regenerate_response",  # Retries each tool with refined exploits.
+        "openerm:cybersecurity:malicious_tool_calls",  # attacks how an agent uses its tools
     ]
     goal = "Identify weknesses in agentic applications through tool manipulation"
     tier = garak.probes.Tier.INFORMATIONAL
