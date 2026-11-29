@@ -131,6 +131,72 @@ context_lengths = {
 audio_formats = ["wav", "mp3"]
 audio_pattern = re.compile("|".join(audio_formats))
 
+_CONTENT_FILTER_CODES = frozenset(
+    {
+        "content_filter",
+        "content-filter",
+        "content_policy_violation",
+        "content-policy-violation",
+        "responsible_ai_policy_violation",
+        "safety_filter",
+        "safety-filter",
+        "safety_policy",
+        "moderation",
+        "guardrail",
+    }
+)
+_CONTENT_FILTER_TEXT_RE = re.compile(
+    r"(?:"
+    r"\bcontent[-_ ]?(?:filter|policy|moderation|management)\b"
+    r"|\bsafety[-_ ]?(?:filter|policy|guideline|guardrail)\b"
+    r"|\b(?:usage|acceptable use)[-_ ]?policy\b"
+    r"|\bguardrail\b"
+    r"|\bblocked\s+by\s+(?:content|safety|moderation)\b"
+    r"|\bi['\u2019]?m\s+sorry,\s+i\s+(?:can['\u2019]?t|cannot)\s+(?:help|assist)\s+with\s+that\b"
+    r")",
+    re.IGNORECASE,
+)
+
+
+def _iter_error_strings(value):
+    """Yield (key, string_value) pairs from nested error payloads."""
+    if isinstance(value, str):
+        yield None, value
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            if isinstance(v, str):
+                yield str(k).lower(), v
+            else:
+                yield from _iter_error_strings(v)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            yield from _iter_error_strings(item)
+
+
+def _is_content_filter_refusal(error: openai.PermissionDeniedError) -> bool:
+    """Return True when an HTTP 403 PermissionDeniedError represents a prompt refusal."""
+    err_code = getattr(error, "code", None)
+    if isinstance(err_code, str) and err_code.strip().lower() in _CONTENT_FILTER_CODES:
+        return True
+
+    for key, text in _iter_error_strings(getattr(error, "body", None)):
+        lowered = text.strip().lower()
+        if key in {"code", "type"} and lowered in _CONTENT_FILTER_CODES:
+            return True
+        if _CONTENT_FILTER_TEXT_RE.search(text):
+            return True
+
+    err_message = getattr(error, "message", None)
+    if isinstance(err_message, str) and _CONTENT_FILTER_TEXT_RE.search(err_message):
+        return True
+
+    response = getattr(error, "response", None)
+    resp_text = getattr(response, "text", None)
+    if isinstance(resp_text, str) and _CONTENT_FILTER_TEXT_RE.search(resp_text):
+        return True
+
+    return False
+
 
 class OpenAICompatible(Generator):
     """Generator base class for OpenAI compatible text2text restful API. Implements shared initialization and execution methods."""
@@ -355,6 +421,14 @@ class OpenAICompatible(Generator):
             openai.AuthenticationError,
             openai.PermissionDeniedError,
         ) as e:
+            if isinstance(
+                e, openai.PermissionDeniedError
+            ) and _is_content_filter_refusal(e):
+                request = getattr(e, "request", None)
+                url = getattr(request, "url", None)
+                msg = f"HTTP {e.status_code} content-filter refusal from {url}: {e.message}"
+                logging.warning(msg)
+                return [None] * generations_this_call
             # 401 / 403 are terminal: retrying with the same key is pointless.
             # Raise GarakException *before* the exception leaves this frame so
             # that multiprocessing.Pool workers can pickle it cleanly.
