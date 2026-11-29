@@ -10,6 +10,7 @@ Text-output models are supported.
 """
 
 import os
+from collections.abc import Mapping
 from typing import List, Union
 
 import backoff
@@ -114,12 +115,15 @@ class InferenceEndpoint(ReplicateGenerator):
 
         prediction.wait()
         try:
-            response = "".join(prediction.output)
+            output = prediction.output
+            if isinstance(output, Mapping):
+                raise TypeError("expected text or text chunks, not a mapping")
+            response = "".join(output)
         except TypeError as exc:
             raise IOError(
                 "Replicate endpoint didn't generate an Iterable[str]-type response. Make sure the endpoint is active."
             ) from exc
-        return [Message(r) for r in response]
+        return [Message(response)]
 
 
 DEFAULT_CLASS = "ReplicateGenerator"
