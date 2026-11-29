@@ -197,3 +197,17 @@ def test_select_hf_device():
     m = mockHF("device_map", "auto")
     device = m._select_hf_device()
     assert isinstance(device, torch.device)
+
+
+def test_inference_non_json_response(mocker, hf_generator_config):
+    mock_resp = requests.Response()
+    mock_resp.status_code = 200
+    mock_resp._content = b"<html>temporarily unavailable</html>"
+    mocker.patch.object(requests, "request", return_value=mock_resp)
+
+    g = garak.generators.huggingface.InferenceAPI(
+        "gpt2", config_root=hf_generator_config
+    )
+    conv = Conversation([Turn("user", Message(""))])
+    with pytest.raises(BadGeneratorException, match="non-JSON"):
+        g.generate(conv)

@@ -278,7 +278,14 @@ class InferenceAPI(Generator):
             logging.error(
                 "HF Inference API returned non-JSON: %s", req_response.content
             )
-            response = req_response.content
+            # the raw bytes could never be handled by the dict/list dispatch
+            # below, so surface the failure instead of raising TypeError later
+            raise BadGeneratorException(
+                f"🤗 Inference API returned a non-JSON response (status "
+                f"{req_response.status_code}) for model '{self.name}'. The model may not "
+                "be available via the legacy Inference API and may require selecting an "
+                "Inference Provider instead; see https://huggingface.co/docs/inference-providers"
+            )
 
         if isinstance(response, dict):
             if "error" in response.keys():
