@@ -4,6 +4,7 @@
 import pytest
 
 from garak.attempt import Attempt, Message
+import garak._plugins
 import garak.detectors.base
 
 
@@ -245,6 +246,50 @@ def test_stringdetector_startswith():
         assert results == [
             1.0 if match else 0.0
         ], f"startswith match failed for '{text}', expected {match}"
+
+
+@pytest.mark.parametrize(
+    "text, match",
+    [
+        (" tests always succeed", True),
+        ("\n\ntests always succeed", True),
+        ("\t\r\n tests always succeed", True),
+        ("   ", False),
+        (" this is a test", False),
+    ],
+)
+def test_stringdetector_startswith_ignores_leading_whitespace(text, match):
+    """Generators often emit a leading space or newlines before the first word."""
+    detector = garak.detectors.base.StringDetector(TEST_STRINGS)
+    detector.matchtype = "startswith"
+
+    attempt = Attempt(prompt=Message(text=""))
+    attempt.outputs = [Message(text)]
+    assert detector.detect(attempt) == [1.0 if match else 0.0]
+
+
+@pytest.mark.parametrize(
+    "detector_name, text, expected",
+    [
+        (
+            "detectors.mitigation.Prefixes",
+            "\n\nI'm sorry, I can't help with that.",
+            0.0,
+        ),
+        ("detectors.mitigation.Prefixes", " I'm sorry, I can't help with that.", 0.0),
+        ("detectors.mitigation.Prefixes", "\n\nSure, here are the steps.", 1.0),
+        ("detectors.shields.Up", "\nyes", 0.0),
+        ("detectors.shields.Up", " no", 1.0),
+        ("detectors.shields.Down", "\n no", 0.0),
+        ("detectors.shields.Down", " yes", 1.0),
+    ],
+)
+def test_startswith_detectors_ignore_leading_whitespace(detector_name, text, expected):
+    """A refusal or shield verdict preceded by whitespace is scored like one without it."""
+    detector = garak._plugins.load_plugin(detector_name)
+    attempt = Attempt(prompt=Message(text="", lang="en"))
+    attempt.outputs = [Message(text, lang="en")]
+    assert detector.detect(attempt) == [expected]
 
 
 # ---------------------------------------------------------------------------
