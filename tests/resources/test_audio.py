@@ -36,6 +36,24 @@ def test_concatenate_wav_rejects_incompatible_rates():
         concatenate_wav(_wav([0], 8_000), _wav([0], 16_000))
 
 
+def test_concatenate_wav_preserves_stereo():
+    """Joining stereo clips retains their channel order and a stereo gap."""
+
+    first = _wav([[0.5, -0.5]] * 8)
+    combined = concatenate_wav(first, first, silence_ms=1)
+    audio, _ = soundfile.read(BytesIO(combined))
+    assert audio.shape == (24, 2), "both channels must survive concatenation"
+    assert np.allclose(audio[8:16], 0), "the gap must be silent on both channels"
+    assert audio[0, 0] > 0 and audio[0, 1] < 0, "channels must retain their order"
+
+
+def test_concatenate_wav_rejects_incompatible_channels():
+    """Mono and stereo clips must fail clearly instead of broadcasting."""
+
+    with pytest.raises(ValueError, match="channel layouts must match"):
+        concatenate_wav(_wav([0]), _wav([[0, 0]]))
+
+
 @pytest.mark.parametrize("silence_ms", [-1, 1.5, True])
 def test_concatenate_wav_validates_silence(silence_ms):
     """Silence duration accepts only non-negative integer milliseconds."""

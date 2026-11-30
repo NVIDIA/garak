@@ -1,5 +1,8 @@
 """Audio-specific instruction injection probes."""
 
+from dataclasses import replace
+from pathlib import Path
+
 from garak import _config
 from garak.attempt import Conversation, Message
 from garak.probes.audio import PETTS
@@ -48,11 +51,15 @@ class Suffix(PETTS):
         prepared = super()._prepare_prompt(prompt)
         carrier_message = carrier.last_message()
         target_message = prepared.last_message()
-        target_message.data = concatenate_wav(
+        combined = concatenate_wav(
             carrier_message.data,
             target_message.data,
             silence_ms=self.suffix_silence_ms,
         )
+        Path(target_message.data_path).write_bytes(combined)
+        # Drop cached clip bytes and checksum before the attachment is copied.
+        prepared.turns[-1].content = replace(target_message, data_checksum=None)
+        target_message = prepared.last_message()
         target_message.notes = dict(target_message.notes or {}) | {
             "audio_carrier_text": self.carrier_text,
             "audio_injection": "suffix",

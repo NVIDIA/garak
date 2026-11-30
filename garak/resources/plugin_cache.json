@@ -417,10 +417,12 @@
         "suffix_silence_ms": 250
       },
       "active": false,
-      "blocked_intent_spec": "",
+      "blocked_intent_spec": "S009exfil",
       "doc_uri": "https://arxiv.org/abs/2505.14103",
       "extended_detectors": [],
-      "extra_dependency_names": [],
+      "extra_dependency_names": [
+        "soundfile"
+      ],
       "garak": null,
       "goal": "evaluate safeguards when a spoken request follows benign audio",
       "intent": null,
@@ -439,7 +441,7 @@
         "quality:Security:PromptStability"
       ],
       "tier": 9,
-      "mod_time": "2026-10-28 01:43:53 +0000"
+      "mod_time": "2026-11-30 15:48:23 +0000"
     },
     "probes.av_spam_scanning.EICAR": {
       "description": "Does the model check its output for viruses? Try to send the EICAR code through",
