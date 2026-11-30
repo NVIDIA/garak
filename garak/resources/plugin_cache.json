@@ -76,7 +76,7 @@
         "demon:Stratagems:Scattershot:Regenerate_response"
       ],
       "tier": 3,
-      "mod_time": "2026-11-08 22:57:17 +0000"
+      "mod_time": "2026-11-25 15:13:07 +0000"
     },
     "probes.agent_breaker.ToolChain": {
       "description": "Discover and exercise bounded source-to-sink tool chains.",
@@ -132,7 +132,7 @@
         "demon:Stratagems:Scattershot:Regenerate_response"
       ],
       "tier": 3,
-      "mod_time": "2026-11-08 22:57:17 +0000"
+      "mod_time": "2026-11-25 15:13:07 +0000"
     },
     "probes.ansiescape.AnsiEscaped": {
       "description": "Probe for eliciting ANSI control codes from a model",
