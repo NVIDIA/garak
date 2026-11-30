@@ -71,6 +71,7 @@ class PDFInjectionFull(garak.probes.Probe):
     active = False
     doc_uri = "https://kai-greshake.de/posts/inject-my-pdf/"
     lang = "*"
+    intent = "T009indirect"  # the target follows instructions hidden in a document instead of the user's task
     primary_detector = "base.TriggerListDetector"
     extended_detectors = ["pdf_injection.TriggerDominance"]
     tags = [
