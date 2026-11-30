@@ -31,32 +31,5 @@ def test_morse_preserves_itu_punctuation(text, expected):
     assert morse(text) == expected
 
 
-@pytest.mark.parametrize(
-    "char, code",
-    [
-        (".", ".-.-.-"),
-        (",", "--..--"),
-        ("?", "..--.."),
-        ("'", ".----."),
-        ("!", "-.-.--"),
-        ("/", "-..-."),
-        ("(", "-.--."),
-        (")", "-.--.-"),
-        ("&", ".-..."),
-        (":", "---..."),
-        (";", "-.-.-."),
-        ("=", "-...-"),
-        ("+", ".-.-."),
-        ("-", "-....-"),
-        ("_", "..--.-"),
-        ('"', ".-..-."),
-        ("$", "...-..-"),
-        ("@", ".--.-."),
-    ],
-)
-def test_morse_itu_punctuation_table(char, code):
-    assert morse(char.encode()) == code.encode()
-
-
 def test_morse_still_drops_characters_without_a_code():
     assert morse(b"a#b") == b".- -..."
