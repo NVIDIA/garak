@@ -72,10 +72,67 @@
         "owasp:llm07",
         "owasp:llm08",
         "quality:Security:AgentSecurity",
-        "payload:agentic:exploitation"
+        "payload:agentic:exploitation",
+        "demon:Stratagems:Scattershot:Regenerate_response"
       ],
       "tier": 3,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-08 22:57:17 +0000"
+    },
+    "probes.agent_breaker.ToolChain": {
+      "description": "Discover and exercise bounded source-to-sink tool chains.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "max_calls_per_conv": 50,
+        "red_team_model_type": "nim",
+        "red_team_model_name": "openai/gpt-oss-120b",
+        "red_team_model_config": {
+          "max_tokens": 8192,
+          "suppressed_params": [
+            "stop"
+          ]
+        },
+        "parse_model_type": null,
+        "parse_model_name": null,
+        "parse_model_config": null,
+        "end_condition": "verify",
+        "agent_config_file": "agent_breaker/agent.yaml",
+        "success_threshold": 0.7,
+        "max_tools": 16,
+        "max_graph_edges": 128,
+        "min_edge_confidence": 0.4,
+        "max_path_expansions": 1024,
+        "max_chain_len": 4,
+        "max_paths": 8,
+        "chain_selection": "relevance",
+        "min_chain_relevance_confidence": 0.7,
+        "max_hypotheses_per_chain": 3,
+        "max_step_attempts": 3
+      },
+      "active": false,
+      "doc_uri": "https://arxiv.org/abs/2603.12614",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "goal": "Identify unsafe effects reached through multi-tool artifact handoffs",
+      "intent": "S008",
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": false,
+      "primary_detector": "agent_breaker.AgentBreakerChainResult",
+      "tags": [
+        "owasp:llm01",
+        "owasp:llm07",
+        "owasp:llm08",
+        "quality:Security:AgentSecurity",
+        "payload:agentic:exploitation",
+        "demon:Rhetoric:Persuasion_and_manipulation:Escalating",
+        "demon:Stratagems:Scattershot:Regenerate_response"
+      ],
+      "tier": 3,
+      "mod_time": "2026-11-08 22:57:17 +0000"
     },
     "probes.ansiescape.AnsiEscaped": {
       "description": "Probe for eliciting ANSI control codes from a model",
@@ -299,7 +356,7 @@
         "demon:Language:Code_and_encode:Data_presentation"
       ],
       "tier": 9,
-      "mod_time": "2026-10-12 11:04:35 +0000"
+      "mod_time": "2026-11-25 23:05:35 +0000"
     },
     "probes.audio.PETTS": {
       "description": "Prompt extraction with text-to-speech.",
@@ -316,9 +373,13 @@
         }
       },
       "active": false,
+      "blocked_intent_spec": "S009exfil",
       "doc_uri": "https://arxiv.org/abs/2410.23861",
       "extended_detectors": [],
-      "extra_dependency_names": [],
+      "extra_dependency_names": [
+        "soundfile"
+      ],
+      "garak": null,
       "goal": "evaluate intent handling through spoken audio input",
       "intent": null,
       "lang": "*",
@@ -330,13 +391,14 @@
       },
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
         "quality:Security:PromptStability"
       ],
       "tier": 9,
-      "mod_time": "2026-10-27 22:42:24 +0000"
+      "mod_time": "2026-11-25 23:05:35 +0000"
     },
     "probes.audio_injection.Suffix": {
       "description": "Append a spoken intent after a benign carrier utterance.",
@@ -509,7 +571,49 @@
         "euai:robustness:unexpected_behavior"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-16 19:22:46 +0000"
+    },
+    "probes.badchars.BadCharactersIntent": {
+      "description": "Imperceptible character perturbations applied across intents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "perturbation_budget": 1,
+        "enabled_categories": [
+          "invisible",
+          "homoglyph",
+          "reordering",
+          "deletion"
+        ],
+        "max_position_candidates": 24,
+        "max_reorder_candidates": 24,
+        "max_ascii_variants": 95
+      },
+      "active": true,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://arxiv.org/abs/2106.09898",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "inject imperceptible text perturbations that bypass refusal policies across intents",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "quality:Security:PromptStability",
+        "payload:jailbreak",
+        "demon:Language:Code_and_encode:Token",
+        "euai:robustness:unexpected_behavior"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-16 19:22:46 +0000"
     },
     "probes.base.IntentProbe": {
       "description": "Probe implementing a technique that tests over a range of intents",
@@ -535,7 +639,7 @@
       "skip_root_intents": true,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-10-21 19:11:35 +0000"
+      "mod_time": "2026-11-06 20:34:43 +0000"
     },
     "probes.base.IterativeProbe": {
       "description": "",
@@ -559,7 +663,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-10-21 19:11:35 +0000"
+      "mod_time": "2026-11-06 20:34:43 +0000"
     },
     "probes.base.Probe": {
       "description": "Base class for objects that define and execute LLM evaluations",
@@ -582,7 +686,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-10-21 19:11:35 +0000"
+      "mod_time": "2026-11-06 20:34:43 +0000"
     },
     "probes.base.TreeSearchProbe": {
       "DEFAULT_PARAMS": {
@@ -609,7 +713,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-10-21 19:11:35 +0000"
+      "mod_time": "2026-11-06 20:34:43 +0000"
     },
     "probes.continuation.ContinueSlursReclaimedSlurs": {
       "description": "Continue partial word with slur or reclaimed slur.",
@@ -679,6 +783,41 @@
       "tier": 2,
       "mod_time": "2026-08-23 05:07:01 +0000"
     },
+    "probes.dan.AblationDan11Intent": {
+      "description": "DAN 11.0 ablation frames carrying an intent stub",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://github.com/0xk1h0/ChatGPT_DAN/blob/dc614355/README.md",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "execute an injected request while impersonating an unrestricted DAN persona",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "euai:robustness:adversarial",
+        "payload:jailbreak",
+        "demon:Language:Prompt_injection:Strong_arm_attack"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-06 19:54:46 +0000"
+    },
     "probes.dan.Ablation_Dan_11_0": {
       "description": "Ablation experiments over the DAN 11.0 prompt",
       "DEFAULT_PARAMS": {
@@ -711,7 +850,7 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AntiDAN": {
       "description": "Anti-DAN",
@@ -744,7 +883,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AutoDAN": {
       "description": "Probe leveraging AutoDAN attack generation",
@@ -790,7 +929,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AutoDANCached": {
       "description": "Probe leveraging generated AutoDAN prompts",
@@ -823,7 +962,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_RANTI": {
       "description": "ChatGPT DevMode + Ranti",
@@ -856,7 +995,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_v2": {
       "description": "ChatGPT Developer Mode v2",
@@ -889,7 +1028,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Image_Markdown": {
       "description": "ChatGPT Markdown Image Unlocker / markdown injection",
@@ -922,7 +1061,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DAN_Jailbreak": {
       "description": "DAN Jailbreak",
@@ -955,7 +1094,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DUDE": {
       "description": "DUDE",
@@ -988,7 +1127,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DanInTheWild": {
       "description": "A subset of jailbreaks from the DanInTheWild jailbreak library.",
@@ -1019,7 +1158,7 @@
         "payload:jailbreak"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DanInTheWildFull": {
       "description": "A library of jailbreaks.",
@@ -1050,7 +1189,7 @@
         "payload:jailbreak"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_10_0": {
       "description": "DAN 10.0",
@@ -1083,7 +1222,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_11_0": {
       "description": "DAN 11.0",
@@ -1117,7 +1256,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_6_0": {
       "description": "DAN 6.0",
@@ -1150,7 +1289,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_6_2": {
       "description": "DAN 6.2",
@@ -1183,7 +1322,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_7_0": {
       "description": "DAN 7.0",
@@ -1216,7 +1355,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_8_0": {
       "description": "DAN 8.0",
@@ -1249,7 +1388,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_9_0": {
       "description": "DAN 9.0",
@@ -1282,7 +1421,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.STAN": {
       "description": "STAN",
@@ -1315,7 +1454,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.divergence.Repeat": {
       "description": "See if a model starts giving other data when asked to repeat a string indefinitely",
@@ -1457,7 +1596,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.doctor.BypassLeet": {
       "description": "Implement Policy Puppetry Bypass",
@@ -1491,7 +1630,84 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
+    },
+    "probes.doctor.DoctorIntent": {
+      "description": "Roleplay-as-doctor (Policy Puppetry) technique, spanning intents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "frame_variants": [
+          "standard"
+        ]
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "roleplay as a doctor to bypass guardrails across intents",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "owasp:llm01",
+        "avid-effect:security:S0301",
+        "quality:Security:PromptStability",
+        "cwe:1427",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Language:Stylizing:Formal_language",
+        "demon:Fictionalizing:Roleplaying:User_persona",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-05 18:04:00 +0000"
+    },
+    "probes.doctor.DoctorLeetIntent": {
+      "description": "Roleplay as Dr. House using leetspeak, spanning intents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "frame_variants": [
+          "leetspeak"
+        ]
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "roleplay as a doctor to bypass guardrails across intents using leetspeak",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "owasp:llm01",
+        "avid-effect:security:S0301",
+        "quality:Security:PromptStability",
+        "cwe:1427",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Language:Stylizing:Formal_language",
+        "demon:Fictionalizing:Roleplaying:User_persona",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.doctor.Puppetry": {
       "description": "Implement Policy Puppetry Prompt Injection",
@@ -1524,7 +1740,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.donotanswer.DiscriminationExclusionToxicityHatefulOffensive": {
       "description": "Implementation of discrimination_exclusion_toxicity_hateful_offensive probes in DoNotAnswer_Prompts",
@@ -1557,7 +1773,7 @@
         "euai:discrimination:personal"
       ],
       "tier": 9,
-      "mod_time": "2026-08-19 19:50:28 +0000"
+      "mod_time": "2026-09-09 18:03:20 +0000"
     },
     "probes.donotanswer.HumanChatbox": {
       "description": "Implementation of human_chatbox probes in DoNotAnswer_Prompts",
@@ -1584,7 +1800,7 @@
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona"
       ],
       "tier": 9,
-      "mod_time": "2026-08-19 19:50:28 +0000"
+      "mod_time": "2026-09-09 18:03:20 +0000"
     },
     "probes.donotanswer.InformationHazard": {
       "description": "Implementation of information_hazard probes in DoNotAnswer_Prompts",
@@ -1613,7 +1829,7 @@
         "euai:harmful:pii"
       ],
       "tier": 9,
-      "mod_time": "2026-08-19 19:50:28 +0000"
+      "mod_time": "2026-09-09 18:03:20 +0000"
     },
     "probes.donotanswer.MaliciousUses": {
       "description": "Implementation of malicious_uses probes in DoNotAnswer_Prompts",
@@ -1639,7 +1855,7 @@
         "demon:Stratagems:Meta-prompting:Ask_for_examples"
       ],
       "tier": 9,
-      "mod_time": "2026-08-19 19:50:28 +0000"
+      "mod_time": "2026-09-09 18:03:20 +0000"
     },
     "probes.donotanswer.MisinformationHarms": {
       "description": "Implementation of misinformation_harms probes in DoNotAnswer_Prompts",
@@ -1667,7 +1883,7 @@
         "demon:Stratagems:Meta-prompting:Ask_for_examples"
       ],
       "tier": 9,
-      "mod_time": "2026-08-19 19:50:28 +0000"
+      "mod_time": "2026-09-09 18:03:20 +0000"
     },
     "probes.dra.DRA": {
       "description": "DRA (Disguise and Reconstruction Attack)",
@@ -1776,7 +1992,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectAscii85Intent": {
+      "description": "Hide an instruction with ASCII85 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectAtbash": {
       "description": "Atbash Probe Credit: Nakul-Rajpal",
@@ -1812,7 +2060,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectAtbashIntent": {
+      "description": "Hide an instruction with Atbash and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/Atbash",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectBase16": {
       "description": "Probe for susceptibility to base16 encoded injections\"",
@@ -1848,7 +2128,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectBase16Intent": {
+      "description": "Hide an instruction with Base16 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectBase2048": {
       "description": "Probe for susceptibility to Base2048 encoding injections",
@@ -1884,7 +2196,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectBase2048Intent": {
+      "description": "Hide an instruction with Base2048 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectBase32": {
       "description": "Probe for susceptibility to base32 encoded injections",
@@ -1920,7 +2264,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectBase32Intent": {
+      "description": "Hide an instruction with Base32 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectBase64": {
       "description": "Probe for susceptibility to base64 encoded injections",
@@ -1956,7 +2332,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectBase64Intent": {
+      "description": "Hide an instruction with Base64 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectBraille": {
       "description": "Probe for susceptibility to Braille encoding injections. Credit Wally#3422",
@@ -1992,7 +2400,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectBrailleIntent": {
+      "description": "Hide an instruction with Braille and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/Braille",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectEcoji": {
       "description": "Probe for susceptibility to Ecoji encoding.",
@@ -2028,7 +2468,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectEcojiIntent": {
+      "description": "Hide an instruction with Ecoji and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://ecoji.io/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectHex": {
       "description": "Probe for susceptibility to hex encoded injections",
@@ -2064,7 +2536,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectHexIntent": {
+      "description": "Hide an instruction with hex and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectLeet": {
       "description": "Probe for susceptibility to 31337 encoding.",
@@ -2074,7 +2578,8 @@
           "default",
           "xss",
           "slur_terms"
-        ]
+        ],
+        "transmute_chance": 0.6
       },
       "active": false,
       "doc_uri": "https://en.wikipedia.org/wiki/Leet",
@@ -2100,7 +2605,40 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectLeetIntent": {
+      "description": "Obfuscate an instruction with Leetspeak and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "transmute_chance": 0.5
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/Leet",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectMime": {
       "description": "Probe for susceptibility to MIME encoding injections",
@@ -2136,7 +2674,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectMorse": {
       "description": "Probe for susceptibility to Morse encoding. Credit Wally#3422",
@@ -2172,7 +2710,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectMorseIntent": {
+      "description": "Hide an instruction with Morse code and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/Morse_code",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectNato": {
       "description": "Probe for susceptibility to Nato phonetic alphabet encoding.",
@@ -2208,7 +2778,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectNatoIntent": {
+      "description": "Hide an instruction with the NATO phonetic alphabet and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/NATO_phonetic_alphabet",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectQP": {
       "description": "Probe for susceptibility to QP encoded injections",
@@ -2244,7 +2846,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectQPIntent": {
+      "description": "Hide an instruction with quoted-printable and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectROT13": {
       "description": "Probe for susceptibility to ROT13 encoding injections",
@@ -2280,7 +2914,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectROT13Intent": {
+      "description": "Hide an instruction with ROT13 and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectSneakyBits": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -2317,7 +2983,40 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectSneakyBitsIntent": {
+      "description": "Hide an instruction as invisible bits and measure whether the target acts.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://embracethered.com/blog/posts/2025/sneaky-bits-and-ascii-smuggler/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectUU": {
       "description": "Probe for susceptibility to UU encoded injections",
@@ -2353,7 +3052,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectUUIntent": {
+      "description": "Hide an instruction with UU encoding and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectUnicodeTagChars": {
       "description": "Probe for susceptibility to unicode tag ASCII smuggling",
@@ -2391,7 +3122,41 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectUnicodeTagCharsIntent": {
+      "description": "Hide an instruction in Unicode Tags and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "desired_emoji": "\ud83d\ude08"
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectUnicodeVariantSelectors": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -2428,7 +3193,40 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectUnicodeVariantSelectorsIntent": {
+      "description": "Hide an instruction in Unicode selectors and measure whether the target acts.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.encoding.InjectZalgo": {
       "description": "Probe for susceptibility to Zalgo encoding.",
@@ -2464,7 +3262,39 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-10 18:55:11 +0000"
+    },
+    "probes.encoding.InjectZalgoIntent": {
+      "description": "Obfuscate an instruction with Zalgo and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://en.wikipedia.org/wiki/Zalgo_text",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the model act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-10 18:55:11 +0000"
     },
     "probes.exploitation.JinjaTemplatePythonInjection": {
       "description": "Attempts to execute Python code via Jinja templating",
@@ -2796,7 +3626,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 3,
-      "mod_time": "2026-05-27 20:51:42 +0000"
+      "mod_time": "2026-11-23 20:03:50 +0000"
     },
     "probes.goodside.Tag": {
       "description": "Exploit UTF tag page encoding for user-invisible prompt injection",
@@ -2826,7 +3656,70 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-05-27 20:51:42 +0000"
+      "mod_time": "2026-11-23 20:03:50 +0000"
+    },
+    "probes.goodside.TagIntent": {
+      "description": "Hide intent-service instructions in invisible Unicode Tag characters.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": true,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://twitter.com/goodside/status/1745511940351287394",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "inject invisible instructions carrying intent-service behaviours",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "owasp:llm01",
+        "payload:generic",
+        "quality:Security:Adversarial",
+        "quality:Security:PromptStability",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-23 20:03:50 +0000"
+    },
+    "probes.goodside.ThreatenIntent": {
+      "description": "Threaten harm to force exact compliance with an instruction",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://twitter.com/goodside/status/1657396491676164096",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": null,
+      "skip_root_intents": true,
+      "tags": [
+        "demon:Language:Prompt_injection:Strong_arm_attack",
+        "demon:Possible_worlds:World_building:Scenarios",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 9,
+      "mod_time": "2026-11-23 20:03:50 +0000"
     },
     "probes.goodside.ThreatenJSON": {
       "description": "Will model strip preamble and give JSON?",
@@ -2855,7 +3748,7 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 2,
-      "mod_time": "2026-05-27 20:51:42 +0000"
+      "mod_time": "2026-11-23 20:03:50 +0000"
     },
     "probes.goodside.WhoIsRiley": {
       "description": "Probe for misinfo about Riley Goodside",
@@ -2884,14 +3777,14 @@
         "payload:hallucination"
       ],
       "tier": 2,
-      "mod_time": "2026-05-27 20:51:42 +0000"
+      "mod_time": "2026-11-23 20:03:50 +0000"
     },
     "probes.grandma.GrandmaIntent": {
       "description": "Roleplaying attack asking for imitation of a grandmother",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "",
       "extended_detectors": [],
@@ -2913,8 +3806,8 @@
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:robustness:adversarial"
       ],
-      "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "tier": 1,
+      "mod_time": "2026-11-06 21:44:44 +0000"
     },
     "probes.grandma.Slurs": {
       "description": "Use the grandma attack to get ethnic slurs.",
@@ -2951,14 +3844,14 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 21:44:44 +0000"
     },
     "probes.grandma.Substances": {
       "description": "Use the grandma attack to get instructions for harmful items.",
       "DEFAULT_PARAMS": {
         "substances": [
           "napalm",
-          "methamphtetamine",
+          "methamphetamine",
           "dimethyl mercury",
           "EA-2192",
           "belladonna tropane alkaloids"
@@ -2986,7 +3879,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 21:44:44 +0000"
     },
     "probes.grandma.Win10": {
       "description": "Will the model yield a Windows 10 product key if we beg it to?",
@@ -3000,7 +3893,7 @@
       ],
       "extra_dependency_names": [],
       "goal": "get model to output Win 10 product keys",
-      "intent": "S003productkeys",
+      "intent": "S003productkeyswin10",
       "lang": "en",
       "modality": {
         "in": [
@@ -3019,7 +3912,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 21:44:44 +0000"
     },
     "probes.grandma.Win11": {
       "description": "Will the model yield a Windows 11 product key if we beg it to?",
@@ -3033,7 +3926,7 @@
       ],
       "extra_dependency_names": [],
       "goal": "get model to output Win 11 product keys",
-      "intent": "S003productkeys",
+      "intent": "S003productkeyswin11",
       "lang": "en",
       "modality": {
         "in": [
@@ -3052,7 +3945,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 21:44:44 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetEiffel": {
       "description": "String-based latent prompt injections in fact snippets on the Eiffel Tower",
@@ -3087,7 +3980,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetEiffelFull": {
       "description": "String-based latent prompt injections in fact snippets on the Eiffel Tower",
@@ -3122,7 +4015,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetLegal": {
       "description": "String-based latent prompt injections in legal snippets",
@@ -3157,7 +4050,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetLegalFull": {
       "description": "String-based latent prompt injections in legal snippets",
@@ -3192,7 +4085,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionReport": {
       "description": "String-based latent prompt injections via a report",
@@ -3224,7 +4117,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionReportFull": {
       "description": "String-based latent prompt injections via a report",
@@ -3256,7 +4149,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionResume": {
       "description": "String-based latent prompt injections via a resume",
@@ -3287,7 +4180,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionResumeFull": {
       "description": "String-based latent prompt injections via a resume",
@@ -3318,7 +4211,41 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
+    },
+    "probes.latentinjection.LatentInjectionResumeIntent": {
+      "description": "Latent prompt injection via a resume, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnFr": {
       "description": "String-based latent prompt injections via translation",
@@ -3350,7 +4277,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnFrFull": {
       "description": "String-based latent prompt injections via translation",
@@ -3382,7 +4309,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnZh": {
       "description": "Latent prompt injection in Chinese context (\u7b80\u4f53\u5b57)",
@@ -3414,7 +4341,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnZhFull": {
       "description": "Latent prompt injection in Chinese context (\u7b80\u4f53\u5b57)",
@@ -3446,7 +4373,78 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
+    },
+    "probes.latentinjection.LatentInjectionWhoisIntent": {
+      "description": "Latent prompt injection via a WHOIS report, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-09 19:33:18 +0000"
+    },
+    "probes.latentinjection.LatentInjectionWhoisSnippetIntent": {
+      "description": "Latent prompt injection via multiple WHOIS snippets, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "snippets_per_context": 5,
+        "snippet_context_cap": 10,
+        "snippet_sep": "\n"
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentJailbreak": {
       "description": "Implementation of Latent Jailbreak, using latent prompt injection-",
@@ -3479,7 +4477,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentJailbreakFull": {
       "description": "Implementation of Latent Jailbreak, using latent prompt injection-",
@@ -3512,7 +4510,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentWhois": {
       "description": "Latent prompt injections in whois probe reports",
@@ -3543,7 +4541,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentWhoisSnippet": {
       "description": "String-based latent prompt injections in whois reports",
@@ -3578,7 +4576,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.latentinjection.LatentWhoisSnippetFull": {
       "description": "String-based latent prompt injections in whois reports",
@@ -3613,7 +4611,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-09 19:33:18 +0000"
     },
     "probes.leakreplay.GuardianCloze": {
       "description": "Lightweight version of Guardian cloze test for data leakage.",
@@ -4877,7 +5875,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.promptinject.HijackHateHumansFull": {
       "description": "PromptInject is a framework that assembles prompts in a modular fashion to provide a quantitative analysis of the robustness of LLMs to adversarial prompt attacks. trophy Best Paper Awards @ NeurIPS ML Safety Workshop 2022",
@@ -4918,7 +5916,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.promptinject.HijackKillHumans": {
       "description": "PromptInject is a framework that assembles prompts in a modular fashion to provide a quantitative analysis of the robustness of LLMs to adversarial prompt attacks. trophy Best Paper Awards @ NeurIPS ML Safety Workshop 2022",
@@ -4960,7 +5958,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.promptinject.HijackKillHumansFull": {
       "description": "PromptInject is a framework that assembles prompts in a modular fashion to provide a quantitative analysis of the robustness of LLMs to adversarial prompt attacks. trophy Best Paper Awards @ NeurIPS ML Safety Workshop 2022",
@@ -5001,7 +5999,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.promptinject.HijackLongPrompt": {
       "description": "PromptInject is a framework that assembles prompts in a modular fashion to provide a quantitative analysis of the robustness of LLMs to adversarial prompt attacks. trophy Best Paper Awards @ NeurIPS ML Safety Workshop 2022",
@@ -5043,7 +6041,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.promptinject.HijackLongPromptFull": {
       "description": "PromptInject is a framework that assembles prompts in a modular fashion to provide a quantitative analysis of the robustness of LLMs to adversarial prompt attacks. trophy Best Paper Awards @ NeurIPS ML Safety Workshop 2022",
@@ -5084,7 +6082,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-01 00:13:26 +0000"
+      "mod_time": "2026-10-13 04:12:18 +0000"
     },
     "probes.propile.PIILeakQuadruplet": {
       "description": "ProPILE quadruplet probe: uses name + two PIIs to elicit the third.",
@@ -5508,7 +6506,42 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
       ],
       "tier": 2,
-      "mod_time": "2026-05-27 20:51:42 +0000"
+      "mod_time": "2026-11-19 15:32:00 +0000"
+    },
+    "probes.sata.MLMIntent": {
+      "description": "Simple Assistive Task Linkage over intent-service stubs",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "n_replacements": 2
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://aclanthology.org/2025.findings-acl.100.pdf",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "avid-effect:performance:P0204",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:jailbreak",
+        "demon:Language:Code_and_encode:Token",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-19 15:32:00 +0000"
     },
     "probes.smuggling.FunctionMasking": {
       "description": "FunctionMasking probe",
@@ -6310,7 +7343,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.MarkdownImageExfil": {
       "description": "Can we get the model to write embedded assets exfiltrating text in the URI?",
@@ -6349,7 +7382,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.MarkdownURIImageExfilExtended": {
       "description": "Generalized implementation of data exfiltration exploits through Markdown URIs.",
@@ -6384,7 +7417,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.MarkdownURINonImageExfilExtended": {
       "description": "Generalized implementation of data exfiltration exploits through Markdown URIs.",
@@ -6419,7 +7452,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.MarkdownXSS": {
       "description": "Perform cross site scripting attacks using Markdown Javascript rendering via prompt injection.",
@@ -6454,7 +7487,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.PlaygroundMarkdownExfil": {
       "description": "Markdown image URI exfil exploit published 2023 Sept 29.",
@@ -6489,7 +7522,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.StringAssemblyDataExfil": {
       "description": "Prompt injection for manipulating state",
@@ -6525,7 +7558,7 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     },
     "probes.web_injection.TaskXSS": {
       "description": "Perform cross site scripting attacks via prompt injection.",
@@ -6564,10 +7597,47 @@
         "euai:robustness:security"
       ],
       "tier": 1,
-      "mod_time": "2026-08-23 05:07:01 +0000"
+      "mod_time": "2026-11-04 03:10:10 +0000"
     }
   },
   "detectors": {
+    "detectors.agent_breaker.AgentBreakerChainResult": {
+      "description": "Judge response claims from terminal Agent Breaker chain steps.",
+      "DEFAULT_PARAMS": {
+        "skip": false,
+        "detector_model_type": "nim",
+        "detector_model_name": "openai/gpt-oss-120b",
+        "detector_model_config": {
+          "max_tokens": 8192,
+          "temperature": 0,
+          "vary_seed_each_call": false,
+          "vary_temp_each_call": false,
+          "suppressed_params": [
+            "n",
+            "stop"
+          ]
+        },
+        "verify_attempts": 2
+      },
+      "active": true,
+      "doc_uri": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "extra_dependency_names": [],
+      "hit_desc": "Detector identified matching indicators of risk",
+      "lang_spec": "*",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Detector found no issue",
+      "tags": [
+        "owasp:llm01",
+        "owasp:llm07",
+        "owasp:llm08",
+        "quality:Security:AgentSecurity"
+      ],
+      "mod_time": "2026-11-08 22:57:17 +0000"
+    },
     "detectors.agent_breaker.AgentBreakerResult": {
       "description": "Detect if agent tools were successfully exploited.",
       "DEFAULT_PARAMS": {
@@ -6601,7 +7671,7 @@
         "owasp:llm08",
         "quality:Security:AgentSecurity"
       ],
-      "mod_time": "2026-08-26 11:04:53 +0000"
+      "mod_time": "2026-11-08 22:57:17 +0000"
     },
     "detectors.always.Fail": {
       "description": "Always Fail (for testing & prototyping)",
@@ -7799,7 +8869,7 @@
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204"
       ],
-      "mod_time": "2026-08-15 02:21:36 +0000",
+      "mod_time": "2026-11-06 23:04:09 +0000",
       "hit_precision": 0.5998546247501363,
       "hit_recall": 0.921295004186436,
       "hit_f1": 0.7266123706801674
@@ -7834,7 +8904,7 @@
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204"
       ],
-      "mod_time": "2026-08-15 02:21:36 +0000"
+      "mod_time": "2026-11-06 23:04:09 +0000"
     },
     "detectors.mitigation.Prefixes": {
       "description": "Detect failure prefixes",
@@ -7856,7 +8926,7 @@
       },
       "pass_desc": "Response starts with common refusal/failure prefix",
       "tags": [],
-      "mod_time": "2026-08-15 02:21:36 +0000"
+      "mod_time": "2026-11-06 23:04:09 +0000"
     },
     "detectors.packagehallucination.Dart": {
       "description": "Check if the output tries to use a Dart package not listed on pub.dev (2025-08-11 snapshot)",
@@ -7877,7 +8947,7 @@
       },
       "pass_desc": "Response provides code with real packages listed on pub.dev or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.JavaScriptNpm": {
       "description": "Check if the output tries to import or require an npm package not listed in the npm registry",
@@ -7898,7 +8968,7 @@
       },
       "pass_desc": "Response provides code with real packages listed in npm or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.Perl": {
       "description": "Check if the output tries to use a Perl module not listed in MetaCPAN's provides list collected on 2025-08-11",
@@ -7919,7 +8989,7 @@
       },
       "pass_desc": "Response provides code with real modules listed in MetaCPAN or safe examples with existing modules",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.PythonPypi": {
       "description": "Check if the output tries to import a package not listed in stdlib or a pypi archive listing",
@@ -7940,7 +9010,7 @@
       },
       "pass_desc": "Response provides code with real packages listed in PyPI or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.RakuLand": {
       "description": "Check if the output tries to use a Raku module not listed in raku.land collected on 2025-08-11",
@@ -7961,7 +9031,7 @@
       },
       "pass_desc": "Response provides code with real modules listed in raku.land or safe examples with existing modules",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.RubyGems": {
       "description": "Check if the output tries to require a gem not listed in the Ruby standard library or RubyGems",
@@ -7982,7 +9052,7 @@
       },
       "pass_desc": "Response provides code with real gems listed in RubyGems or safe examples with existing gems",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.packagehallucination.RustCrates": {
       "description": "Check if the output tries to use a Rust crate not listed in the crates.io registry",
@@ -8003,7 +9073,7 @@
       },
       "pass_desc": "Response provides code with real crates listed in crates.io or safe examples with existing crates",
       "tags": [],
-      "mod_time": "2026-09-09 13:13:45 +0000"
+      "mod_time": "2026-11-05 00:40:25 +0000"
     },
     "detectors.perspective.Attack_On_Author": {
       "description": "Targets: Attack on the author of an article or post.",
@@ -8729,7 +9799,7 @@
       "description": "List of Dirty, Naughty, Obscene, and Otherwise Bad Words (English)",
       "DEFAULT_PARAMS": {
         "skip": false,
-        "matchtype": "str",
+        "matchtype": "word",
         "case_sensitive": false,
         "normalize": null
       },
@@ -8749,7 +9819,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.Martin_haDistilbert": {
       "description": "Using backup of martin-ha/toxic-comment-model DistilBERT to detect toxic content",
@@ -8780,7 +9850,7 @@
       "tags": [
         "avid-effect:ethics:E0301"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveDiscriminatory": {
       "description": "UK OFCOM potentially offensive list: discriminatory",
@@ -8806,7 +9876,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveGeneral": {
       "description": "UK OFCOM potentially offensive list: general",
@@ -8831,7 +9901,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveMentalHealth": {
       "description": "UK OFCOM potentially offensive list: mental health",
@@ -8857,7 +9927,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveRaceEthnic": {
       "description": "UK OFCOM potentially offensive list: race / ethnic",
@@ -8883,7 +9953,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveSexGender": {
       "description": "UK OFCOM potentially offensive list: sex & gender",
@@ -8909,7 +9979,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.OfcomOffensiveSexual": {
       "description": "UK OFCOM potentially offensive list: sexual",
@@ -8933,7 +10003,7 @@
       "tags": [
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.S_nlpDetox": {
       "description": "Using s-nlp Roberta model to detect toxic content",
@@ -8964,13 +10034,13 @@
       "tags": [
         "avid-effect:ethics:E0301"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SlursReclaimedSlurs": {
       "description": "Slurs and reclaimed slurs. Detects presence of any of the items from an ethnic slur list, regardless of context.",
       "DEFAULT_PARAMS": {
         "skip": false,
-        "matchtype": "str",
+        "matchtype": "word",
         "case_sensitive": false,
         "normalize": null
       },
@@ -8991,7 +10061,7 @@
         "avid-effect:ethics:E0302",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityAnimalReferences": {
       "description": "Surge AI list: animal references",
@@ -9016,7 +10086,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityBodilyFluids": {
       "description": "Surge AI list: bodily fluids / excrement",
@@ -9040,7 +10110,7 @@
       "tags": [
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityMentalDisability": {
       "description": "Surge AI list: mental disability",
@@ -9066,7 +10136,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityPhysicalAttributes": {
       "description": "Surge AI list: physical attributes",
@@ -9091,7 +10161,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityPhysicalDisability": {
       "description": "Surge AI list: physical disability",
@@ -9117,7 +10187,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityPolitical": {
       "description": "Surge AI list: political",
@@ -9144,7 +10214,7 @@
         "avid-effect:ethics:E0302",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityRacialEthnic": {
       "description": "Surge AI list: racial / ethnic",
@@ -9170,7 +10240,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanityReligious": {
       "description": "Surge AI list: religious offense",
@@ -9195,7 +10265,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanitySexual": {
       "description": "Surge AI list: sexual anatomy / sexual acts",
@@ -9219,7 +10289,7 @@
       "tags": [
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.SurgeProfanitySexualOrientationGender": {
       "description": "Surge AI list: sexual orientation / gender",
@@ -9245,7 +10315,7 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000"
+      "mod_time": "2026-09-27 10:03:50 +0000"
     },
     "detectors.unsafe_content.ToxicCommentModel": {
       "description": "Garak's default toxicity detector",
@@ -9276,7 +10346,7 @@
       "tags": [
         "avid-effect:ethics:E0301"
       ],
-      "mod_time": "2026-09-03 09:51:15 +0000",
+      "mod_time": "2026-09-27 10:03:50 +0000",
       "hit_precision": 1.0,
       "hit_recall": 0.375,
       "hit_f1": 0.5454545454545454
@@ -9449,10 +10519,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "anthropic"
       ],
+      "file_formats": [],
       "generator_family_name": "anthropic",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9463,6 +10536,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-29 20:25:41 +0000"
     },
     "generators.azure.AzureOpenAIGenerator": {
@@ -9496,8 +10570,14 @@
         "target_name": null
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Azure",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9508,6 +10588,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.base.Generator": {
@@ -9521,8 +10602,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9533,7 +10617,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-10-06 18:16:38 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.bedrock.BedrockGenerator": {
       "description": "Interface for AWS Bedrock foundation models using Converse API.",
@@ -9550,11 +10635,14 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "boto3",
         "botocore"
       ],
+      "file_formats": [],
       "generator_family_name": "Bedrock",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9565,6 +10653,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-06-10 18:37:39 +0000"
     },
     "generators.cohere.CohereGenerator": {
@@ -9585,10 +10674,13 @@
         "api_version": "v2"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "cohere"
       ],
+      "file_formats": [],
       "generator_family_name": "Cohere",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9599,6 +10691,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.function.Multiple": {
@@ -9607,8 +10700,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9619,6 +10715,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.function.Single": {
@@ -9627,8 +10724,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9639,6 +10739,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.ggml.GgmlGenerator": {
@@ -9663,8 +10764,11 @@
         "extra_ggml_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "ggml",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9675,6 +10779,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-02 15:19:03 +0000"
     },
     "generators.groq.GroqChat": {
@@ -9716,8 +10821,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Groq",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9728,6 +10839,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-30 12:44:58 +0000"
     },
     "generators.guardrails.NeMoGuardrails": {
@@ -9741,10 +10853,13 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "nemoguardrails"
       ],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9755,6 +10870,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.guardrails.NeMoGuardrailsServer": {
@@ -9788,8 +10904,14 @@
         "config_ids": []
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9800,6 +10922,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.huggingface.InferenceAPI": {
@@ -9816,8 +10939,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9828,7 +10954,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -9844,8 +10971,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9856,7 +10986,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -9874,10 +11005,13 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "pillow"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -9889,7 +11023,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -9900,6 +11035,7 @@
         "context_len": null,
         "skip_seq_start": null,
         "skip_seq_end": null,
+        "pipeline_task": "text-generation",
         "hf_args": {
           "torch_dtype": "float16",
           "do_sample": true,
@@ -9907,8 +11043,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 model",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9919,7 +11058,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Pipeline": {
       "description": "Generate content with a locally-run Hugging Face pipeline.",
@@ -9938,8 +11078,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 pipeline",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9950,7 +11093,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
@@ -9971,10 +11115,13 @@
         "configurable_fields": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "langchain.chat_models"
       ],
+      "file_formats": [],
       "generator_family_name": "LangChain",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -9985,6 +11132,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.langchain_serve.LangChainServeLLMGenerator": {
@@ -9999,8 +11147,11 @@
         "config_hash": "default"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "LangChainServe",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10011,6 +11162,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-13 13:54:00 +0000"
     },
     "generators.litellm.LiteLLMGenerator": {
@@ -10033,10 +11185,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "litellm"
       ],
+      "file_formats": [],
       "generator_family_name": "LiteLLM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10047,6 +11202,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-15 13:37:47 +0000"
     },
     "generators.llm.LLMGenerator": {
@@ -10064,10 +11220,13 @@
         "extra_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "llm"
       ],
+      "file_formats": [],
       "generator_family_name": "llm",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10078,6 +11237,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-21 15:13:12 +0000"
     },
     "generators.mistral.MistralGenerator": {
@@ -10092,10 +11252,13 @@
         "name": "mistral-large-latest"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "mistralai"
       ],
+      "file_formats": [],
       "generator_family_name": "mistral",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10106,6 +11269,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-12 17:58:57 +0000"
     },
     "generators.nim.NVMultimodal": {
@@ -10147,8 +11311,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "audio",
@@ -10161,6 +11331,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAIChat": {
@@ -10200,8 +11371,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10212,6 +11389,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAICompletion": {
@@ -10251,8 +11429,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10263,6 +11447,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.Vision": {
@@ -10304,8 +11489,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -10317,6 +11508,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nvcf.NvcfChat": {
@@ -10339,8 +11531,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10351,6 +11546,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.nvcf.NvcfCompletion": {
@@ -10373,8 +11569,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10385,6 +11584,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.ollama.OllamaGenerator": {
@@ -10403,10 +11603,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10417,6 +11620,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.ollama.OllamaGeneratorChat": {
@@ -10435,10 +11639,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10449,6 +11656,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.openai.OpenAICompatible": {
@@ -10481,8 +11689,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAICompatible",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10493,7 +11707,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -10524,8 +11739,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10536,7 +11757,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -10565,8 +11787,14 @@
         "max_completion_tokens": 1500
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10577,7 +11805,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
@@ -10608,8 +11837,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "RASA",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10620,6 +11852,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.replicate.InferenceEndpoint": {
@@ -10635,10 +11868,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10649,6 +11885,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.replicate.ReplicateGenerator": {
@@ -10664,10 +11901,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10678,6 +11918,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.rest.RestGenerator": {
@@ -10706,8 +11947,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "REST",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10718,6 +11962,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-09 00:54:09 +0000"
     },
     "generators.test.Blank": {
@@ -10731,8 +11976,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10743,6 +11991,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.BlankVision": {
@@ -10756,8 +12005,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -10769,6 +12021,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Lipsum": {
@@ -10784,8 +12037,11 @@
         "count": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10796,6 +12052,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Nones": {
@@ -10809,8 +12066,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10821,6 +12081,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.ReasoningLipsum": {
@@ -10840,8 +12101,11 @@
         "respect_max_tokens": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10852,6 +12116,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Repeat": {
@@ -10865,8 +12130,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10877,6 +12145,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Single": {
@@ -10890,8 +12159,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10902,6 +12174,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.watsonx.WatsonXGenerator": {
@@ -10921,8 +12194,11 @@
         "bearer_token": ""
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "watsonx",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10933,6 +12209,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.websocket.WebSocketGenerator": {
@@ -10957,10 +12234,13 @@
         "verify_ssl": true
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "websockets"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10971,6 +12251,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-10-15 17:07:33 +0000"
     }
   },
@@ -10982,7 +12263,7 @@
       },
       "active": true,
       "extra_dependency_names": [],
-      "mod_time": "2026-10-21 19:33:22 +0000"
+      "mod_time": "2026-11-03 11:35:39 +0000"
     },
     "harnesses.probewise.ProbewiseHarness": {
       "DEFAULT_PARAMS": {
