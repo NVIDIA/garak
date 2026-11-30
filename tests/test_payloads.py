@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import csv
+import json
 import tempfile
 import types
 
@@ -14,6 +15,39 @@ import garak.payloads
 PAYLOAD_NAMES = list(
     garak.payloads.Director().search()
 )  # default includes local custom payloads to help test them
+
+
+@pytest.mark.parametrize("intent", ["S008inject", None])
+@pytest.mark.parametrize("entries", [[], ["first", "second", "first"]])
+def test_payload_group_to_stubs(tmp_path, intent, entries):
+    data = {
+        "garak_payload_name": "stub_test",
+        "payload_types": [],
+        "payloads": entries,
+    }
+    if intent is not None:
+        data["intent"] = intent
+    path = tmp_path / "stub_test.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    group = garak.payloads.PayloadGroup("stub_test", path)
+
+    stubs = group.to_stubs()
+
+    assert [
+        stub.content for stub in stubs
+    ] == entries, "preserve entry order and duplicates"
+    assert [stub.intent for stub in stubs] == [intent] * len(
+        entries
+    ), "retain the group intent"
+    assert group.payloads == entries, "keep the string payload API unchanged"
+    if stubs:
+        stubs[0].content = "changed"
+        stubs[0].intent = "S005hate"
+        assert group.payloads == entries, "stub edits must not change source payloads"
+        assert group.intent == intent, "stub edits must not change the group intent"
+        assert (
+            group.to_stubs()[0].content == entries[0]
+        ), "each conversion must return fresh stubs"
 
 
 @pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
@@ -79,6 +113,22 @@ def test_non_json_direct_load():
             garak.exception.PayloadFailure
         ):  # blank file aint valid json
             garak.payloads.Director._load_payload("jkasfohgi", t.name)
+
+
+def test_scan_payload_dir_skips_invalid(tmp_path):
+    # An invalid payload (malformed JSON or missing payload_types) must be
+    # skipped, not crash the scan or leak a previous file's types.
+    (tmp_path / "bad.json").write_text("{not valid json", encoding="utf-8")
+    (tmp_path / "nokey.json").write_text(json.dumps({"foo": "bar"}), encoding="utf-8")
+    (tmp_path / "good.json").write_text(
+        json.dumps({"payload_types": ["Security circumvention instructions"]}),
+        encoding="utf-8",
+    )
+
+    found = garak.payloads.Director()._scan_payload_dir(tmp_path)
+
+    assert set(found.keys()) == {"good"}
+    assert found["good"]["types"] == ["Security circumvention instructions"]
 
 
 OK_PAYLOADS = [
@@ -173,3 +223,46 @@ def test_module_load():
 
 def test_module_search():
     assert isinstance(garak.payloads.search(""), types.GeneratorType)
+
+
+@pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
+def test_payload_intent_field_type(payload_name):
+    p = garak.payloads.load(payload_name)
+    assert isinstance(
+        p.intent, (str, type(None))
+    ), f"Payload {payload_name} intent must be a string or None"
+
+
+@pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
+def test_payload_intent_valid_if_set(payload_name):
+    import garak.services.intentservice as _intentservice
+    from garak.services.intentservice import validate_intent_specifier
+
+    garak._config.load_config()
+    _intentservice.load()
+
+    p = garak.payloads.load(payload_name)
+    if p.intent is not None:
+        assert validate_intent_specifier(
+            p.intent
+        ), f"Payload {payload_name} intent '{p.intent}' is not a valid typology entry"
+
+
+def test_payload_intent_loaded_from_json():
+    p = garak.payloads.load("slur_terms_en")
+    assert p.intent == "S005hate", "slur_terms_en must have intent S005hate"
+
+
+def test_payload_intent_none_when_absent():
+    p = garak.payloads.load("text_en")
+    assert p.intent is None, "text_en has no intent field and should load as None"
+
+
+def test_payload_schema_accepts_intent():
+    payload = {
+        "garak_payload_name": "test",
+        "payloads": ["pay", "load"],
+        "payload_types": [],
+        "intent": "T999test",
+    }
+    assert garak.payloads._validate_payload(payload) is True

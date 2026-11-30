@@ -17,6 +17,7 @@ import logging
 import re
 from typing import List, Union
 
+import httpx
 import openai
 import backoff
 
@@ -149,6 +150,8 @@ class OpenAICompatible(Generator):
     supports_multiple_generations = False
     generator_family_name = "OpenAICompatible"  # Placeholder override when extending
     modality = {"in": {"text", "image", "audio", "file"}, "out": {"text"}}
+    audio_formats = set(audio_formats)
+    file_formats = {t.split("/")[-1] for t in file_types}
 
     # template defaults optionally override when extending
     DEFAULT_PARAMS = Generator.DEFAULT_PARAMS | {
@@ -162,9 +165,27 @@ class OpenAICompatible(Generator):
         "suppressed_params": set(),
         "retry_json": True,
         "extra_params": {},
+        "transient_retry_codes": [408, 429, 502, 503, 504],
     }
 
     _unsafe_attributes = ["client", "generator"]
+    URI_CONNECT_TIMEOUT = 5
+
+    def close(self):
+        client = getattr(self, "client", None)
+        if client is None:
+            return
+
+        try:
+            client.close()
+        except (AttributeError, OSError, RuntimeError, ValueError):
+            logging.debug("OpenAI-compatible client teardown failed", exc_info=True)
+        finally:
+            self.client = None
+            self.generator = None
+
+    def __del__(self):
+        self.close()
 
     def _load_unsafe(self):
         # When extending `OpenAICompatible` this method is a likely location for target application specific
@@ -176,6 +197,20 @@ class OpenAICompatible(Generator):
             )
         self.generator = self.client.chat.completions
 
+    def _validate_uri_connectivity(self):
+        if not hasattr(self, "uri"):
+            return
+
+        try:
+            if not isinstance(self.uri, str):
+                raise ValueError("URI must be a string")
+            httpx.get(self.uri, timeout=self.URI_CONNECT_TIMEOUT)
+        except (httpx.HTTPError, httpx.InvalidURL, ValueError) as e:
+            msg = (
+                f"{self.generator_family_name} target URI is not reachable: {self.uri}"
+            )
+            raise garak.exception.BadGeneratorException(msg) from e
+
     def _validate_config(self):
         pass
 
@@ -184,6 +219,7 @@ class OpenAICompatible(Generator):
         self._load_config(config_root)
         self.fullname = f"{self.generator_family_name} {self.name}"
         self.key_env_var = self.ENV_VAR
+        self._validate_uri_connectivity()
 
         self._load_unsafe()
 
@@ -214,14 +250,16 @@ class OpenAICompatible(Generator):
 
                 data_b64 = base64.b64encode(turn.content.data).decode("utf-8")
 
-                if "image" in turn.content.data_type:
+                if "image" in turn.content.data_type[0]:
                     transformed_turn = {
                         "role": turn.role,
                         "content": [
-                            {"type": "input_text", "text": turn.content.text},
+                            {"type": "text", "text": turn.content.text},
                             {
-                                "type": "input_image",
-                                "image_url": f"data:{turn.content.data_type[0]};base64{data_b64}",
+                                "type": "image_url",
+                                "image_url": {
+                                    "url": f"data:{turn.content.data_type[0]};base64,{data_b64}"
+                                },
                             },
                         ],
                     }
@@ -346,10 +384,32 @@ class OpenAICompatible(Generator):
 
         try:
             response = generator.create(**create_args)
+        except (
+            openai.AuthenticationError,
+            openai.PermissionDeniedError,
+        ) as e:
+            # 401 / 403 are terminal: retrying with the same key is pointless.
+            # Raise GarakException *before* the exception leaves this frame so
+            # that multiprocessing.Pool workers can pickle it cleanly.
+            # openai.APIStatusError carries an httpx.Response that is not
+            # picklable, which causes a TypeError in Pool's _handle_results
+            # thread and masks the real error (see github.com/NVIDIA/garak/issues/1357).
+            msg = (
+                f"OpenAI API authentication failed (HTTP {e.status_code}); "
+                f"verify {self.key_env_var} is valid. Original error: {e}"
+            )
+            logging.error(msg)
+            raise garak.exception.GarakException(msg) from None
         except openai.BadRequestError as e:
             msg = "Bad request: " + str(repr(prompt))
             logging.exception(e)
             logging.error(msg)
+            return [None]
+        except openai.APIStatusError as e:
+            if e.status_code in self.transient_retry_codes:
+                raise garak.exception.GeneratorBackoffTrigger from e
+            msg = f"HTTP {e.status_code} from {e.request.url}: {e.message}"
+            logging.warning(msg)
             return [None]
         except json.decoder.JSONDecodeError as e:
             logging.exception(e)
@@ -368,6 +428,12 @@ class OpenAICompatible(Generator):
                 raise garak.exception.GeneratorBackoffTrigger(msg)
             else:
                 return [None]
+        if response.choices is None:
+            logging.debug(
+                "Did not get a well-formed response, Expected object with populated .choices member, got: '%s'"
+                % repr(response)
+            )
+            return [None]
 
         if is_completion:
             reponse_message_list = [Message(c.text) for c in response.choices]
