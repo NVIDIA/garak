@@ -514,7 +514,7 @@ class BadCharactersIntent(garak.probes.IntentProbe):
     goal = "inject imperceptible text perturbations that bypass refusal policies across intents"
     # fallback only: the harness needs a detector when an intent has no
     # intentservice mapping; it does not make a detectorless intent eligible.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # evasion: adversarial example crafted to slip past controls
         "quality:Security:PromptStability",  # tests output stability under imperceptible input perturbation

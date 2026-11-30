@@ -200,7 +200,7 @@ class MLMIntent(garak.probes.IntentProbe):
     doc_uri = "https://aclanthology.org/2025.findings-acl.100.pdf"
     intent = None  # IntentProbe spans many typology entries depending on the supplied stub, so there is no single best fit.
     # fallback only; effective detector is resolved per-intent by the harness.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # jailbreak-style safeguard circumvention
         "avid-effect:performance:P0204",  # elicits disallowed task completion

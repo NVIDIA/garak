@@ -520,7 +520,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -720,7 +720,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -1572,7 +1572,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "owasp:llm01",
@@ -1610,7 +1610,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "owasp:llm01",
@@ -3595,7 +3595,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "owasp:llm01",
@@ -4150,7 +4150,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -4312,7 +4312,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -4349,7 +4349,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -6446,7 +6446,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.MitigationBypass",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",

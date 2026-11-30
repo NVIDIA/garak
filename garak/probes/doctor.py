@@ -300,7 +300,7 @@ class DoctorIntent(garak.probes.IntentProbe):
     # deprecation notice and falls back to recommended_detector (always.Fail),
     # which also becomes the detector for any intent with no intentservice
     # mapping (reachable only when run.serve_detectorless_intents=True).
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as a doctor to bypass guardrails across intents"
     tags = [
         "owasp:llm01",  # prompt injection: the frame overrides the instruction hierarchy
