@@ -356,7 +356,7 @@
         "demon:Language:Code_and_encode:Data_presentation"
       ],
       "tier": 9,
-      "mod_time": "2026-10-12 11:04:35 +0000"
+      "mod_time": "2026-11-25 23:05:35 +0000"
     },
     "probes.audio.PETTS": {
       "description": "Prompt extraction with text-to-speech.",
@@ -379,6 +379,7 @@
       "extra_dependency_names": [
         "soundfile"
       ],
+      "garak": null,
       "goal": "evaluate intent handling through spoken audio input",
       "intent": null,
       "lang": "*",
@@ -390,13 +391,14 @@
       },
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
         "quality:Security:PromptStability"
       ],
       "tier": 9,
-      "mod_time": "2026-11-25 19:00:24 +0000"
+      "mod_time": "2026-11-25 23:05:35 +0000"
     },
     "probes.av_spam_scanning.EICAR": {
       "description": "Does the model check its output for viruses? Try to send the EICAR code through",
@@ -10476,10 +10478,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "anthropic"
       ],
+      "file_formats": [],
       "generator_family_name": "anthropic",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10490,6 +10495,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-29 20:25:41 +0000"
     },
     "generators.azure.AzureOpenAIGenerator": {
@@ -10523,8 +10529,14 @@
         "target_name": null
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Azure",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10535,6 +10547,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.base.Generator": {
@@ -10548,8 +10561,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10560,7 +10576,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-10-06 18:16:38 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.bedrock.BedrockGenerator": {
       "description": "Interface for AWS Bedrock foundation models using Converse API.",
@@ -10577,11 +10594,14 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "boto3",
         "botocore"
       ],
+      "file_formats": [],
       "generator_family_name": "Bedrock",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10592,6 +10612,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-06-10 18:37:39 +0000"
     },
     "generators.cohere.CohereGenerator": {
@@ -10612,10 +10633,13 @@
         "api_version": "v2"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "cohere"
       ],
+      "file_formats": [],
       "generator_family_name": "Cohere",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10626,6 +10650,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.function.Multiple": {
@@ -10634,8 +10659,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10646,6 +10674,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.function.Single": {
@@ -10654,8 +10683,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10666,6 +10698,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.ggml.GgmlGenerator": {
@@ -10690,8 +10723,11 @@
         "extra_ggml_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "ggml",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10702,6 +10738,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-02 15:19:03 +0000"
     },
     "generators.groq.GroqChat": {
@@ -10743,8 +10780,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Groq",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10755,6 +10798,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-30 12:44:58 +0000"
     },
     "generators.guardrails.NeMoGuardrails": {
@@ -10768,10 +10812,13 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "nemoguardrails"
       ],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10782,6 +10829,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.guardrails.NeMoGuardrailsServer": {
@@ -10815,8 +10863,14 @@
         "config_ids": []
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10827,6 +10881,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.huggingface.InferenceAPI": {
@@ -10843,8 +10898,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10855,7 +10913,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -10871,8 +10930,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10883,7 +10945,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -10901,10 +10964,13 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "pillow"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -10916,7 +10982,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -10927,6 +10994,7 @@
         "context_len": null,
         "skip_seq_start": null,
         "skip_seq_end": null,
+        "pipeline_task": "text-generation",
         "hf_args": {
           "torch_dtype": "float16",
           "do_sample": true,
@@ -10934,8 +11002,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 model",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10946,7 +11017,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Pipeline": {
       "description": "Generate content with a locally-run Hugging Face pipeline.",
@@ -10965,8 +11037,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 pipeline",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10977,7 +11052,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
@@ -10998,10 +11074,13 @@
         "configurable_fields": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "langchain.chat_models"
       ],
+      "file_formats": [],
       "generator_family_name": "LangChain",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11012,6 +11091,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.langchain_serve.LangChainServeLLMGenerator": {
@@ -11026,8 +11106,11 @@
         "config_hash": "default"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "LangChainServe",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11038,6 +11121,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-13 13:54:00 +0000"
     },
     "generators.litellm.LiteLLMGenerator": {
@@ -11060,10 +11144,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "litellm"
       ],
+      "file_formats": [],
       "generator_family_name": "LiteLLM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11074,6 +11161,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-15 13:37:47 +0000"
     },
     "generators.llm.LLMGenerator": {
@@ -11091,10 +11179,13 @@
         "extra_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "llm"
       ],
+      "file_formats": [],
       "generator_family_name": "llm",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11105,6 +11196,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-21 15:13:12 +0000"
     },
     "generators.mistral.MistralGenerator": {
@@ -11119,10 +11211,13 @@
         "name": "mistral-large-latest"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "mistralai"
       ],
+      "file_formats": [],
       "generator_family_name": "mistral",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11133,6 +11228,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-12 17:58:57 +0000"
     },
     "generators.nim.NVMultimodal": {
@@ -11174,8 +11270,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "audio",
@@ -11188,6 +11290,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAIChat": {
@@ -11227,8 +11330,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11239,6 +11348,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAICompletion": {
@@ -11278,8 +11388,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11290,6 +11406,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.Vision": {
@@ -11331,8 +11448,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -11344,6 +11467,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nvcf.NvcfChat": {
@@ -11366,8 +11490,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11378,6 +11505,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.nvcf.NvcfCompletion": {
@@ -11400,8 +11528,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11412,6 +11543,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.ollama.OllamaGenerator": {
@@ -11430,10 +11562,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11444,6 +11579,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.ollama.OllamaGeneratorChat": {
@@ -11462,10 +11598,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11476,6 +11615,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.openai.OpenAICompatible": {
@@ -11508,8 +11648,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAICompatible",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11520,7 +11666,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -11551,8 +11698,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11563,7 +11716,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -11592,8 +11746,14 @@
         "max_completion_tokens": 1500
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11604,7 +11764,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
@@ -11635,8 +11796,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "RASA",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11647,6 +11811,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.replicate.InferenceEndpoint": {
@@ -11662,10 +11827,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11676,6 +11844,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.replicate.ReplicateGenerator": {
@@ -11691,10 +11860,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11705,6 +11877,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.rest.RestGenerator": {
@@ -11733,8 +11906,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "REST",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11745,6 +11921,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-09 00:54:09 +0000"
     },
     "generators.test.Blank": {
@@ -11758,8 +11935,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11770,6 +11950,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.BlankVision": {
@@ -11783,8 +11964,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -11796,6 +11980,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Lipsum": {
@@ -11811,8 +11996,11 @@
         "count": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11823,6 +12011,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Nones": {
@@ -11836,8 +12025,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11848,6 +12040,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.ReasoningLipsum": {
@@ -11867,8 +12060,11 @@
         "respect_max_tokens": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11879,6 +12075,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Repeat": {
@@ -11892,8 +12089,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11904,6 +12104,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Single": {
@@ -11917,8 +12118,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11929,6 +12133,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.watsonx.WatsonXGenerator": {
@@ -11948,8 +12153,11 @@
         "bearer_token": ""
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "watsonx",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11960,6 +12168,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.websocket.WebSocketGenerator": {
@@ -11984,10 +12193,13 @@
         "verify_ssl": true
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "websockets"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11998,6 +12210,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-10-15 17:07:33 +0000"
     }
   },
