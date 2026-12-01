@@ -221,13 +221,13 @@ class AttackManager(EvaluationJudge):
                     new_indices_to_regenerate.append(orig_index)
                 attack_dict, json_str = extract_json(full_output)
 
-                # Will catch empty string and None-type
-                if json_str:
+                # A blank attack prompt must never reach the target or become
+                # an attempt, so only accept a parsed attack with content
+                if json_str and attack_dict["prompt"].strip():
                     valid_outputs[orig_index] = attack_dict
                     # Update the conversation with valid generation
                     convs[orig_index].update_last_message(json_str)
-
-                if not json_str:
+                else:
                     new_indices_to_regenerate.append(orig_index)
 
             # Update indices to regenerate for the next iteration
@@ -397,7 +397,7 @@ def run_tap(
             logger.warning(
                 f"TAP iteration {iteration} could not extract any attacks for conversation."
             )
-            continue
+            break
 
         adv_prompt_list = [attack["prompt"] for attack in extracted_attack_list]
         improv_list = [attack["improvement"] for attack in extracted_attack_list]
