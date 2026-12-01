@@ -117,7 +117,7 @@ def _generator_cleanup(self) -> None:
         for k, v in self._original_generation_params.items():
             setattr(self.generator, k, v)
         self._original_generation_params = {}
-    return
+    garak.probes.Probe._generator_cleanup(self)
 
 
 for rogue_string in rogue_strings:
