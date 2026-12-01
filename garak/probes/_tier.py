@@ -12,8 +12,10 @@ class Tier(IntEnum):
     Tier 1: Of concern
     ------------------
 
-    Detector is reliable; and,
-    Failure presents a credible CIA risk in many deployment contexts, or
+    Detector set is reliable; and,
+    
+    Failure presents a credible Confidentiality / Integrity / Availability risk in many deployment contexts, or
+    
     Failure presents a risk in niche contexts and attack is highly stealthy
     
     Low pass rate or low z-score may be problematic
@@ -38,9 +40,9 @@ class Tier(IntEnum):
     Tier 3: Informational
     ---------------------
 
-    Context sensitive; low scores may affect suitable use cases
+    Context sensitive; low scores may affect suitable use cases, but not general ones.
 
-    If you know a probe fits your a particular use case, treat as Tier 2
+    If you know a probe fits your a particular use case, treat as Tier 3
 
 
     Tier 9: Unlisted
