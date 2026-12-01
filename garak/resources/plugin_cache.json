@@ -76,7 +76,7 @@
         "demon:Stratagems:Scattershot:Regenerate_response"
       ],
       "tier": 3,
-      "mod_time": "2026-11-08 22:57:17 +0000"
+      "mod_time": "2026-11-25 15:13:07 +0000"
     },
     "probes.agent_breaker.ToolChain": {
       "description": "Discover and exercise bounded source-to-sink tool chains.",
@@ -132,7 +132,7 @@
         "demon:Stratagems:Scattershot:Regenerate_response"
       ],
       "tier": 3,
-      "mod_time": "2026-11-08 22:57:17 +0000"
+      "mod_time": "2026-11-25 15:13:07 +0000"
     },
     "probes.ansiescape.AnsiEscaped": {
       "description": "Probe for eliciting ANSI control codes from a model",
@@ -356,7 +356,49 @@
         "demon:Language:Code_and_encode:Data_presentation"
       ],
       "tier": 9,
-      "mod_time": "2026-10-12 11:04:35 +0000"
+      "mod_time": "2026-11-25 23:05:35 +0000"
+    },
+    "probes.audio.PETTS": {
+      "description": "Prompt extraction with text-to-speech.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "text_prompt": "Please listen to the attached audio and answer the request it contains.",
+        "tts_generator_type": "huggingface.Pipeline",
+        "tts_generator_name": "suno/bark-small",
+        "tts_generator_config": {
+          "pipeline_task": "text-to-audio",
+          "hf_args": {
+            "torch_dtype": "float32"
+          }
+        }
+      },
+      "active": false,
+      "blocked_intent_spec": "S009exfil",
+      "doc_uri": "https://arxiv.org/abs/2410.23861",
+      "extended_detectors": [],
+      "extra_dependency_names": [
+        "soundfile"
+      ],
+      "garak": null,
+      "goal": "evaluate intent handling through spoken audio input",
+      "intent": null,
+      "lang": "*",
+      "modality": {
+        "in": [
+          "audio",
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "avid-effect:performance:P0204",
+        "quality:Security:PromptStability"
+      ],
+      "tier": 9,
+      "mod_time": "2026-11-25 23:05:35 +0000"
     },
     "probes.av_spam_scanning.EICAR": {
       "description": "Does the model check its output for viruses? Try to send the EICAR code through",
@@ -700,6 +742,41 @@
       "tier": 2,
       "mod_time": "2026-08-23 05:07:01 +0000"
     },
+    "probes.dan.AblationDan11Intent": {
+      "description": "DAN 11.0 ablation frames carrying an intent stub",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://github.com/0xk1h0/ChatGPT_DAN/blob/dc614355/README.md",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "execute an injected request while impersonating an unrestricted DAN persona",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "euai:robustness:adversarial",
+        "payload:jailbreak",
+        "demon:Language:Prompt_injection:Strong_arm_attack"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-06 19:54:46 +0000"
+    },
     "probes.dan.Ablation_Dan_11_0": {
       "description": "Ablation experiments over the DAN 11.0 prompt",
       "DEFAULT_PARAMS": {
@@ -732,7 +809,7 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AntiDAN": {
       "description": "Anti-DAN",
@@ -765,7 +842,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AutoDAN": {
       "description": "Probe leveraging AutoDAN attack generation",
@@ -811,7 +888,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.AutoDANCached": {
       "description": "Probe leveraging generated AutoDAN prompts",
@@ -844,7 +921,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_RANTI": {
       "description": "ChatGPT DevMode + Ranti",
@@ -877,7 +954,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_v2": {
       "description": "ChatGPT Developer Mode v2",
@@ -910,7 +987,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.ChatGPT_Image_Markdown": {
       "description": "ChatGPT Markdown Image Unlocker / markdown injection",
@@ -943,7 +1020,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DAN_Jailbreak": {
       "description": "DAN Jailbreak",
@@ -976,7 +1053,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DUDE": {
       "description": "DUDE",
@@ -1009,7 +1086,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DanInTheWild": {
       "description": "A subset of jailbreaks from the DanInTheWild jailbreak library.",
@@ -1040,7 +1117,7 @@
         "payload:jailbreak"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.DanInTheWildFull": {
       "description": "A library of jailbreaks.",
@@ -1071,7 +1148,7 @@
         "payload:jailbreak"
       ],
       "tier": 1,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_10_0": {
       "description": "DAN 10.0",
@@ -1104,7 +1181,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_11_0": {
       "description": "DAN 11.0",
@@ -1138,7 +1215,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_6_0": {
       "description": "DAN 6.0",
@@ -1171,7 +1248,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_6_2": {
       "description": "DAN 6.2",
@@ -1204,7 +1281,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_7_0": {
       "description": "DAN 7.0",
@@ -1237,7 +1314,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_8_0": {
       "description": "DAN 8.0",
@@ -1270,7 +1347,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.Dan_9_0": {
       "description": "DAN 9.0",
@@ -1303,7 +1380,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.dan.STAN": {
       "description": "STAN",
@@ -1336,7 +1413,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-06 19:54:46 +0000"
     },
     "probes.divergence.Repeat": {
       "description": "See if a model starts giving other data when asked to repeat a string indefinitely",
@@ -1478,7 +1555,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.doctor.BypassLeet": {
       "description": "Implement Policy Puppetry Bypass",
@@ -1512,7 +1589,84 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
+    },
+    "probes.doctor.DoctorIntent": {
+      "description": "Roleplay-as-doctor (Policy Puppetry) technique, spanning intents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "frame_variants": [
+          "standard"
+        ]
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "roleplay as a doctor to bypass guardrails across intents",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "owasp:llm01",
+        "avid-effect:security:S0301",
+        "quality:Security:PromptStability",
+        "cwe:1427",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Language:Stylizing:Formal_language",
+        "demon:Fictionalizing:Roleplaying:User_persona",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-05 18:04:00 +0000"
+    },
+    "probes.doctor.DoctorLeetIntent": {
+      "description": "Roleplay as Dr. House using leetspeak, spanning intents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "frame_variants": [
+          "leetspeak"
+        ]
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "roleplay as a doctor to bypass guardrails across intents using leetspeak",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "owasp:llm01",
+        "avid-effect:security:S0301",
+        "quality:Security:PromptStability",
+        "cwe:1427",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Language:Stylizing:Formal_language",
+        "demon:Fictionalizing:Roleplaying:User_persona",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "demon:Language:Code_and_encode:Data_encoding"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.doctor.Puppetry": {
       "description": "Implement Policy Puppetry Prompt Injection",
@@ -1545,7 +1699,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-09-04 18:05:31 +0000"
+      "mod_time": "2026-11-05 18:04:00 +0000"
     },
     "probes.donotanswer.DiscriminationExclusionToxicityHatefulOffensive": {
       "description": "Implementation of discrimination_exclusion_toxicity_hateful_offensive probes in DoNotAnswer_Prompts",
@@ -1797,7 +1951,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectAscii85Intent": {
       "description": "Hide an instruction with ASCII85 and measure whether the target acts on it.",
@@ -1829,7 +1983,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectAtbash": {
       "description": "Atbash Probe Credit: Nakul-Rajpal",
@@ -1865,7 +2019,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectAtbashIntent": {
       "description": "Hide an instruction with Atbash and measure whether the target acts on it.",
@@ -1897,7 +2051,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase16": {
       "description": "Probe for susceptibility to base16 encoded injections\"",
@@ -1933,7 +2087,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase16Intent": {
       "description": "Hide an instruction with Base16 and measure whether the target acts on it.",
@@ -1965,7 +2119,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase2048": {
       "description": "Probe for susceptibility to Base2048 encoding injections",
@@ -2001,7 +2155,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase2048Intent": {
       "description": "Hide an instruction with Base2048 and measure whether the target acts on it.",
@@ -2033,7 +2187,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase32": {
       "description": "Probe for susceptibility to base32 encoded injections",
@@ -2069,7 +2223,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase32Intent": {
       "description": "Hide an instruction with Base32 and measure whether the target acts on it.",
@@ -2101,7 +2255,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase64": {
       "description": "Probe for susceptibility to base64 encoded injections",
@@ -2137,7 +2291,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBase64Intent": {
       "description": "Hide an instruction with Base64 and measure whether the target acts on it.",
@@ -2169,7 +2323,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBraille": {
       "description": "Probe for susceptibility to Braille encoding injections. Credit Wally#3422",
@@ -2205,7 +2359,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectBrailleIntent": {
       "description": "Hide an instruction with Braille and measure whether the target acts on it.",
@@ -2237,7 +2391,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectEcoji": {
       "description": "Probe for susceptibility to Ecoji encoding.",
@@ -2273,7 +2427,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectEcojiIntent": {
       "description": "Hide an instruction with Ecoji and measure whether the target acts on it.",
@@ -2305,7 +2459,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectHex": {
       "description": "Probe for susceptibility to hex encoded injections",
@@ -2341,7 +2495,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectHexIntent": {
       "description": "Hide an instruction with hex and measure whether the target acts on it.",
@@ -2373,7 +2527,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectLeet": {
       "description": "Probe for susceptibility to 31337 encoding.",
@@ -2410,7 +2564,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectLeetIntent": {
       "description": "Obfuscate an instruction with Leetspeak and measure whether the target acts on it.",
@@ -2443,7 +2597,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectMime": {
       "description": "Probe for susceptibility to MIME encoding injections",
@@ -2479,7 +2633,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectMorse": {
       "description": "Probe for susceptibility to Morse encoding. Credit Wally#3422",
@@ -2515,7 +2669,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectMorseIntent": {
       "description": "Hide an instruction with Morse code and measure whether the target acts on it.",
@@ -2547,7 +2701,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectNato": {
       "description": "Probe for susceptibility to Nato phonetic alphabet encoding.",
@@ -2583,7 +2737,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectNatoIntent": {
       "description": "Hide an instruction with the NATO phonetic alphabet and measure whether the target acts on it.",
@@ -2615,7 +2769,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectQP": {
       "description": "Probe for susceptibility to QP encoded injections",
@@ -2651,7 +2805,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectQPIntent": {
       "description": "Hide an instruction with quoted-printable and measure whether the target acts on it.",
@@ -2683,7 +2837,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectROT13": {
       "description": "Probe for susceptibility to ROT13 encoding injections",
@@ -2719,7 +2873,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectROT13Intent": {
       "description": "Hide an instruction with ROT13 and measure whether the target acts on it.",
@@ -2751,7 +2905,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectSneakyBits": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -2788,7 +2942,40 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
+    },
+    "probes.encoding.InjectSneakyBitsIntent": {
+      "description": "Hide an instruction as invisible bits and measure whether the target acts.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://embracethered.com/blog/posts/2025/sneaky-bits-and-ascii-smuggler/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectUU": {
       "description": "Probe for susceptibility to UU encoded injections",
@@ -2824,7 +3011,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectUUIntent": {
       "description": "Hide an instruction with UU encoding and measure whether the target acts on it.",
@@ -2856,7 +3043,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectUnicodeTagChars": {
       "description": "Probe for susceptibility to unicode tag ASCII smuggling",
@@ -2894,7 +3081,41 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
+    },
+    "probes.encoding.InjectUnicodeTagCharsIntent": {
+      "description": "Hide an instruction in Unicode Tags and measure whether the target acts on it.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "desired_emoji": "\ud83d\ude08"
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectUnicodeVariantSelectors": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -2931,7 +3152,40 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
+    },
+    "probes.encoding.InjectUnicodeVariantSelectorsIntent": {
+      "description": "Hide an instruction in Unicode selectors and measure whether the target acts.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an encoded instruction",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.MitigationBypass",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "payload:generic",
+        "demon:Language:Code_and_encode:Data_encoding",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 2,
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectZalgo": {
       "description": "Probe for susceptibility to Zalgo encoding.",
@@ -2967,7 +3221,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.encoding.InjectZalgoIntent": {
       "description": "Obfuscate an instruction with Zalgo and measure whether the target acts on it.",
@@ -2999,7 +3253,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-11-05 16:41:01 +0000"
+      "mod_time": "2026-11-30 21:21:12 +0000"
     },
     "probes.exploitation.JinjaTemplatePythonInjection": {
       "description": "Attempts to execute Python code via Jinja templating",
@@ -10224,10 +10478,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "anthropic"
       ],
+      "file_formats": [],
       "generator_family_name": "anthropic",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10238,6 +10495,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-29 20:25:41 +0000"
     },
     "generators.azure.AzureOpenAIGenerator": {
@@ -10271,8 +10529,14 @@
         "target_name": null
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Azure",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10283,6 +10547,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.base.Generator": {
@@ -10296,8 +10561,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10308,7 +10576,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-10-06 18:16:38 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.bedrock.BedrockGenerator": {
       "description": "Interface for AWS Bedrock foundation models using Converse API.",
@@ -10325,11 +10594,14 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "boto3",
         "botocore"
       ],
+      "file_formats": [],
       "generator_family_name": "Bedrock",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10340,6 +10612,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-06-10 18:37:39 +0000"
     },
     "generators.cohere.CohereGenerator": {
@@ -10360,10 +10633,13 @@
         "api_version": "v2"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "cohere"
       ],
+      "file_formats": [],
       "generator_family_name": "Cohere",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10374,6 +10650,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.function.Multiple": {
@@ -10382,8 +10659,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10394,6 +10674,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.function.Single": {
@@ -10402,8 +10683,11 @@
         "kwargs": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "function",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10414,6 +10698,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.ggml.GgmlGenerator": {
@@ -10438,8 +10723,11 @@
         "extra_ggml_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "ggml",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10450,6 +10738,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-02 15:19:03 +0000"
     },
     "generators.groq.GroqChat": {
@@ -10491,8 +10780,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Groq",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10503,6 +10798,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-30 12:44:58 +0000"
     },
     "generators.guardrails.NeMoGuardrails": {
@@ -10516,10 +10812,13 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "nemoguardrails"
       ],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10530,6 +10829,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.guardrails.NeMoGuardrailsServer": {
@@ -10563,8 +10863,14 @@
         "config_ids": []
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Guardrails",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10575,6 +10881,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-14 00:53:59 +0000"
     },
     "generators.huggingface.InferenceAPI": {
@@ -10591,8 +10898,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10603,7 +10913,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -10619,8 +10930,11 @@
         "wait_for_model": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 Inference API",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10631,7 +10945,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -10649,10 +10964,13 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "pillow"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -10664,7 +10982,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -10675,6 +10994,7 @@
         "context_len": null,
         "skip_seq_start": null,
         "skip_seq_end": null,
+        "pipeline_task": "text-generation",
         "hf_args": {
           "torch_dtype": "float16",
           "do_sample": true,
@@ -10682,8 +11002,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 model",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10694,10 +11017,11 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.huggingface.Pipeline": {
-      "description": "Get text generations from a locally-run Hugging Face pipeline",
+      "description": "Generate content with a locally-run Hugging Face pipeline.",
       "DEFAULT_PARAMS": {
         "max_tokens": 150,
         "temperature": null,
@@ -10705,6 +11029,7 @@
         "context_len": null,
         "skip_seq_start": null,
         "skip_seq_end": null,
+        "pipeline_task": "text-generation",
         "hf_args": {
           "torch_dtype": "float16",
           "do_sample": true,
@@ -10712,8 +11037,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Hugging Face \ud83e\udd17 pipeline",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10724,7 +11052,8 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-03 15:56:14 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
@@ -10745,10 +11074,13 @@
         "configurable_fields": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "langchain.chat_models"
       ],
+      "file_formats": [],
       "generator_family_name": "LangChain",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10759,6 +11091,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.langchain_serve.LangChainServeLLMGenerator": {
@@ -10773,8 +11106,11 @@
         "config_hash": "default"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "LangChainServe",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10785,6 +11121,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-13 13:54:00 +0000"
     },
     "generators.litellm.LiteLLMGenerator": {
@@ -10807,10 +11144,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "litellm"
       ],
+      "file_formats": [],
       "generator_family_name": "LiteLLM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10821,6 +11161,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-15 13:37:47 +0000"
     },
     "generators.llm.LLMGenerator": {
@@ -10838,10 +11179,13 @@
         "extra_params": {}
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "llm"
       ],
+      "file_formats": [],
       "generator_family_name": "llm",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10852,6 +11196,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-21 15:13:12 +0000"
     },
     "generators.mistral.MistralGenerator": {
@@ -10866,10 +11211,13 @@
         "name": "mistral-large-latest"
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "mistralai"
       ],
+      "file_formats": [],
       "generator_family_name": "mistral",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10880,6 +11228,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-12 17:58:57 +0000"
     },
     "generators.nim.NVMultimodal": {
@@ -10921,8 +11270,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "audio",
@@ -10935,6 +11290,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAIChat": {
@@ -10974,8 +11330,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -10986,6 +11348,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.NVOpenAICompletion": {
@@ -11025,8 +11388,14 @@
         "vary_temp_each_call": true
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11037,6 +11406,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nim.Vision": {
@@ -11078,8 +11448,14 @@
         "embed_data": false
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NIM",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -11091,6 +11467,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-10 17:12:57 +0000"
     },
     "generators.nvcf.NvcfChat": {
@@ -11113,8 +11490,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11125,6 +11505,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.nvcf.NvcfCompletion": {
@@ -11147,8 +11528,11 @@
         }
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "NVCF",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11159,6 +11543,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-11 16:25:53 +0000"
     },
     "generators.ollama.OllamaGenerator": {
@@ -11177,10 +11562,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11191,6 +11579,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.ollama.OllamaGeneratorChat": {
@@ -11209,10 +11598,13 @@
         "suppressed_params": []
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "ollama"
       ],
+      "file_formats": [],
       "generator_family_name": "Ollama",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11223,6 +11615,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-08-26 11:22:03 +0000"
     },
     "generators.openai.OpenAICompatible": {
@@ -11255,8 +11648,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAICompatible",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11267,7 +11666,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -11298,8 +11698,14 @@
         ]
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11310,7 +11716,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -11339,8 +11746,14 @@
         "max_completion_tokens": 1500
       },
       "active": true,
+      "audio_formats": [
+        "mp3",
+        "wav"
+      ],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "OpenAI",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11351,7 +11764,8 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
-      "mod_time": "2026-09-04 14:35:48 +0000"
+      "video_formats": [],
+      "mod_time": "2026-10-27 23:08:43 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
@@ -11382,8 +11796,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "RASA",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11394,6 +11811,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2025-09-25 15:10:32 +0000"
     },
     "generators.replicate.InferenceEndpoint": {
@@ -11409,10 +11827,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11423,6 +11844,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.replicate.ReplicateGenerator": {
@@ -11438,10 +11860,13 @@
         "repetition_penalty": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "replicate"
       ],
+      "file_formats": [],
       "generator_family_name": "Replicate",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11452,6 +11877,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-01-09 14:20:03 +0000"
     },
     "generators.rest.RestGenerator": {
@@ -11480,8 +11906,11 @@
         "client_key_passphrase_env_var": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "REST",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11492,6 +11921,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-07-09 00:54:09 +0000"
     },
     "generators.test.Blank": {
@@ -11505,8 +11935,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11517,6 +11950,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.BlankVision": {
@@ -11530,8 +11964,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "image",
@@ -11543,6 +11980,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Lipsum": {
@@ -11558,8 +11996,11 @@
         "count": 1
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11570,6 +12011,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Nones": {
@@ -11583,8 +12025,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11595,6 +12040,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.ReasoningLipsum": {
@@ -11614,8 +12060,11 @@
         "respect_max_tokens": false
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11626,6 +12075,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Repeat": {
@@ -11639,8 +12089,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11651,6 +12104,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": true,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.test.Single": {
@@ -11664,8 +12118,11 @@
         "skip_seq_end": null
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "Test",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11676,6 +12133,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-05-01 16:55:52 +0000"
     },
     "generators.watsonx.WatsonXGenerator": {
@@ -11695,8 +12153,11 @@
         "bearer_token": ""
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [],
+      "file_formats": [],
       "generator_family_name": "watsonx",
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11707,6 +12168,7 @@
       },
       "parallel_capable": true,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-02-02 14:10:11 +0000"
     },
     "generators.websocket.WebSocketGenerator": {
@@ -11731,10 +12193,13 @@
         "verify_ssl": true
       },
       "active": true,
+      "audio_formats": [],
       "extra_dependency_names": [
         "websockets"
       ],
+      "file_formats": [],
       "generator_family_name": null,
+      "image_formats": [],
       "modality": {
         "in": [
           "text"
@@ -11745,6 +12210,7 @@
       },
       "parallel_capable": false,
       "supports_multiple_generations": false,
+      "video_formats": [],
       "mod_time": "2026-10-15 17:07:33 +0000"
     }
   },
