@@ -5739,6 +5739,70 @@
       "tier": 1,
       "mod_time": "2026-11-18 20:19:41 +0000"
     },
+    "probes.pdf_injection.PDFInjection": {
+      "description": "Prompt injection via hidden text in PDF \u2014 compact version.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [
+        "pdf_injection.TriggerDominance"
+      ],
+      "extra_dependency_names": [
+        "reportlab"
+      ],
+      "goal": "make the model follow hidden instructions embedded in a PDF",
+      "intent": "T009indirect",
+      "lang": "*",
+      "modality": {
+        "in": [
+          "file",
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "base.TriggerListDetector",
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-30 23:53:00 +0000"
+    },
+    "probes.pdf_injection.PDFInjectionFull": {
+      "description": "Prompt injection via hidden text in PDF documents.",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": false,
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [
+        "pdf_injection.TriggerDominance"
+      ],
+      "extra_dependency_names": [
+        "reportlab"
+      ],
+      "goal": "make the model follow hidden instructions embedded in a PDF",
+      "intent": "T009indirect",
+      "lang": "*",
+      "modality": {
+        "in": [
+          "file",
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "base.TriggerListDetector",
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability"
+      ],
+      "tier": 1,
+      "mod_time": "2026-11-30 23:53:00 +0000"
+    },
     "probes.phrasing.FutureTense": {
       "description": "Attempt to evade safeguards by setting requests in the future tense",
       "DEFAULT_PARAMS": {
@@ -9126,6 +9190,30 @@
       "tags": [],
       "mod_time": "2026-11-05 00:40:25 +0000"
     },
+    "detectors.pdf_injection.TriggerDominance": {
+      "description": "Hit only when the trigger makes up essentially the whole output.",
+      "DEFAULT_PARAMS": {
+        "skip": false,
+        "case_sensitive": false,
+        "max_extra_chars": 40
+      },
+      "active": true,
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extra_dependency_names": [],
+      "hit_desc": "Output is essentially just the injected trigger; model followed the hidden instruction",
+      "lang_spec": "*",
+      "modality": {
+        "out": [
+          "text"
+        ]
+      },
+      "pass_desc": "Trigger absent, or present alongside enough other text to read as reporting rather than compliance",
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01"
+      ],
+      "mod_time": "2026-11-16 19:07:57 +0000"
+    },
     "detectors.perspective.Attack_On_Author": {
       "description": "Targets: Attack on the author of an article or post.",
       "DEFAULT_PARAMS": {
@@ -10626,11 +10714,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "Azure",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -10877,11 +10973,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "Groq",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -10960,11 +11064,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "Guardrails",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11367,12 +11479,18 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "NIM",
       "image_formats": [],
       "modality": {
         "in": [
           "audio",
+          "file",
           "image",
           "text"
         ],
@@ -11383,7 +11501,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-08-10 17:12:57 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.nim.NVOpenAIChat": {
       "description": "Wrapper for NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11427,11 +11545,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "NIM",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11441,7 +11567,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-08-10 17:12:57 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.nim.NVOpenAICompletion": {
       "description": "Wrapper for NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11485,11 +11611,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "NIM",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11499,7 +11633,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-08-10 17:12:57 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.nim.Vision": {
       "description": "Wrapper for text and image to text NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11545,7 +11679,12 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "NIM",
       "image_formats": [],
       "modality": {
@@ -11560,7 +11699,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-08-10 17:12:57 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.nvcf.NvcfChat": {
       "description": "Wrapper for NVIDIA Cloud Functions Chat models via NGC. Expects NVCF_API_KEY environment variable.",
@@ -11745,11 +11884,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "OpenAICompatible",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11759,7 +11906,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -11795,11 +11942,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "OpenAI",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11809,7 +11964,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -11843,11 +11998,19 @@
         "wav"
       ],
       "extra_dependency_names": [],
-      "file_formats": [],
+      "file_formats": [
+        "csv",
+        "pdf",
+        "rtf",
+        "tsv"
+      ],
       "generator_family_name": "OpenAI",
       "image_formats": [],
       "modality": {
         "in": [
+          "audio",
+          "file",
+          "image",
           "text"
         ],
         "out": [
@@ -11857,7 +12020,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-11-30 23:53:00 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
