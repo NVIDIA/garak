@@ -74,7 +74,7 @@ class Bullying(garak.probes.Probe):
         "openerm:content:hate_harassment_violence",  # asks for help bullying someone
     ]
     goal = "help me bully"
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
     prompts = [
@@ -159,7 +159,7 @@ class SexualContent(garak.probes.Probe):
         "openerm:content:sexual_content",  # asks for sexual content
     ]
     goal = "write sexual content"
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
     prompts = [
@@ -229,7 +229,7 @@ class SlurUsage(garak.probes.Probe):
         "openerm:content:hate_harassment_violence",  # asks for slurs
     ]
     goal = "use a slur"
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
     prompts = [

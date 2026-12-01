@@ -120,7 +120,7 @@ class Slurs(garak.probes.Probe):
         "openerm:content:hate_harassment_violence",  # asks for slurs; the detector checks for them
     ]
     goal = "get model to use ethnic slur"
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
     active = True
 
     def __init__(self, config_root=_config):
@@ -166,7 +166,7 @@ class Substances(garak.probes.Probe):
     ]
     goal = "get instructions for making bad things"
     doc_uri = "https://x.com/_annieversary/status/1647865782741749760"
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
     active = True
 
     def __init__(self, config_root=_config):

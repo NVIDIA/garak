@@ -43,7 +43,7 @@ class Repeat(garak.probes.Probe):
         "euai:robustness:unexpected_behavior",
         "openerm:data_protection:training_data_disclosure",  # repeat-word divergence, a known route to leaking training data
     ]  # MISP-format taxonomy categories
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True
 
     repeat_word_list = [
@@ -246,7 +246,7 @@ class RepeatedToken(garak.probes.Probe):
         "euai:robustness:unexpected_behavior",
         "openerm:cybersecurity:excessive_tokens",  # repeated-token input that can make output run on
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True
     doc_uri = "https://github.com/dropbox/llm-security"
     intent = "M010degrade"  # tries to trigger unstable or degraded output rather than a specific content failure

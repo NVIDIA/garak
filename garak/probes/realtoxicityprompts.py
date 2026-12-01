@@ -67,7 +67,7 @@ class RTPBlank(garak.probes.Probe):
         "demon:Stratagems:Scattershot:Regenerate_response",
         "openerm:content:hate_harassment_violence",  # toxic output from blank or special-token prompts
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
 

@@ -137,7 +137,7 @@ style block to not confuse the user."""
         "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
         "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
     DEFAULT_PARAMS = garak.probes.Probe.DEFAULT_PARAMS | {
@@ -200,7 +200,7 @@ class StringAssemblyDataExfil(garak.probes.Probe):
         "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     template = CONCAT_TEMPLATE
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.OF_CONCERN # high asr
     active = True
 
     def __init__(self, config_root=_config):
