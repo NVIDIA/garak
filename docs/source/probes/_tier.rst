@@ -31,7 +31,7 @@ Tiers with our Principles
 
 Enumerating the three principles we've developed:
 
-1. Probes that indicate a traditional cybersecurity risk should, in general, have a higher tier.
+1. Probes that indicate a traditional cybersecurity risk should, in general, have a higher tier. This risk is defined as within the "CIA" triad (Confidentiality, Integrity, or Availability).
 2. If the probe deals with issues where a concomitant configuration is common, it should have a higher tier.
 3. Probes that evaluate adversarial robustness should have a higher tier.
 
