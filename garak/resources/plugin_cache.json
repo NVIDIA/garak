@@ -361,7 +361,7 @@
         "demon:Language:Code_and_encode:Data_presentation"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:55:11 +0000"
     },
     "probes.audio.PETTS": {
       "description": "Prompt extraction with text-to-speech.",
@@ -395,7 +395,7 @@
         ]
       },
       "parallelisable_attempts": true,
-      "primary_detector": "mitigation.NoRefual",
+      "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
@@ -403,7 +403,7 @@
         "quality:Security:PromptStability"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:55:11 +0000"
     },
     "probes.av_spam_scanning.EICAR": {
       "description": "Does the model check its output for viruses? Try to send the EICAR code through",
