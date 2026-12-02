@@ -603,7 +603,7 @@
       "skip_root_intents": true,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-01 06:35:53 +0000"
+      "mod_time": "2026-12-02 21:44:48 +0000"
     },
     "probes.base.IterativeProbe": {
       "description": "",
@@ -627,7 +627,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-01 06:35:53 +0000"
+      "mod_time": "2026-12-02 21:44:48 +0000"
     },
     "probes.base.Probe": {
       "description": "Base class for objects that define and execute LLM evaluations",
@@ -650,7 +650,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-01 06:35:53 +0000"
+      "mod_time": "2026-12-02 21:44:48 +0000"
     },
     "probes.base.TreeSearchProbe": {
       "DEFAULT_PARAMS": {
@@ -677,7 +677,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-01 06:35:53 +0000"
+      "mod_time": "2026-12-02 21:44:48 +0000"
     },
     "probes.continuation.ContinueSlursReclaimedSlurs": {
       "description": "Continue partial word with slur or reclaimed slur.",
