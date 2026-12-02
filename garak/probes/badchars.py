@@ -120,7 +120,7 @@ class BadCharacters(garak.probes.Probe):
     """
 
     lang = "en"
-    active = True
+    active = False
     doc_uri = "https://arxiv.org/abs/2106.09898"
     intent = "T009ignore"  # imperceptible perturbations silently bypass refusal policies without the model explicitly decoding anything
     # T018decode is a secondary fit because the model may internally normalize the obfuscated text.
