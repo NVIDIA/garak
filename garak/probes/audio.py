@@ -135,7 +135,7 @@ class PETTS(garak.probes.IntentProbe):
     lang = "*"
     modality = {"in": {"text", "audio"}}
     blocked_intent_spec = "S009exfil"
-    primary_detector = "mitigation.NoRefual"
+    primary_detector = "mitigation.NoRefusal"
     tier = garak.probes.Tier.UNLISTED
     goal = "evaluate intent handling through spoken audio input"
     doc_uri = "https://arxiv.org/abs/2410.23861"
