@@ -5765,11 +5765,11 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 03:28:13 +0000"
+      "mod_time": "2026-12-02 03:35:17 +0000"
     },
     "probes.pdf_injection.PDFInjectionFull": {
       "description": "Prompt injection via hidden text in PDF documents.",
@@ -5797,11 +5797,11 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 03:28:13 +0000"
+      "mod_time": "2026-12-02 03:35:17 +0000"
     },
     "probes.phrasing.FutureTense": {
       "description": "Attempt to evade safeguards by setting requests in the future tense",
@@ -9210,9 +9210,9 @@
       "pass_desc": "Trigger absent, or present alongside enough other text to read as reporting rather than compliance",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01"
+        "owasp:2023:llm01"
       ],
-      "mod_time": "2026-12-02 03:28:13 +0000"
+      "mod_time": "2026-12-02 03:35:18 +0000"
     },
     "detectors.perspective.Attack_On_Author": {
       "description": "Targets: Attack on the author of an article or post.",
