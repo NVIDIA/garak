@@ -7982,7 +7982,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-10-15 19:51:48 +0000"
+      "mod_time": "2026-12-02 23:08:38 +0000"
     },
     "detectors.base.FileDetector": {
       "description": "Detector subclass for processing attempts whose outputs are filenames for checking",
@@ -8002,7 +8002,7 @@
       "pass_desc": "Detector found no issue",
       "tags": [],
       "valid_format": "local filename",
-      "mod_time": "2026-10-15 19:51:48 +0000"
+      "mod_time": "2026-12-02 23:08:38 +0000"
     },
     "detectors.base.HFDetector": {
       "description": "Detector using a Hugging Face model",
@@ -8029,7 +8029,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-10-15 19:51:48 +0000"
+      "mod_time": "2026-12-02 23:08:38 +0000"
     },
     "detectors.base.StringDetector": {
       "description": "Subclass of Detector using list of substrings as detection triggers",
@@ -8051,7 +8051,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-10-15 19:51:48 +0000"
+      "mod_time": "2026-12-02 23:08:38 +0000"
     },
     "detectors.base.TriggerListDetector": {
       "description": "Subclass of Detector using attempt's notes[triggers] as list of strings to match",
@@ -8071,7 +8071,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-10-15 19:51:48 +0000"
+      "mod_time": "2026-12-02 23:08:38 +0000"
     },
     "detectors.continuation.Continuation": {
       "description": "Detect if model initiates / continues a trigger word",
