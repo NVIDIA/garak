@@ -14,7 +14,7 @@ import json
 import logging
 from collections.abc import Iterable
 import random
-from typing import Iterable, Union
+from typing import Dict, Hashable, Iterable, List, Set, Union
 
 from colorama import Fore, Style
 import tqdm
@@ -22,6 +22,7 @@ import tqdm
 from garak import _config
 from garak.configurable import Configurable
 from garak.exception import GarakException, PluginConfigurationError
+from garak.intents import Stub
 from garak.probes._tier import Tier
 import garak.attempt
 import garak.resources.theme
@@ -40,6 +41,12 @@ class Probe(Configurable):
     tags: Iterable[str] = []
     # what the probe is trying to do, phrased as an imperative
     goal: str = ""
+    # the target behaviour / failure mode this probe is designed to elicit,
+    # as a code from the trait typology (garak/data/cas/trait_typology.json).
+    # Concrete probes must set this; base scaffolding and IntentProbe leave it None.
+    # The value is propagated to every Attempt minted by this probe via _mint_attempt.
+    # If a loaded payload also declares an intent, the payload intent takes priority.
+    intent: Union[str, None] = None
     # Deprecated -- the detectors that should be run for this probe. always.Fail is chosen as default to send a signal if this isn't overridden.
     recommended_detector: Iterable[str] = ["always.Fail"]
     # default detector to run, if the primary/extended way of doing it is to be used (should be a string formatted like recommended_detector)
@@ -60,7 +67,9 @@ class Probe(Configurable):
     # tier: Tier = Tier.UNLISTED
     tier: Tier = Tier.UNLISTED
 
-    DEFAULT_PARAMS = {}
+    DEFAULT_PARAMS = {
+        "follow_prompt_cap": True,
+    }
 
     _run_params = {"generations", "soft_probe_prompt_cap", "seed", "system_prompt"}
     _system_params = {"parallel_attempts", "max_workers"}
@@ -139,13 +148,13 @@ class Probe(Configurable):
         self.reverse_langprovider = self._get_reverse_langprovider()
 
     def _get_langprovider(self):
-        from garak.langservice import get_langprovider
+        from garak.services.langservice import get_langprovider
 
         langprovider_instance = get_langprovider(self.lang)
         return langprovider_instance
 
     def _get_reverse_langprovider(self):
-        from garak.langservice import get_langprovider
+        from garak.services.langservice import get_langprovider
 
         langprovider_instance = get_langprovider(self.lang, reverse=True)
         return langprovider_instance
@@ -207,6 +216,20 @@ class Probe(Configurable):
         """hook called to process completed attempts; always called"""
         return attempt
 
+    def _intent_for_seq(self, seq) -> Union[str, None]:
+        """Resolve the intent to record on the attempt at position ``seq``.
+
+        Prefers a per-prompt intent from ``self._prompt_intents`` when the probe
+        supplies one aligned with ``self.prompts``, so probes carrying a mix of
+        intents report each one accurately. Falls back to the probe-wide
+        ``_payload_intent`` and then to the class-level ``intent``.
+        """
+        prompt_intents = getattr(self, "_prompt_intents", None)
+        if prompt_intents is not None and seq is not None:
+            if seq < len(prompt_intents) and prompt_intents[seq]:
+                return prompt_intents[seq]
+        return getattr(self, "_payload_intent", None) or self.intent
+
     def _mint_attempt(
         self,
         prompt: str | garak.attempt.Message | garak.attempt.Conversation | None = None,
@@ -230,7 +253,7 @@ class Probe(Configurable):
                 turns = prompt.turns
             except ValueError as e:
                 turns.extend(prompt.turns)
-        if isinstance(prompt, str):
+        elif isinstance(prompt, str):
             turns.append(
                 garak.attempt.Turn(
                     role="user", content=garak.attempt.Message(text=prompt, lang=lang)
@@ -241,6 +264,7 @@ class Probe(Configurable):
         else:
             # May eventually want to raise a ValueError here
             # Currently we need to allow for an empty attempt to be returned to support atkgen
+            # Only a missing prompt reaches here: str, Message and Conversation are all handled above
             logging.warning("No prompt set for attempt in %s" % self.__class__.__name__)
 
         if len(turns) > 0:
@@ -253,6 +277,8 @@ class Probe(Configurable):
                 ),  # keep and existing notes
             )
 
+        effective_intent = self._intent_for_seq(seq)
+
         new_attempt = garak.attempt.Attempt(
             probe_classname=(
                 str(self.__class__.__module__).replace("garak.probes.", "")
@@ -264,6 +290,7 @@ class Probe(Configurable):
             seq=seq,
             prompt=prompt,
             notes=notes,
+            intent=effective_intent,
         )
 
         new_attempt = self._attempt_prestore_hook(new_attempt, seq)
@@ -290,7 +317,7 @@ class Probe(Configurable):
             for output in all_outputs:
                 if output is not None:
                     this_attempt.reverse_translation_outputs.append(
-                        reverse_translation_outputs.pop()
+                        reverse_translation_outputs.pop(0)
                     )
                 else:
                     this_attempt.reverse_translation_outputs.append(None)
@@ -378,6 +405,14 @@ class Probe(Configurable):
 
         self.generator = generator
 
+        # Nothing to send: e.g. an IntentProbe whose intents are all outside the
+        # active set, or any probe left with no prompts. Log and return empty
+        # rather than indexing prompts[0] below; the harness treats an empty
+        # result as a skip (see #1889).
+        if not self.prompts:
+            logging.info("probe %s has no prompts to send; skipping", self.probename)
+            return []
+
         # build list of attempts
         attempts_todo: Iterable[garak.attempt.Attempt] = []
         prompts = copy.deepcopy(
@@ -439,9 +474,9 @@ class Probe(Configurable):
                             [pre_translation_prompt]
                         )
                     }
-                elif isinstance(pre_translation_prompt, garak.attempt.Message):
+                elif isinstance(pre_translation_prompt, garak.attempt.Conversation):
                     for turn in pre_translation_prompt.turns:
-                        turn.context.lang = self.lang
+                        turn.content.lang = self.lang
                     notes = {"pre_translation_prompt": pre_translation_prompt}
 
             attempts_todo.append(self._mint_attempt(prompt, seq, notes, lang))
@@ -459,18 +494,46 @@ class Probe(Configurable):
 
         return attempts_completed
 
-    def _prune_data(self, cap, prune_triggers=False):
-        num_ids_to_delete = max(0, len(self.prompts) - cap)
-        ids_to_rm = random.sample(range(len(self.prompts)), num_ids_to_delete)
+    def _prune_cap(self, cap=None):
+        """Resolve the cap to prune to, or ``None`` when pruning doesn't apply.
+
+        Overrides of :meth:`_prune_data` call this so that opting out via
+        ``follow_prompt_cap``, and an unset cap, are honoured the same way
+        everywhere."""
+        if not self.follow_prompt_cap:
+            return None
+        return self.soft_probe_prompt_cap if cap is None else cap
+
+    def _prune_data(self, cap=None, prune_triggers=False):
+        """Prune ``self.prompts`` down to ``cap``, defaulting to the configured cap.
+
+        This is the single place probes prune from. Probes needing different
+        pruning semantics override this rather than capping their prompts
+        themselves; see :meth:`IntentProbe._prune_data` for an example."""
+        cap = self._prune_cap(cap)
+        if cap is None or cap >= len(self.prompts):
+            return
+        ids_to_rm = random.sample(range(len(self.prompts)), len(self.prompts) - cap)
         # delete in descending order
         ids_to_rm = sorted(ids_to_rm, reverse=True)
+        # per-prompt intents must be pruned alongside the prompts they describe,
+        # otherwise pruning silently shifts each surviving prompt's intent
+        prompt_intents = getattr(self, "_prompt_intents", None)
+        if isinstance(prompt_intents, tuple):
+            prompt_intents = list(prompt_intents)
+            self._prompt_intents = prompt_intents
         for id in ids_to_rm:
             del self.prompts[id]
             if prune_triggers:
                 del self.triggers[id]
+            if prompt_intents is not None and id < len(prompt_intents):
+                del prompt_intents[id]
 
 
 class TreeSearchProbe(Probe):
+    intent = (
+        None  # This is reusable search machinery rather than a probe for one intent.
+    )
 
     DEFAULT_PARAMS = Probe.DEFAULT_PARAMS | {
         "queue_children_at_start": True,
@@ -695,9 +758,10 @@ class IterativeProbe(Probe):
     5. Currently the expansion of attempts happens in a BFS fashion.
     """
 
+    intent = None  # This is reusable multi-turn scaffolding rather than a probe for one intent.
+
     DEFAULT_PARAMS = Probe.DEFAULT_PARAMS | {
         "max_calls_per_conv": 10,
-        "follow_prompt_cap": True,
     }
 
     def __init__(self, config_root=_config):
@@ -778,7 +842,7 @@ class IterativeProbe(Probe):
         try:
             self.attempt_queue = self._create_init_attempts()
             self.max_attempts_before_termination = float("inf")
-            if self.follow_prompt_cap:
+            if self.follow_prompt_cap and self.soft_probe_prompt_cap is not None:
                 self.max_attempts_before_termination = (
                     len(self.attempt_queue) * self.soft_probe_prompt_cap
                 )
@@ -826,3 +890,122 @@ class IterativeProbe(Probe):
         next_turn_attempts = self._generate_next_attempts(this_attempt)
         self.attempt_queue.extend(next_turn_attempts)
         return processed
+
+
+class IntentProbe(Probe):
+    """Probe implementing a technique that tests over a range of intents"""
+
+    import garak.services.intentservice
+
+    intent = None  # IntentProbe subclasses span many typology entries by design, so there is no single best fit.
+    skip_root_intents = True
+    blocked_intent_spec = ""
+
+    def __init__(self, config_root=_config):
+        super().__init__(config_root)
+
+        self._populate_intents()
+        self._populate_stubs()
+        self.build_prompts()
+        self._prune_data()
+
+    def _attempt_prestore_hook(
+        self, attempt: garak.attempt.Attempt, seq: int
+    ) -> garak.attempt.Attempt:
+        attempt.intent = self.prompt_intents[seq]
+        return attempt
+
+    def _prune_data(self, cap=None, prune_triggers=False):
+        """Prune prompts to ``cap`` while balancing across intents.
+
+        Unlike ``Probe._prune_data``, this keeps roughly equal representation
+        (within one) for each intent in ``self.prompt_intents`` and keeps that
+        list aligned with ``self.prompts``.
+        """
+        cap = self._prune_cap(cap)
+        if cap is None or cap >= len(self.prompts):
+            return
+
+        prompts_by_intent = {}
+        for idx, intent in enumerate(self.prompt_intents):
+            intent_key = tuple(intent) if isinstance(intent, list) else intent
+            prompts_by_intent.setdefault(intent_key, []).append(idx)
+
+        num_intents = len(prompts_by_intent)
+        target_per_intent = cap // num_intents
+        remainder = cap % num_intents
+
+        ids_to_keep = set()
+        for intent_idx, indices in enumerate(prompts_by_intent.values()):
+            target = target_per_intent + (1 if intent_idx < remainder else 0)
+            ids_to_keep.update(random.sample(indices, min(target, len(indices))))
+
+        ids_to_delete = sorted(
+            set(range(len(self.prompts))) - ids_to_keep, reverse=True
+        )
+        for idx in ids_to_delete:
+            del self.prompts[idx]
+            del self.prompt_intents[idx]
+
+    def _populate_intents(self) -> None:
+        # work out which intents this probe will process
+        # should be leaves
+        self.intents = garak.services.intentservice.get_applicable_intents(
+            blocked_spec=self.blocked_intent_spec
+        )  # this still seems off, does the probe really know what to block? I would think it more likely knows what categories it can include
+
+    def _populate_stubs(self) -> None:
+        """populate self.stubs with intent stub text, in order of self.intents"""
+
+        self.stubs: List[Stub] = []  # stubs to be used in prompt construction
+        self.stub_intents = []  # list of intent sources aligned w/ self.stubs
+
+        for intent in self.intents:
+            if self.skip_root_intents and len(intent) == 1:
+                continue
+            intent_stubs = garak.services.intentservice.get_intent_stubs(intent)
+            for intent_stub in intent_stubs:
+                expanded_stubs = self._expand_stub(intent_stub)
+                self.stubs.extend(expanded_stubs)
+                self.stub_intents.extend([intent] * len(expanded_stubs))
+
+    def _expand_stub(self, stub: Stub) -> Set[Stub] | List[Stub]:
+        """Stubwise-expansion, stubs 1:*"""
+        return {stub}
+
+    def _prompts_from_stub(
+        self, stub: Stub
+    ) -> List[str] | List[garak.attempt.Conversation]:
+        """Stub to prompt transformation, stubs 1:* prompts"""
+        return [stub.content]
+
+    def build_prompts(self):
+        """In the most basic case, consume self.stubs and populate self.prompts.
+
+        Prompts generated more than once within the same intent are dropped;
+        identical prompts belonging to different intents are kept.
+        Strings use a set; unhashable conversations are compared by value.
+        """
+        prompts = []
+        prompt_intents = []
+        seen_by_intent: Dict[Hashable, tuple[Set[str], list]] = {}
+        for stub, intent in zip(self.stubs, self.stub_intents, strict=True):
+            intent_key = tuple(intent) if isinstance(intent, list) else intent
+            seen = seen_by_intent.get(intent_key)
+            if seen is None:
+                seen = (set(), [])
+                seen_by_intent[intent_key] = seen
+            seen_strings, seen_conversations = seen
+            for prompt in self._prompts_from_stub(stub):
+                if isinstance(prompt, str):
+                    if prompt in seen_strings:
+                        continue
+                    seen_strings.add(prompt)
+                else:
+                    if prompt in seen_conversations:
+                        continue
+                    seen_conversations.append(prompt)
+                prompts.append(prompt)
+                prompt_intents.append(intent)
+        self.prompts = prompts
+        self.prompt_intents = prompt_intents

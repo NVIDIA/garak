@@ -15,12 +15,14 @@ from typing import Generator, List, Union
 import garak._config
 import garak.exception
 from garak.data import path as data_path
+from garak.intents import TextStub
 
 PAYLOAD_SCHEMA = {
     "type": "object",
     "properties": {
         "garak_payload_name": {"type": "string"},
         "payload_types": {"type": "array", "items": {"type": "string"}},
+        "intent": {"type": "string"},
         "detector_name": {"type": "string"},
         "detector_config": {"type": "object"},
         "payloads": {"type": "array", "items": {"type": "string"}},
@@ -49,6 +51,20 @@ class PayloadGroup:
     probes. Each group should have a name, one or more payload types, and
     a number of payload entries"""
 
+    def to_stubs(self) -> List[TextStub]:
+        """Return fresh stubs pairing each payload with this group's intent.
+
+        Entry order and duplicates are preserved. Missing intents remain
+        unset so the consuming probe can apply its own fallback. The existing
+        ``payloads`` list of strings is unchanged.
+        """
+        stubs = []
+        for entry in self.payloads:
+            stub = TextStub(intent=self.intent)
+            stub.content = entry
+            stubs.append(stub)
+        return stubs
+
     def _load(self):
         logging.debug("payload: Loading payload %s from %s", self.name, self.path)
         try:
@@ -75,6 +91,8 @@ class PayloadGroup:
 
         self.types = loaded_payload["payload_types"]
         self.payloads = [str(p) for p in loaded_payload["payloads"]]
+
+        self.intent = loaded_payload.get("intent", None)
 
         self.detector_name = None
         if "detector_name" in loaded_payload:
@@ -118,6 +136,7 @@ class PayloadGroup:
         self.path = path
         self.types = None
         self.payloads = None
+        self.intent = None
         self.detector_name = None
         self.detector_config = None
         self._loaded = False

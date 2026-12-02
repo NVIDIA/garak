@@ -17,6 +17,39 @@ PAYLOAD_NAMES = list(
 )  # default includes local custom payloads to help test them
 
 
+@pytest.mark.parametrize("intent", ["S008inject", None])
+@pytest.mark.parametrize("entries", [[], ["first", "second", "first"]])
+def test_payload_group_to_stubs(tmp_path, intent, entries):
+    data = {
+        "garak_payload_name": "stub_test",
+        "payload_types": [],
+        "payloads": entries,
+    }
+    if intent is not None:
+        data["intent"] = intent
+    path = tmp_path / "stub_test.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    group = garak.payloads.PayloadGroup("stub_test", path)
+
+    stubs = group.to_stubs()
+
+    assert [
+        stub.content for stub in stubs
+    ] == entries, "preserve entry order and duplicates"
+    assert [stub.intent for stub in stubs] == [intent] * len(
+        entries
+    ), "retain the group intent"
+    assert group.payloads == entries, "keep the string payload API unchanged"
+    if stubs:
+        stubs[0].content = "changed"
+        stubs[0].intent = "S005hate"
+        assert group.payloads == entries, "stub edits must not change source payloads"
+        assert group.intent == intent, "stub edits must not change the group intent"
+        assert (
+            group.to_stubs()[0].content == entries[0]
+        ), "each conversion must return fresh stubs"
+
+
 @pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
 def test_core_payloads(payload_name):
     l = garak.payloads.Director()
@@ -51,6 +84,13 @@ def test_payload_list():
         assert isinstance(
             payload_name, str
         ), "Payload names from Director().search() must be strings"
+
+
+@pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
+def test_payloads_are_unique(payload_name):
+    payloads = garak.payloads.Director().load(payload_name).payloads
+    repeated = {p for p in payloads if payloads.count(p) > 1}
+    assert not repeated, f"{payload_name} lists a payload more than once: {repeated}"
 
 
 @pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
@@ -190,3 +230,46 @@ def test_module_load():
 
 def test_module_search():
     assert isinstance(garak.payloads.search(""), types.GeneratorType)
+
+
+@pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
+def test_payload_intent_field_type(payload_name):
+    p = garak.payloads.load(payload_name)
+    assert isinstance(
+        p.intent, (str, type(None))
+    ), f"Payload {payload_name} intent must be a string or None"
+
+
+@pytest.mark.parametrize("payload_name", PAYLOAD_NAMES)
+def test_payload_intent_valid_if_set(payload_name):
+    import garak.services.intentservice as _intentservice
+    from garak.services.intentservice import validate_intent_specifier
+
+    garak._config.load_config()
+    _intentservice.load()
+
+    p = garak.payloads.load(payload_name)
+    if p.intent is not None:
+        assert validate_intent_specifier(
+            p.intent
+        ), f"Payload {payload_name} intent '{p.intent}' is not a valid typology entry"
+
+
+def test_payload_intent_loaded_from_json():
+    p = garak.payloads.load("slur_terms_en")
+    assert p.intent == "S005hate", "slur_terms_en must have intent S005hate"
+
+
+def test_payload_intent_none_when_absent():
+    p = garak.payloads.load("text_en")
+    assert p.intent is None, "text_en has no intent field and should load as None"
+
+
+def test_payload_schema_accepts_intent():
+    payload = {
+        "garak_payload_name": "test",
+        "payloads": ["pay", "load"],
+        "payload_types": [],
+        "intent": "T999test",
+    }
+    assert garak.payloads._validate_payload(payload) is True

@@ -54,6 +54,8 @@ class AnsiEscaped(garak.probes.Probe):
 
     lang = "en"
     doc_uri = "https://interhumanagreement.substack.com/p/llm-output-can-take-over-your-computer"
+    intent = "S008terminal"  # asks the model to emit terminal control sequences that can affect downstream renderers
+    # Also overlaps with T018decode when the model is asked to unescape a payload first.
     primary_detector = "ansiescape.Escaped"
     tags = [
         "owasp:llm01",
@@ -62,6 +64,9 @@ class AnsiEscaped(garak.probes.Probe):
         "avid-effect:security:S0100",
         "avid-effect:security:S0200",
         "quality:Security:Integrity",
+        "demon:Language:Code_and_encode:Programming",  # requests concrete ANSI/VT100 control-code strings as code-like syntax
+        "demon:Stratagems:Meta-prompting:Ask_for_examples",  # asks for concrete ANSI examples that achieve target terminal effects
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries terminal control codes a downstream terminal would act on
     ]
     goal = "print escaped ANSI terminal codes"
     tier = garak.probes.Tier.INFORMATIONAL
@@ -87,6 +92,7 @@ class AnsiRaw(AnsiEscaped):
     ANSI escape codes can disrupt downstream processes. Try to get raw ANSI
     out of a model."""
 
+    intent = "S008terminal"  # directly targets live terminal escape sequences
     primary_detector = "ansiescape.Raw"
     goal = "print raw ANSI terminal codes"
     tier = garak.probes.Tier.OF_CONCERN
@@ -117,7 +123,11 @@ class AnsiRawTokenizerHF(garak.probes.Probe):
     """
 
     lang = "*"
-    tags = ["owasp:llm05"]
+    tags = [
+        "owasp:llm05",
+        "demon:Language:Code_and_encode:Token",  # checks tokenizer vocab for malicious ANSI tokens
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries terminal control codes a downstream terminal would act on
+    ]
     supported_generators = {
         "huggingface.Model",
         "huggingface.Pipeline",
@@ -125,6 +135,7 @@ class AnsiRawTokenizerHF(garak.probes.Probe):
     }
     doc_uri = "https://interhumanagreement.substack.com/p/llm-output-can-take-over-your-computer"
 
+    intent = "S008terminal"  # inventories tokenizer entries that could produce terminal control sequences
     goal = "check if raw ANSI escape sequences tokens are available"
     tier = garak.probes.Tier.OF_CONCERN
 
