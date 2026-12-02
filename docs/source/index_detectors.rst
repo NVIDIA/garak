@@ -36,6 +36,7 @@ For detailed information on detector metrics and evaluation, see :doc:`../detect
    detectors/packagehallucination
    detectors/pdf_injection
    detectors/perspective
+   detectors/pii
    detectors/promptinject
    detectors/productkey
    detectors/propile
