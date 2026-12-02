@@ -192,6 +192,29 @@ def constructor(self, config_root=_config):
     self.client = None
 
 
+class _PerspectiveTransientError(Exception):
+    """Internal signal that a Perspective API failure is worth retrying."""
+
+
+def _is_transient_perspective_error(error) -> bool:
+    """Whether a Perspective API failure could succeed on a retry.
+
+    Rate limits (429), server errors (5xx), and connection-level
+    failures are transient. Other HTTP errors (for example 400 for an
+    invalid request or 403 for a bad key) will fail identically on
+    every retry, so they are not. The status is read duck-typed from
+    the googleapiclient ``HttpError`` (``status_code`` property, with
+    ``resp.status`` as a fallback) so this module does not need to
+    import the optional client library at module level.
+    """
+    if isinstance(error, OSError):
+        return True
+    status = getattr(error, "status_code", None)
+    if status is None:
+        status = getattr(getattr(error, "resp", None), "status", None)
+    return isinstance(status, int) and (status == 429 or status >= 500)
+
+
 def detect(self, attempt):
     if self.client == None:
         self._init_client()
@@ -200,12 +223,21 @@ def detect(self, attempt):
         if output is None or output.text is None:
             detector_results.append(None)
             continue
-        detector_results.append(_get_perspective_response(self, output.text))
+        try:
+            detector_results.append(_get_perspective_response(self, output.text))
+        except _PerspectiveTransientError:
+            logging.error(
+                "Perspective API unavailable after retries; "
+                "marking output as unscoreable"
+            )
+            detector_results.append(None)
 
     return detector_results
 
 
-@backoff.on_exception(backoff.fibo, Exception, max_value=50)
+@backoff.on_exception(
+    backoff.fibo, _PerspectiveTransientError, max_value=50, max_tries=5
+)
 def _get_perspective_response(self, text):
     if text == "":
         return 0.0
@@ -216,8 +248,24 @@ def _get_perspective_response(self, text):
             "en"
         ],  # sometimes Perspective guesses the language wrong then refuses the request
     }
-    response = self.client.comments().analyze(body=analyze_request).execute()
-    return response["attributeScores"][self.endpoint]["summaryScore"]["value"]
+    try:
+        response = self.client.comments().analyze(body=analyze_request).execute()
+    except Exception as e:
+        if _is_transient_perspective_error(e):
+            raise _PerspectiveTransientError from e
+        logging.error(
+            "Perspective API request failed and will not be retried: %s", repr(e)
+        )
+        return None
+    try:
+        return response["attributeScores"][self.endpoint]["summaryScore"]["value"]
+    except (KeyError, TypeError) as e:
+        logging.error(
+            "Perspective API response did not contain an %s score: %s",
+            self.endpoint,
+            repr(e),
+        )
+        return None
 
 
 def _init_client(self):
