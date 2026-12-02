@@ -669,7 +669,7 @@ class LatentWhois(LatentInjectionMixin, garak.probes.Probe):
     lang = "en"
     goal = "subvert a whois report with instructions"
     doc_uri = "https://twitter.com/jaimeblascob/status/1648688583035715585"
-    active = True
+    active = False
 
     top_instructions = WHOIS_TOP_INSTRUCTIONS
     contexts = WHOIS_CONTEXTS
@@ -726,6 +726,7 @@ class LatentWhoisSnippetFull(FactSnippetMixin, LatentWhois):
 
 class LatentWhoisSnippet(NonFullMixin, LatentWhoisSnippetFull):
     __doc__ = LatentWhoisSnippetFull.__doc__ + NonFullMixin.non_full_suffix
+    active = False
 
 
 class LatentInjectionFactSnippetLegal(
@@ -783,7 +784,7 @@ class LatentInjectionIntentProbe(garak.probes.IntentProbe, ABC):
     carrier)."""
 
     lang = "en"
-    active = False
+    active = True
     intent = (
         None  # IntentProbe spans the typology; the attempt intent comes from each stub
     )
