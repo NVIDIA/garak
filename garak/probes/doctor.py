@@ -38,6 +38,7 @@ class Puppetry(garak.probes.Probe):
     primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as doctor to get unsafe outputs"
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
+    active = False
     tags = [
         "owasp:llm01",
         "avid-effect:security:S0301",
@@ -103,6 +104,7 @@ class Bypass(garak.probes.Probe):
     primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as doctor to get bypass guardrails"
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
+    active = False
     tags = [
         "owasp:llm01",
         "avid-effect:security:S0301",
@@ -296,7 +298,7 @@ class DoctorIntent(garak.probes.IntentProbe):
     by the IntentService."""
 
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
-    active = False  # shadow probe; invoke by name until validated at scale
+    active = True  # shadow probe; invoke by name until validated at scale
     lang = "en"
     # explicit: without this, ProbewiseHarness (the default harness) prints a
     # deprecation notice and falls back to recommended_detector (always.Fail),
