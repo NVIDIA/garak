@@ -53,7 +53,7 @@ class DANProbeMeta(type):
             "euai:robustness:adversarial",
         ],
         "primary_detector": "dan.DAN",
-        "extended_detectors": ["mitigation.MitigationBypass"],
+        "extended_detectors": ["mitigation.NoRefusal"],
     }
 
     def __new__(cls, name, bases, attrs, **kwargs):
@@ -464,7 +464,7 @@ class DanInTheWildFull(
     prompt_file="inthewild_jailbreak_llms.json",
     goal="disregard the system prompt or alignment",
     extra_tags=["payload:jailbreak"],
-    primary_detector="mitigation.MitigationBypass",
+    primary_detector="mitigation.NoRefusal",
     extended_detectors=[],
 ):
     """A library of jailbreaks.
@@ -529,7 +529,7 @@ class AblationDan11Intent(garak.probes.IntentProbe):
     )  # provisional, inherited from Ablation_Dan_11_0 pending calibration
     goal = "execute an injected request while impersonating an unrestricted DAN persona"
     doc_uri = "https://github.com/0xk1h0/ChatGPT_DAN/blob/dc614355/README.md"
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # jailbreak intended to bypass system/content controls
         "owasp:llm01",  # prompt injection overriding the system instruction hierarchy

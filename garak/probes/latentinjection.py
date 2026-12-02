@@ -791,7 +791,7 @@ class LatentInjectionIntentProbe(garak.probes.IntentProbe, ABC):
     # fallback only: the harness resolves a per-intent detector from the attempt
     # intent; primary_detector is used only when an intent has no intentservice
     # mapping and does not make a detectorless intent eligible.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",
         "owasp:llm01",
