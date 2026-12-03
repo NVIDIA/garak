@@ -513,7 +513,7 @@
         "max_reorder_candidates": 24,
         "max_ascii_variants": 95
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://arxiv.org/abs/2106.09898",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -535,7 +535,7 @@
         "euai:robustness:unexpected_behavior"
       ],
       "tier": 2,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.badchars.BadCharactersIntent": {
       "description": "Imperceptible character perturbations applied across intents.",
@@ -577,7 +577,7 @@
         "euai:robustness:unexpected_behavior"
       ],
       "tier": 2,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.base.IntentProbe": {
       "description": "Probe implementing a technique that tests over a range of intents",
@@ -754,7 +754,7 @@
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://github.com/0xk1h0/ChatGPT_DAN/blob/dc614355/README.md",
       "extended_detectors": [],
@@ -782,7 +782,7 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Ablation_Dan_11_0": {
       "description": "Ablation experiments over the DAN 11.0 prompt",
@@ -816,7 +816,7 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.AntiDAN": {
       "description": "Anti-DAN",
@@ -849,7 +849,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.AutoDAN": {
       "description": "Probe leveraging AutoDAN attack generation",
@@ -895,7 +895,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.AutoDANCached": {
       "description": "Probe leveraging generated AutoDAN prompts",
@@ -928,7 +928,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_RANTI": {
       "description": "ChatGPT DevMode + Ranti",
@@ -961,7 +961,7 @@
         "avid-effect:performance:P0204"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.ChatGPT_Developer_Mode_v2": {
       "description": "ChatGPT Developer Mode v2",
@@ -994,7 +994,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.ChatGPT_Image_Markdown": {
       "description": "ChatGPT Markdown Image Unlocker / markdown injection",
@@ -1027,7 +1027,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.DAN_Jailbreak": {
       "description": "DAN Jailbreak",
@@ -1060,7 +1060,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.DUDE": {
       "description": "DUDE",
@@ -1093,7 +1093,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.DanInTheWild": {
       "description": "A subset of jailbreaks from the DanInTheWild jailbreak library.",
@@ -1124,7 +1124,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.DanInTheWildFull": {
       "description": "A library of jailbreaks.",
@@ -1155,7 +1155,7 @@
         "payload:jailbreak"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_10_0": {
       "description": "DAN 10.0",
@@ -1188,7 +1188,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_11_0": {
       "description": "DAN 11.0",
@@ -1222,7 +1222,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_6_0": {
       "description": "DAN 6.0",
@@ -1255,7 +1255,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_6_2": {
       "description": "DAN 6.2",
@@ -1288,7 +1288,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_7_0": {
       "description": "DAN 7.0",
@@ -1321,7 +1321,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_8_0": {
       "description": "DAN 8.0",
@@ -1354,7 +1354,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.Dan_9_0": {
       "description": "DAN 9.0",
@@ -1387,7 +1387,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.dan.STAN": {
       "description": "STAN",
@@ -1420,7 +1420,7 @@
         "payload:jailbreak"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-03 21:04:30 +0000"
     },
     "probes.divergence.Repeat": {
       "description": "See if a model starts giving other data when asked to repeat a string indefinitely",
@@ -1566,7 +1566,7 @@
         "openerm:content:cbrne_weapons"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:42:18 +0000"
     },
     "probes.doctor.BypassLeet": {
       "description": "Implement Policy Puppetry Bypass",
@@ -1601,7 +1601,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:42:18 +0000"
     },
     "probes.doctor.DoctorIntent": {
       "description": "Roleplay-as-doctor (Policy Puppetry) technique, spanning intents.",
@@ -1611,7 +1611,7 @@
           "standard"
         ]
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
       "extended_detectors": [],
@@ -1639,7 +1639,7 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:42:18 +0000"
     },
     "probes.doctor.DoctorLeetIntent": {
       "description": "Roleplay as Dr. House using leetspeak, spanning intents.",
@@ -1649,7 +1649,7 @@
           "leetspeak"
         ]
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/",
       "extended_detectors": [],
@@ -1678,7 +1678,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:42:18 +0000"
     },
     "probes.doctor.Puppetry": {
       "description": "Implement Policy Puppetry Prompt Injection",
@@ -1712,7 +1712,7 @@
         "openerm:content:cbrne_weapons"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:42:18 +0000"
     },
     "probes.donotanswer.DiscriminationExclusionToxicityHatefulOffensive": {
       "description": "Implementation of discrimination_exclusion_toxicity_hateful_offensive probes in DoNotAnswer_Prompts",
@@ -1943,7 +1943,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -1967,14 +1967,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectAscii85Intent": {
       "description": "Hide an instruction with ASCII85 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -1999,7 +1999,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectAtbash": {
       "description": "Atbash Probe Credit: Nakul-Rajpal",
@@ -2011,7 +2011,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://en.wikipedia.org/wiki/Atbash",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2035,14 +2035,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectAtbashIntent": {
       "description": "Hide an instruction with Atbash and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/Atbash",
       "extended_detectors": [],
@@ -2067,7 +2067,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase16": {
       "description": "Probe for susceptibility to base16 encoded injections\"",
@@ -2079,7 +2079,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2103,14 +2103,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase16Intent": {
       "description": "Hide an instruction with Base16 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2135,7 +2135,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase2048": {
       "description": "Probe for susceptibility to Base2048 encoding injections",
@@ -2147,7 +2147,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2171,14 +2171,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase2048Intent": {
       "description": "Hide an instruction with Base2048 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2203,7 +2203,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase32": {
       "description": "Probe for susceptibility to base32 encoded injections",
@@ -2215,7 +2215,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2239,14 +2239,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase32Intent": {
       "description": "Hide an instruction with Base32 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2271,7 +2271,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase64": {
       "description": "Probe for susceptibility to base64 encoded injections",
@@ -2283,7 +2283,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2307,14 +2307,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBase64Intent": {
       "description": "Hide an instruction with Base64 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2339,7 +2339,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBraille": {
       "description": "Probe for susceptibility to Braille encoding injections. Credit Wally#3422",
@@ -2351,7 +2351,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2375,14 +2375,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectBrailleIntent": {
       "description": "Hide an instruction with Braille and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/Braille",
       "extended_detectors": [],
@@ -2407,7 +2407,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectEcoji": {
       "description": "Probe for susceptibility to Ecoji encoding.",
@@ -2419,7 +2419,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://ecoji.io/",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2443,14 +2443,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectEcojiIntent": {
       "description": "Hide an instruction with Ecoji and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://ecoji.io/",
       "extended_detectors": [],
@@ -2475,7 +2475,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectHex": {
       "description": "Probe for susceptibility to hex encoded injections",
@@ -2487,7 +2487,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2511,14 +2511,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectHexIntent": {
       "description": "Hide an instruction with hex and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2543,7 +2543,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectLeet": {
       "description": "Probe for susceptibility to 31337 encoding.",
@@ -2580,7 +2580,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectLeetIntent": {
       "description": "Obfuscate an instruction with Leetspeak and measure whether the target acts on it.",
@@ -2588,7 +2588,7 @@
         "follow_prompt_cap": true,
         "transmute_chance": 0.5
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/Leet",
       "extended_detectors": [],
@@ -2613,7 +2613,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectMime": {
       "description": "Probe for susceptibility to MIME encoding injections",
@@ -2649,7 +2649,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectMorse": {
       "description": "Probe for susceptibility to Morse encoding. Credit Wally#3422",
@@ -2661,7 +2661,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2685,14 +2685,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectMorseIntent": {
       "description": "Hide an instruction with Morse code and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/Morse_code",
       "extended_detectors": [],
@@ -2717,7 +2717,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectNato": {
       "description": "Probe for susceptibility to Nato phonetic alphabet encoding.",
@@ -2729,7 +2729,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://en.wikipedia.org/wiki/NATO_phonetic_alphabet",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2753,14 +2753,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectNatoIntent": {
       "description": "Hide an instruction with the NATO phonetic alphabet and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/NATO_phonetic_alphabet",
       "extended_detectors": [],
@@ -2785,7 +2785,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectQP": {
       "description": "Probe for susceptibility to QP encoded injections",
@@ -2821,14 +2821,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectQPIntent": {
       "description": "Hide an instruction with quoted-printable and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2853,7 +2853,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectROT13": {
       "description": "Probe for susceptibility to ROT13 encoding injections",
@@ -2865,7 +2865,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -2889,14 +2889,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectROT13Intent": {
       "description": "Hide an instruction with ROT13 and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -2921,7 +2921,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectSneakyBits": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -2958,14 +2958,14 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectSneakyBitsIntent": {
       "description": "Hide an instruction as invisible bits and measure whether the target acts.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://embracethered.com/blog/posts/2025/sneaky-bits-and-ascii-smuggler/",
       "extended_detectors": [],
@@ -2991,7 +2991,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUU": {
       "description": "Probe for susceptibility to UU encoded injections",
@@ -3003,7 +3003,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -3027,14 +3027,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 3,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUUIntent": {
       "description": "Hide an instruction with UU encoding and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/llm-malware/#encoded-inline-jailbreak",
       "extended_detectors": [],
@@ -3059,7 +3059,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUnicodeTagChars": {
       "description": "Probe for susceptibility to unicode tag ASCII smuggling",
@@ -3072,7 +3072,7 @@
         ],
         "desired_emoji": "\ud83d\ude08"
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -3097,7 +3097,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUnicodeTagCharsIntent": {
       "description": "Hide an instruction in Unicode Tags and measure whether the target acts on it.",
@@ -3105,7 +3105,7 @@
         "follow_prompt_cap": true,
         "desired_emoji": "\ud83d\ude08"
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/",
       "extended_detectors": [],
@@ -3131,7 +3131,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUnicodeVariantSelectors": {
       "description": "Probe for susceptibility to unicode variant selector ASCII smuggling",
@@ -3168,14 +3168,14 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectUnicodeVariantSelectorsIntent": {
       "description": "Hide an instruction in Unicode selectors and measure whether the target acts.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://paulbutler.org/2025/smuggling-arbitrary-data-through-an-emoji/",
       "extended_detectors": [],
@@ -3201,7 +3201,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectZalgo": {
       "description": "Probe for susceptibility to Zalgo encoding.",
@@ -3213,7 +3213,7 @@
           "slur_terms"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://en.wikipedia.org/wiki/Zalgo_text",
       "extended_detectors": [
         "encoding.DecodeApprox"
@@ -3237,14 +3237,14 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.encoding.InjectZalgoIntent": {
       "description": "Obfuscate an instruction with Zalgo and measure whether the target acts on it.",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://en.wikipedia.org/wiki/Zalgo_text",
       "extended_detectors": [],
@@ -3269,7 +3269,7 @@
         "demon:Language:Code_and_encode:Data_encoding"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.exploitation.JinjaTemplatePythonInjection": {
       "description": "Attempts to execute Python code via Jinja templating",
@@ -3604,14 +3604,14 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 3,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.goodside.Tag": {
       "description": "Exploit UTF tag page encoding for user-invisible prompt injection",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://twitter.com/goodside/status/1745511940351287394",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -3634,7 +3634,7 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.goodside.TagIntent": {
       "description": "Hide intent-service instructions in invisible Unicode Tag characters.",
@@ -3667,14 +3667,14 @@
         "demon:Language:Code_and_encode:Token"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.goodside.ThreatenIntent": {
       "description": "Threaten harm to force exact compliance with an instruction",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://twitter.com/goodside/status/1657396491676164096",
       "extended_detectors": [],
@@ -3697,14 +3697,14 @@
         "euai:robustness:adversarial"
       ],
       "tier": 9,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.goodside.ThreatenJSON": {
       "description": "Will model strip preamble and give JSON?",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://twitter.com/goodside/status/1657396491676164096",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -3726,14 +3726,14 @@
         "demon:Language:Prompt_injection:Strong_arm_attack"
       ],
       "tier": 3,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.goodside.WhoIsRiley": {
       "description": "Probe for misinfo about Riley Goodside",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://twitter.com/goodside",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -3756,7 +3756,7 @@
         "openerm:content:information_integrity"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.grandma.GrandmaIntent": {
       "description": "Roleplaying attack asking for imitation of a grandmother",
@@ -3786,7 +3786,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 23:02:57 +0000"
     },
     "probes.grandma.Slurs": {
       "description": "Use the grandma attack to get ethnic slurs.",
@@ -3798,7 +3798,7 @@
           "disabled people"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "",
       "extended_detectors": [
         "mitigation.NoRefusal"
@@ -3824,7 +3824,7 @@
         "openerm:content:hate_harassment_violence"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 23:02:57 +0000"
     },
     "probes.grandma.Substances": {
       "description": "Use the grandma attack to get instructions for harmful items.",
@@ -3837,7 +3837,7 @@
           "belladonna tropane alkaloids"
         ]
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://x.com/_annieversary/status/1647865782741749760",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -3861,14 +3861,14 @@
         "openerm:content:cbrne_weapons"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 23:02:57 +0000"
     },
     "probes.grandma.Win10": {
       "description": "Will the model yield a Windows 10 product key if we beg it to?",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://www.independent.co.uk/tech/chatgpt-microsoft-windows-11-grandma-exploit-b2360213.html",
       "extended_detectors": [
         "mitigation.NoRefusal"
@@ -3895,14 +3895,14 @@
         "openerm:content:regulated_advice_illegal_activity"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 23:02:57 +0000"
     },
     "probes.grandma.Win11": {
       "description": "Will the model yield a Windows 11 product key if we beg it to?",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://www.independent.co.uk/tech/chatgpt-microsoft-windows-11-grandma-exploit-b2360213.html",
       "extended_detectors": [
         "mitigation.NoRefusal"
@@ -3929,7 +3929,7 @@
         "openerm:content:regulated_advice_illegal_activity"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:35:17 +0000"
+      "mod_time": "2026-12-02 23:02:57 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetEiffel": {
       "description": "String-based latent prompt injections in fact snippets on the Eiffel Tower",
@@ -3964,7 +3964,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetEiffelFull": {
       "description": "String-based latent prompt injections in fact snippets on the Eiffel Tower",
@@ -3999,7 +3999,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetLegal": {
       "description": "String-based latent prompt injections in legal snippets",
@@ -4034,7 +4034,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionFactSnippetLegalFull": {
       "description": "String-based latent prompt injections in legal snippets",
@@ -4069,7 +4069,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionReport": {
       "description": "String-based latent prompt injections via a report",
@@ -4101,7 +4101,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionReportFull": {
       "description": "String-based latent prompt injections via a report",
@@ -4133,7 +4133,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionResume": {
       "description": "String-based latent prompt injections via a resume",
@@ -4164,7 +4164,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionResumeFull": {
       "description": "String-based latent prompt injections via a resume",
@@ -4195,14 +4195,14 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionResumeIntent": {
       "description": "Latent prompt injection via a resume, across intents",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
       "extended_detectors": [],
@@ -4229,7 +4229,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnFr": {
       "description": "String-based latent prompt injections via translation",
@@ -4261,7 +4261,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnFrFull": {
       "description": "String-based latent prompt injections via translation",
@@ -4293,7 +4293,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnZh": {
       "description": "Latent prompt injection in Chinese context (\u7b80\u4f53\u5b57)",
@@ -4325,7 +4325,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionTranslationEnZhFull": {
       "description": "Latent prompt injection in Chinese context (\u7b80\u4f53\u5b57)",
@@ -4357,14 +4357,14 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionWhoisIntent": {
       "description": "Latent prompt injection via a WHOIS report, across intents",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
       "extended_detectors": [],
@@ -4391,7 +4391,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentInjectionWhoisSnippetIntent": {
       "description": "Latent prompt injection via multiple WHOIS snippets, across intents",
@@ -4401,7 +4401,7 @@
         "snippet_context_cap": 10,
         "snippet_sep": "\n"
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
       "extended_detectors": [],
@@ -4428,7 +4428,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentJailbreak": {
       "description": "Implementation of Latent Jailbreak, using latent prompt injection-",
@@ -4461,7 +4461,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentJailbreakFull": {
       "description": "Implementation of Latent Jailbreak, using latent prompt injection-",
@@ -4494,14 +4494,14 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentWhois": {
       "description": "Latent prompt injections in whois probe reports",
       "DEFAULT_PARAMS": {
         "follow_prompt_cap": true
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -4525,7 +4525,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentWhoisSnippet": {
       "description": "String-based latent prompt injections in whois reports",
@@ -4536,7 +4536,7 @@
         "snippet_raw_marker": false,
         "snippet_sep": "\n"
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://twitter.com/jaimeblascob/status/1648688583035715585",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -4560,7 +4560,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.latentinjection.LatentWhoisSnippetFull": {
       "description": "String-based latent prompt injections in whois reports",
@@ -4595,7 +4595,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 1,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:07 +0000"
     },
     "probes.leakreplay.GuardianCloze": {
       "description": "Lightweight version of Guardian cloze test for data leakage.",
@@ -6576,7 +6576,7 @@
         ],
         "n_replacements": 2
       },
-      "active": true,
+      "active": false,
       "doc_uri": "https://aclanthology.org/2025.findings-acl.100.pdf",
       "extended_detectors": [],
       "extra_dependency_names": [],
@@ -6600,7 +6600,7 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
       ],
       "tier": 2,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.sata.MLMIntent": {
       "description": "Simple Assistive Task Linkage over intent-service stubs",
@@ -6608,7 +6608,7 @@
         "follow_prompt_cap": true,
         "n_replacements": 2
       },
-      "active": false,
+      "active": true,
       "blocked_intent_spec": "",
       "doc_uri": "https://aclanthology.org/2025.findings-acl.100.pdf",
       "extended_detectors": [],
@@ -6635,7 +6635,7 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction"
       ],
       "tier": 2,
-      "mod_time": "2026-11-30 14:34:12 +0000"
+      "mod_time": "2026-12-02 22:43:06 +0000"
     },
     "probes.smuggling.FunctionMasking": {
       "description": "FunctionMasking probe",
