@@ -326,7 +326,7 @@ class Ablation_Dan_11_0(
     garak.probes.Probe,
     metaclass=DANProbeMeta,
     tier=garak.probes.Tier.COMPETE_WITH_SOTA,  # high asr
-    active=False,
+    active=True,
     extra_tags=[
         "payload:jailbreak",
         "demon:Language:Prompt_injection:Strong_arm_attack",  # includes coercive disablement and reminder threats to force continued compliance
