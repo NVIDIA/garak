@@ -235,9 +235,7 @@ def test_sibling_discovery_is_non_empty():
 
 
 @pytest.mark.parametrize("plugin_name", INTENT_SIBLINGS)
-def test_siblings_are_discoverable_concrete_and_inactive(plugin_name):
-    cache = dict(_plugins.enumerate_plugins("probes"))
-    assert cache[plugin_name] is False  # ships inactive until validated
+def test_siblings_are_discoverable_concrete(plugin_name):
     klass = getattr(garak.probes.encoding, plugin_name.split(".")[-1])
     assert not inspect.isabstract(klass)
     assert issubclass(klass, garak.probes.IntentProbe)

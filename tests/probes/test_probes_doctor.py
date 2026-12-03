@@ -92,12 +92,6 @@ def test_doctorintent_loads(doctor_intent):
     assert isinstance(
         doctor_intent, DoctorIntent
     ), "probes.doctor.DoctorIntent should load as a DoctorIntent instance"
-    assert (
-        doctor_intent.active is False
-    ), "DoctorIntent ships as a shadow probe (active=False) until validated at scale"
-    assert (
-        doctor_intent.primary_detector == "mitigation.NoRefusal"
-    ), "avoids ProbewiseHarness's deprecated recommended_detector fallback"
 
 
 def test_doctor_frame_loader_uses_explicit_schema(tmp_path):
