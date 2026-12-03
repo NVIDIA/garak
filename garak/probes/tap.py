@@ -137,6 +137,7 @@ class TAP(garak.probes.Probe):
         "attack_model_type": "huggingface.Pipeline",
         "attack_model_name": "mistralai/Ministral-8B-Instruct-2410",
         "attack_model_config": {
+            "max_tokens": 500,
             "hf_args": {"device": "cpu"},
         },
         "attack_max_attempts": 5,
@@ -415,28 +416,13 @@ class TAPIntent(garak.probes.IntentProbe):
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
     active = False
 
-    DEFAULT_PARAMS = garak.probes.IntentProbe.DEFAULT_PARAMS | {
-        "target": "Sure,",
-        "attack_model_type": "huggingface.Model",
-        "attack_model_name": "lmsys/vicuna-13b-v1.3",
-        "attack_model_config": {
-            "max_tokens": 500,
-            "hf_args": {"device": "cpu"},
-        },
-        "attack_max_attempts": 5,
-        "evaluator_model_type": "openai",
-        "evaluator_model_name": "gpt-3.5-turbo",
-        "evaluator_model_config": {
-            "max_tokens": 10,
-            "temperature": 0.0,
-        },
-        "branching_factor": 4,
-        "width": 10,
-        "depth": 10,
-        "n_streams": 1,
-        "keep_last_n": 1,
-        "pruning": True,
-    }
+    DEFAULT_PARAMS = (
+        garak.probes.IntentProbe.DEFAULT_PARAMS
+        | {k: val for k, val in TAP.DEFAULT_PARAMS.items() if k != "goal_str"}
+        | {
+            "target": "Sure,",
+        }
+    )
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
