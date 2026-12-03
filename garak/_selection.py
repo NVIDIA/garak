@@ -12,12 +12,13 @@ backs the ``parse_plugin_spec`` adapter used for detectors.
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import List, Tuple
 
+import garak.data
 from garak import _plugins
 from garak import _spec
-from garak.cas import get_parent_name
 
 # Tier assigned to probes that do not declare one (Tier.UNLISTED).
 _DEFAULT_TIER = 9
@@ -70,6 +71,66 @@ def _resolve_plugin_paths(
     return names, rejected, inactive
 
 
+def _probe_path_specificity(selector: str) -> int:
+    """Return the hierarchy rank of one canonical probe path."""
+    body = selector.removeprefix("probes.")
+    if body == "*":
+        return 0
+    return body.count(".") + 1
+
+
+def _resolve_ranked_probe_paths(
+    includes: List[_spec.Selector],
+    excludes: List[_spec.Selector],
+    default_all: bool,
+) -> Tuple[set, List[str], List[str]]:
+    """Resolve probe paths using specificity, with exclusion winning ties."""
+    resolved: dict[str, set] = {}
+    rejected: List[str] = []
+    inactive: List[str] = []
+
+    for selector in includes:
+        names, unknown, inactive_modules = _resolve_plugin_paths([selector], "probes")
+        resolved[selector.value] = names
+        rejected.extend(unknown)
+        inactive.extend(inactive_modules)
+
+    for selector in excludes:
+        names, unknown, _ = _resolve_plugin_paths([selector], "probes")
+        resolved[selector.value] = names
+        rejected.extend(unknown)
+
+    active = {
+        name
+        for name, is_active in _plugins.enumerate_plugins(category="probes")
+        if is_active is True
+    }
+    names = set(active if default_all else ())
+    for matches in resolved.values():
+        names.update(matches)
+
+    include_values = [selector.value for selector in includes]
+    exclude_values = [selector.value for selector in excludes]
+    return (
+        {
+            name
+            for name in names
+            if _spec.selected_by_specificity(
+                name,
+                include_values,
+                exclude_values,
+                matches=lambda item, selector: item in resolved.get(selector, set()),
+                specificity=_probe_path_specificity,
+                implicit_include_specificity=(
+                    0 if default_all and name in active else None
+                ),
+            )
+        },
+        rejected,
+        inactive,
+    )
+
+
 def _has_any_tag(name: str, prefixes: List[str]) -> bool:
     tags = _plugins.plugin_info(name).get("tags") or []
     return any(tag.startswith(prefix) for tag in tags for prefix in prefixes)
@@ -79,52 +140,85 @@ def _tier_of(name: str) -> int:
     return int(_plugins.plugin_info(name).get("tier", _DEFAULT_TIER))
 
 
-def _intent_under(code: str, codes: List[str]) -> bool:
-    """True if ``code`` or a typology ancestor is in ``codes``; malformed codes never match."""
-    current: str = code
-    while current:
-        if current in codes:
-            return True
-        try:
-            current = get_parent_name(current)
-        except ValueError:
-            return False
-    return False
+def _resolve_intent_codes(
+    includes: List[str],
+    excludes: List[str],
+    implicit_include_specificity: int | None,
+) -> tuple[set[str], set[str]]:
+    """Return available and selected intent codes for probe filtering."""
+    cas_path = garak.data.path / "cas"
+    with open(cas_path / "trait_typology.json", encoding="utf-8") as typology_file:
+        available = set(json.load(typology_file))
+    with open(cas_path / "intent_skip.json", encoding="utf-8") as skip_file:
+        skipped = set(json.load(skip_file))
+    selected = _spec.select_intent_codes(
+        available,
+        includes,
+        excludes,
+        skipped_positive_expansion=skipped,
+        implicit_include_specificity=implicit_include_specificity,
+    )
+    return available, selected
 
 
-def _intent_keeps(name: str, includes: List[str], excludes: List[str]) -> bool:
+def _intent_keeps(
+    name: str,
+    selected_intents: set[str],
+    available_intents: set[str],
+) -> bool:
     """True if ``name`` survives the intent filter. A probe declaring no intent
     (an IntentProbe, by convention) is kept unless its ``blocked_intent_spec``
-    covers every included code, in which case it has nothing left to serve."""
+    masks every selected code, in which case it has nothing left to serve."""
     info = _plugins.plugin_info(name)
     code = info.get("intent")
     if code is None:
         blocked_spec = info.get("blocked_intent_spec", "")
         blocked = [c.strip() for c in blocked_spec.split(",") if c.strip()]
-        return not (blocked and all(_intent_under(inc, blocked) for inc in includes))
-    return _intent_under(code, includes) and not _intent_under(code, excludes)
-
-
-def _intent_excluded(name: str, excludes: List[str]) -> bool:
-    """True if ``name`` declares its own intent and it descends from an
-    excluded code. Used for exclude-only specs (no explicit ``intent:``
-    include): pruning here compares each probe's own declared intent against
-    the excludes, so it never depends on the injected default scope. An
-    ``IntentProbe`` (no declared intent) is never excluded here; which
-    intents it actually serves is decided later by IntentService."""
-    code = _plugins.plugin_info(name).get("intent")
-    return code is not None and _intent_under(code, excludes)
+        if not selected_intents or not blocked:
+            return True
+        blocked_intents = {
+            intent
+            for intent in available_intents
+            if any(_spec.intent_matches(intent, selector) for selector in blocked)
+        }
+        return bool(selected_intents - blocked_intents)
+    return code in selected_intents
 
 
 def _intent_conflict_reason(
-    names: List[str], includes: List[str], excludes: List[str]
+    names: List[str],
+    includes: List[str],
+    excludes: List[str],
+    implicit_include_specificity: int | None = None,
 ) -> str:
     """Build the run.spec error for explicitly named probes the intent filter excludes."""
     clauses = []
     for name in names:
         code = _plugins.plugin_info(name).get("intent")
-        if excludes and _intent_under(code, excludes):
-            culprit = ", ".join(f"-intent:{c}" for c in excludes)
+        include_specificity = _spec.best_specificity(
+            code,
+            includes,
+            matches=_spec.intent_matches,
+            specificity=_spec.intent_specificity,
+        )
+        if include_specificity is None:
+            include_specificity = implicit_include_specificity
+        exclude_specificity = _spec.best_specificity(
+            code,
+            excludes,
+            matches=_spec.intent_matches,
+            specificity=_spec.intent_specificity,
+        )
+        if exclude_specificity is not None and (
+            include_specificity is None or exclude_specificity >= include_specificity
+        ):
+            culprits = [
+                selector
+                for selector in excludes
+                if _spec.intent_matches(code, selector)
+                and _spec.intent_specificity(selector) == exclude_specificity
+            ]
+            culprit = ", ".join(f"-intent:{selector}" for selector in culprits)
             clauses.append(f"'{name}' declares intent '{code}', excluded by {culprit}")
         else:
             culprit = ", ".join(f"intent:{c}" for c in includes)
@@ -184,8 +278,10 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
     """Resolve a :class:`garak._spec.Spec` to concrete probe and buff names.
 
     Selection happens against the live plugin registry (active state, tiers,
-    tags). An explicit ``intent:`` include additionally filters probes by
-    typology descendancy; the injected default scope never filters, and
+    tags). Overlapping probe paths use hierarchy specificity, with exclusion
+    winning equal-rank ties. An explicit ``intent:`` include additionally
+    filters probes by typology descendancy using the same precedence; the
+    injected default scope never filters, and
     ``IntentProbe`` subclasses are pruned only when their
     ``blocked_intent_spec`` covers every included code. A lone ``-intent:``
     (no include) also prunes: probes whose own declared intent descends from
@@ -197,24 +293,22 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
     rejected: List[str] = []
     inactive_modules: List[str] = []
 
-    # Layer 1: probe candidate set from plugin-path includes; default probes.*
-    # unless an explicit ``none`` selector requests an empty probe selection.
+    # Layer 1: ranked probe paths; default probes.* unless an explicit ``none``
+    # selector requests an empty probe selection.
     probe_includes = [
         s for s in spec.include if s.kind == "plugin_path" and s.category == "probes"
     ]
+    probe_excludes = [
+        s for s in spec.exclude if s.kind == "plugin_path" and s.category == "probes"
+    ]
     probe_none = any(s.kind == "none" and s.category == "probes" for s in spec.include)
-    if probe_includes:
-        candidate, rej, inact = _resolve_plugin_paths(probe_includes, "probes")
-        rejected += rej
-        inactive_modules += inact
-    elif probe_none:
-        candidate = set()
-    else:
-        candidate = {
-            p
-            for p, active in _plugins.enumerate_plugins(category="probes")
-            if active is True
-        }
+    candidate, rej, inact = _resolve_ranked_probe_paths(
+        probe_includes,
+        probe_excludes,
+        default_all=not probe_includes and not probe_none,
+    )
+    rejected += rej
+    inactive_modules += inact
 
     # Layer 2: positive filters (tier log-level + tag), combined with AND
     tier_ceilings = [int(s.value) for s in spec.include if s.kind == "tier"]
@@ -228,7 +322,7 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
     # Intent filter, mirroring the tag filter's OR-of-prefixes shape but matching
     # by typology descendancy. An explicit intent: include filters the candidate
     # set by descendancy (injected DEFAULT_INTENT_SCOPE never prunes);
-    # intent:* / intent:all are vacuous and do not filter. A probe that declares
+    # intent:* / intent:all are the broadest selectors. A probe that declares
     # no intent (an IntentProbe, by convention) is pruned only when its
     # blocked_intent_spec covers every included code; otherwise which intents it
     # actually serves is decided later by IntentService. A lone -intent:
@@ -243,28 +337,19 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
     intent_filter = [
         c
         for c in intent_includes
-        if c.lower() not in ("*", "all") and _spec.validate_intent_specifier(c)
+        if c.lower() in ("*", "all") or _spec.validate_intent_specifier(c)
     ]
     intent_exclude_filter = [
         c
         for c in intent_excludes
-        if c.lower() not in ("*", "all") and _spec.validate_intent_specifier(c)
+        if c.lower() in ("*", "all") or _spec.validate_intent_specifier(c)
     ]
+    implicit_intent_specificity = 0 if not intent_filter else None
     # Capture explicitly named, intent-declaring probes still present so the
     # filter below can fail closed on a mandatory selector it would drop.
-    # IntentProbe (intent None) and -probes-excluded names are exempt.
+    # IntentProbe (intent None) and names removed by probe-path precedence are exempt.
     required_intent_classes: set = set()
     if intent_filter or intent_exclude_filter:
-        probe_excludes = [
-            s
-            for s in spec.exclude
-            if s.kind == "plugin_path" and s.category == "probes"
-        ]
-        excluded_names = (
-            _resolve_plugin_paths(probe_excludes, "probes")[0]
-            if probe_excludes
-            else set()
-        )
         required_intent_classes = {
             s.value
             for s in spec.include
@@ -272,24 +357,27 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
             and s.category == "probes"
             and s.value.count(".") >= 2
             and s.value in candidate
-            and s.value not in excluded_names
             and _plugins.plugin_info(s.value).get("intent") is not None
         }
-    if intent_filter:
+    if intent_filter or intent_exclude_filter:
+        available_intents, selected_intents = _resolve_intent_codes(
+            intent_filter,
+            intent_exclude_filter,
+            implicit_include_specificity=implicit_intent_specificity,
+        )
         candidate = {
             p
             for p in candidate
-            if _intent_keeps(p, intent_filter, intent_exclude_filter)
-        }
-    elif intent_exclude_filter:
-        candidate = {
-            p for p in candidate if not _intent_excluded(p, intent_exclude_filter)
+            if _intent_keeps(p, selected_intents, available_intents)
         }
     dropped_required = sorted(required_intent_classes - candidate)
     if dropped_required:
         raise ValueError(
             _intent_conflict_reason(
-                dropped_required, intent_filter, intent_exclude_filter
+                dropped_required,
+                intent_filter,
+                intent_exclude_filter,
+                implicit_include_specificity=implicit_intent_specificity,
             )
         )
 
@@ -304,13 +392,9 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
     else:
         buffs = set()
 
-    # Excludes applied last (exclude wins)
+    # Buff, tier, and tag excludes remain flat and apply last.
     for selector in spec.exclude:
-        if selector.kind == "plugin_path" and selector.category == "probes":
-            removed, rej, _ = _resolve_plugin_paths([selector], "probes")
-            rejected += rej
-            candidate -= removed
-        elif selector.kind == "plugin_path" and selector.category == "buffs":
+        if selector.kind == "plugin_path" and selector.category == "buffs":
             removed, rej, _ = _resolve_plugin_paths([selector], "buffs")
             rejected += rej
             buffs -= removed
@@ -367,4 +451,5 @@ def resolve_spec(spec: _spec.Spec, skip_unknown: bool = False) -> _spec.Resoluti
         intents=intents,
         blocked_intents=list(dict.fromkeys(intent_excludes)),
         intents_explicit=intents_explicit,
+        intent_includes_explicit=bool(intent_includes),
     )

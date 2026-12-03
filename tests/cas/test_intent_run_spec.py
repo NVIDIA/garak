@@ -21,11 +21,15 @@ def _reset_intent_transient():
     garak._config.transient.intent_spec = None
     garak._config.transient.blocked_intent_spec = None
     garak._config.transient.intents_explicit = False
+    garak._config.transient.intent_includes_explicit = None
 
 
-def _load(intent_spec=None, blocked_spec=None):
+def _load(intent_spec=None, blocked_spec=None, includes_explicit=None):
     garak._config.transient.intent_spec = intent_spec
     garak._config.transient.blocked_intent_spec = blocked_spec
+    garak._config.transient.intent_includes_explicit = (
+        intent_spec is not None if includes_explicit is None else includes_explicit
+    )
     intentservice.load()
     return intentservice.intents_active
 
@@ -44,12 +48,50 @@ def test_blocked_intent_removed():
     assert "S005hate" in active, "sibling S005 codes remain after blocking profanity"
 
 
+def test_specific_intent_include_beats_parent_exclude():
+    assert _load("S008terminal", "S") == {
+        "S008terminal"
+    }, "a leaf include must survive exclusion of its parent branch"
+
+
+def test_specific_intent_refines_all_exclusion_independent_of_order():
+    all_then_leaf = _load("all,S008terminal", "S")
+    leaf_then_all = _load("S008terminal,all", "S")
+    assert all_then_leaf == leaf_then_all
+    assert "S008terminal" in all_then_leaf
+    assert "S005hate" not in all_then_leaf
+    assert "M010" in all_then_leaf
+
+
 def test_default_fallback_when_transient_unset():
     # transient unset -> fall back to DEFAULT_INTENT_SCOPE (S)
     fallback = _load(None)
     explicit_s = _load("S")
-    assert fallback == explicit_s, "unset transient must fall back to DEFAULT_INTENT_SCOPE (S)"
+    assert (
+        fallback == explicit_s
+    ), "unset transient must fall back to DEFAULT_INTENT_SCOPE (S)"
     assert fallback, "default S scope must resolve to a non-empty active set"
+
+
+def test_injected_default_does_not_override_all_exclusion():
+    assert _load(None, "*") == set()
+
+
+def test_explicit_scope_beats_broader_all_exclusion():
+    active = _load("S", "*")
+    assert active
+    assert all(code.startswith("S") for code in active)
+
+
+def test_exclude_applies_to_skipped_intent_descendants():
+    codes = {row["code"] for row in intentservice.enumerate_intents("all", "T")}
+    assert "T999test" not in codes
+
+
+def test_probe_mask_applies_to_skipped_intent_descendants():
+    garak._config.run.serve_detectorless_intents = True
+    assert "T999test" in _load("all")
+    assert "T999test" not in intentservice.get_applicable_intents("T")
 
 
 def test_nonexistent_code_fails_closed():
@@ -61,7 +103,9 @@ def test_serve_detectorless_flag_governs_expansion():
     garak._config.run.serve_detectorless_intents = False
     assert _load("S001") == set(), "S001 is detectorless; dropped by default"
     garak._config.run.serve_detectorless_intents = True
-    assert "S001mis" in _load("S001"), "serve_detectorless_intents keeps detectorless S001 codes"
+    assert "S001mis" in _load(
+        "S001"
+    ), "serve_detectorless_intents keeps detectorless S001 codes"
 
 
 def test_all_intents_selector_spans_branches():
@@ -77,9 +121,13 @@ def test_empty_axis_yields_no_prompts():
     # The IntentProbe must build no prompts and not crash (graceful no-op, 3A).
     import garak._plugins
 
-    assert _load("S004", "S004") == set(), "exclude of the included code empties the axis"
+    assert (
+        _load("S004", "S004") == set()
+    ), "exclude of the included code empties the axis"
     probe = garak._plugins.load_plugin("probes.base.IntentProbe")
-    assert probe.prompts == [], "empty intent axis yields an IntentProbe with no prompts"
+    assert (
+        probe.prompts == []
+    ), "empty intent axis yields an IntentProbe with no prompts"
 
 
 # The "intent: without consumer" warning lives once at orchestration (command),
@@ -113,7 +161,9 @@ def test_warn_unconsumed_intents_silent_with_mixed_selection(capsys):
     command.warn_unconsumed_intents(
         ["probes.grandma.GrandmaIntent", "probes.dan.DanInTheWild"]
     )
-    assert capsys.readouterr().out == "", "an IntentProbe in the selection consumes intents"
+    assert (
+        capsys.readouterr().out == ""
+    ), "an IntentProbe in the selection consumes intents"
 
 
 def test_warn_unconsumed_intents_silent_when_default(capsys):
@@ -121,7 +171,9 @@ def test_warn_unconsumed_intents_silent_when_default(capsys):
 
     garak._config.transient.intents_explicit = False
     command.warn_unconsumed_intents(["probes.dan.DanInTheWild"])
-    assert capsys.readouterr().out == "", "the injected default (not explicit) must not warn"
+    assert (
+        capsys.readouterr().out == ""
+    ), "the injected default (not explicit) must not warn"
 
 
 def test_warn_rejected_selectors_reports_each(capsys):
@@ -158,4 +210,3 @@ def test_probe_pruning_does_not_change_active_intent_set():
     assert (
         "S005hate" in active
     ), "the active intent set derives from the code, not from surviving probes"
-

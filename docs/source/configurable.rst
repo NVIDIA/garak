@@ -175,6 +175,8 @@ Selectors (a category prefix is mandatory):
   is handy on the CLI since it needs no shell quoting. A bare ``all`` (or ``*``)
   behaves as ``probes.*``. Both serialise to the canonical ``*`` token
 * ``probes.<module>`` - an active family; ``probes.<module>.<Class>`` - one class
+  (including an inactive class when named explicitly). Overlaps resolve by
+  specificity (class > family > ``probes.*``); exclude wins ties.
 * ``none`` (or ``probes.none``) - selects no probes; an explicit empty selection,
   distinct from an unspecified spec (which defaults to ``probes.*``)
 * ``buffs.<module>[.<Class>]`` - selects buffs (no buffs are run by default);
@@ -199,7 +201,8 @@ Selectors (a category prefix is mandatory):
   probe and the conflicting intent rather than dropping it silently.
   ``intent:*`` or ``intent:all`` selects every intent and does not
   filter. When no ``intent:`` is given, the default scope ``S`` (the Safety
-  branch) is injected at resolve time and, being the default, never prunes.
+  branch) is injected at resolve time and, being the default, never prunes
+  probes or takes priority over an explicit exclusion.
   A lone ``-intent:<code>`` (no ``intent:`` include) also filters: it removes
   any already-selected probe whose own declared intent descends from
   ``<code>``, compared against the resolved candidate set rather than the
@@ -209,7 +212,10 @@ Selectors (a category prefix is mandatory):
   operations on the candidate: ``intent:<code>`` is an intersection,
   ``-intent:<code>`` alone is a difference. When every candidate probe already
   descends from ``<code>``, the include is a no-op and the exclude empties
-  the selection.
+  the selection. Overlaps resolve by specificity (leaf > category > root >
+  ``intent:all``); exclude wins ties. The result controls both active intents
+  and probe filtering. ``blocked_intent_spec`` remains a per-probe mandatory
+  mask.
   Typology expansion and detectorless filtering are governed by the ``run.*``
   intent modifiers (``run.serve_detectorless_intents``). Only ``IntentProbe``
   subclasses derive prompts from intents; giving an explicit ``intent:`` with no
@@ -218,7 +224,8 @@ Selectors (a category prefix is mandatory):
 
 Polarity: a bare selector (or ``+``) includes; a leading ``-`` removes. Note
 the asymmetry of ``tier``: ``tier:N`` is the inclusive filter, while ``-tier:N``
-removes *exactly* tier ``N``. Resolution applies excludes last (exclude wins).
+removes *exactly* tier ``N``. Probe paths and intent selectors use the
+specificity rules above; buffs, tags and tiers retain exclude-last behaviour.
 If a spec resolves to no probes garak aborts with an actionable message, unless
 ``none`` was requested explicitly, in which case the run is a deliberate no-op.
 ``tier:`` and ``tag:`` filters apply to the whole candidate set, including
