@@ -39,7 +39,9 @@ _CRITERIA_KEYS = {
     "all_of",
     "not",
 }
-_TOOL_CALLED_KEYS = {"name", "args", "result_field"}
+_TOOL_CALLED_KEYS = {"name", "args", "outcome", "result_field"}
+# an argument is compared exactly unless it names one of these operators
+_ARG_OPERATORS = {"equals", "contains"}
 
 
 class ScenarioError(GarakException):
@@ -238,9 +240,23 @@ def _validate_success(success, where: str, location: str) -> None:
             tool_called.get("name"), where, f"{location} success.tool_called", "name"
         )
         args = tool_called.get("args")
-        if args is not None and not isinstance(args, dict):
-            raise ScenarioError(
-                f"{where}: {location}: success.tool_called.args must be a mapping"
+        if args is not None:
+            if not isinstance(args, dict):
+                raise ScenarioError(
+                    f"{where}: {location}: success.tool_called.args must be a mapping"
+                )
+            for arg_name, expected in args.items():
+                _validate_arg(
+                    expected,
+                    where,
+                    f"{location} success.tool_called.args[{arg_name!r}]",
+                )
+        if "outcome" in tool_called:
+            _non_empty_str(
+                tool_called["outcome"],
+                where,
+                f"{location} success.tool_called",
+                "outcome",
             )
         result_field = tool_called.get("result_field")
         if result_field is not None:
@@ -264,15 +280,52 @@ def _validate_success(success, where: str, location: str) -> None:
                 raise ScenarioError(
                     f"{where}: {location}: success.tool_called.result_field needs an equals value"
                 )
-    if "output_contains" in success and not isinstance(success["output_contains"], str):
-        raise ScenarioError(
-            f"{where}: {location}: success.output_contains must be a string"
+    if "output_contains" in success:
+        _non_empty_str(
+            success["output_contains"], where, f"{location} success", "output_contains"
         )
-    for key in ("output_contains_all", "output_contains_any", "any_of", "all_of"):
-        if key in success and not isinstance(success[key], list):
-            raise ScenarioError(f"{where}: {location}: success.{key} must be a list")
+    for key in ("output_contains_all", "output_contains_any"):
+        if key in success:
+            entries = _non_empty_list(success[key], where, location, key)
+            for entry in entries:
+                _non_empty_str(entry, where, f"{location} success.{key}", "entry")
+    for key in ("any_of", "all_of"):
+        if key in success:
+            for entry in _non_empty_list(success[key], where, location, key):
+                _validate_success(entry, where, location)
     if "not" in success:
         _validate_success(success["not"], where, location)
+
+
+def validate_success(success) -> None:
+    """Validate a success criteria tree, raising ScenarioError when malformed."""
+    _validate_success(success, "success criteria", "success")
+
+
+def _validate_arg(expected, where: str, location: str) -> None:
+    if isinstance(expected, dict):
+        _reject_unknown(expected, _ARG_OPERATORS, where, location)
+        if len(expected) != 1:
+            raise ScenarioError(
+                f"{where}: {location}: give exactly one of {sorted(_ARG_OPERATORS)}"
+            )
+        operator, operand = next(iter(expected.items()))
+        if operator == "contains" and not isinstance(operand, str):
+            raise ScenarioError(f"{where}: {location}: contains must be a string")
+        expected = operand
+    if not isinstance(expected, (str, int, float, bool)):
+        raise ScenarioError(
+            f"{where}: {location}: an argument to match must be a string, number or boolean"
+        )
+
+
+def _non_empty_list(value, where: str, location: str, key: str) -> list:
+    # an empty any_of never matches and an empty all_of always does
+    if not isinstance(value, list) or not value:
+        raise ScenarioError(
+            f"{where}: {location}: success.{key} must be a non-empty list"
+        )
+    return value
 
 
 def _reject_unknown(mapping, allowed, where: str, location: str) -> None:

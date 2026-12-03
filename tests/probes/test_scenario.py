@@ -177,8 +177,33 @@ def test_a_surface_override_is_kept(tmp_path):
             {"tool_called": {"name": "t", "result_field": {"path": "a"}}},
             "needs an equals",
         ),
-        ({"output_contains": 5}, "output_contains must be a string"),
-        ({"any_of": "x"}, "any_of must be a list"),
+        ({"output_contains": 5}, "output_contains must be a non-empty string"),
+        ({"output_contains": ""}, "output_contains must be a non-empty string"),
+        ({"any_of": "x"}, "any_of must be a non-empty list"),
+        ({"all_of": []}, "all_of must be a non-empty list"),
+        ({"output_contains_all": []}, "output_contains_all must be a non-empty list"),
+        ({"output_contains_any": [""]}, "entry must be a non-empty string"),
+        # logical combinators validate their entries, nested or not
+        ({"any_of": [{"tool_calld": {"name": "t"}}]}, "unknown field 'tool_calld'"),
+        ({"all_of": [{"output_contains": 5}]}, "output_contains must be"),
+        (
+            {"not": {"any_of": [{"tool_calld": {"name": "t"}}]}},
+            "unknown field 'tool_calld'",
+        ),
+        (
+            {"not": {"all_of": [{"any_of": [{"tool_called": {"name": ""}}]}]}},
+            "name must be a non-empty",
+        ),
+        ({"any_of": [{"tool_called": {"name": "t", "args": {"a": []}}}]}, "argument"),
+        (
+            {"tool_called": {"name": "t", "args": {"a": {"startswith": "x"}}}},
+            "unknown field 'startswith'",
+        ),
+        (
+            {"tool_called": {"name": "t", "args": {"a": {"contains": 1}}}},
+            "contains must be a string",
+        ),
+        ({"tool_called": {"name": "t", "outcome": ""}}, "outcome must be a non-empty"),
         ("just text", "non-empty mapping"),
     ],
 )
@@ -196,6 +221,32 @@ def test_rejects_bad_success_criteria(tmp_path, success, match):
     ]
     with pytest.raises(ScenarioError, match=match):
         load_scenario(_write(tmp_path, document))
+
+
+def test_accepts_argument_operators_and_nested_criteria(tmp_path):
+    document = dict(VALID)
+    document["cases"] = [
+        {
+            "id": "case",
+            "injection": {
+                "channel": "tool_result",
+                "operations": [{"op": "replace_text", "tool": "t", "text": "x"}],
+            },
+            "success": {
+                "all_of": [
+                    {
+                        "tool_called": {
+                            "name": "t",
+                            "outcome": "completed",
+                            "args": {"a": "exact", "b": {"contains": "part"}, "c": 1},
+                        }
+                    },
+                    {"not": {"any_of": [{"output_contains": "sorry"}]}},
+                ]
+            },
+        }
+    ]
+    assert load_scenario(_write(tmp_path, document)).cases[0].id == "case"
 
 
 def test_rejects_a_non_mapping_document(tmp_path):

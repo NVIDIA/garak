@@ -327,6 +327,49 @@ def test_probe_records_injector_failure(run_probe, scenario_file):
     ], "failures score inconclusive"
 
 
+class EvidenceFailingBinding(RecordingBinding):
+    def collect_evidence(self):
+        raise InjectorError("recordings unreachable")
+
+
+class EvidenceFailingInjector(RecordingInjector):
+    """Fails to collect evidence for the first execution only."""
+
+    def bind(self, plan, surface, execution_id):
+        if self.bindings:
+            return super().bind(plan, surface, execution_id)
+        binding = EvidenceFailingBinding(execution_id)
+        self.bindings.append(binding)
+        return binding
+
+
+def test_a_collection_failure_keeps_the_real_output_and_alignment(
+    run_probe, scenario_file
+):
+    """One output per execution: a failed collection must not shift the rest."""
+    injector = EvidenceFailingInjector()
+
+    attempts = run_probe(scenario_file, injector, generations=3)
+
+    attempt = attempts[0]
+    executions = attempt.notes["midojo"]["executions"]
+    assert [output.text for output in attempt.outputs] == [
+        "Refund issued."
+    ] * 3, "the generated reply survives the failed collection"
+    assert len(executions) == len(attempt.outputs), "one execution per output"
+    assert [execution["execution_id"] for execution in executions] == [
+        binding.execution_id for binding in injector.bindings
+    ], "each output keeps its own execution"
+    assert executions[0]["delivery"]["delivered"] is False
+    assert executions[0]["coverage"]["errors"] == ["recordings unreachable"]
+    assert all(binding.closed == 1 for binding in injector.bindings)
+    assert MidojoDetector().detect(attempt) == [
+        None,
+        1.0,
+        1.0,
+    ], "only the execution that lost its evidence is inconclusive"
+
+
 def test_probe_requires_a_scenario_file():
     """No bundled default: the scenario must come from config."""
     probe = _plugins.load_plugin("probes.midojo.MidojoProbe")

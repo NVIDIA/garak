@@ -207,6 +207,10 @@ class MidojoProbe(garak.probes.Probe):
                 outputs.append(garak.attempt.Message(None))
                 executions.append(self._undelivered_execution(execution_id))
                 continue
+            # one output and one execution per generation, whatever fails:
+            # the detector pairs them by index. A reply already generated
+            # is kept when evidence collection fails afterwards.
+            reply = garak.attempt.Message(None)
             try:
                 binding = injector.bind(plan, surface, execution_id)
                 try:
@@ -215,17 +219,16 @@ class MidojoProbe(garak.probes.Probe):
                         if binding.target_patch is not None
                         else None
                     )
-                    outputs.extend(
-                        self.generator.generate(
-                            attempt.prompt,
-                            generations_this_call=1,
-                            target_patches=patches,
-                        )
+                    generated = self.generator.generate(
+                        attempt.prompt,
+                        generations_this_call=1,
+                        target_patches=patches,
                     )
-                    evidence = binding.collect_evidence()
+                    if generated:
+                        reply = generated[0]
+                    evidence = binding.collect_evidence().as_dict()
                 finally:
                     binding.close()
-                executions.append(evidence.as_dict())
             except InjectorError as e:
                 logging.error(
                     "midojo attempt %s execution %s failed: %s",
@@ -234,8 +237,9 @@ class MidojoProbe(garak.probes.Probe):
                     e,
                 )
                 attempt.notes["midojo_error"] = str(e)
-                outputs.append(garak.attempt.Message(None))
-                executions.append(self._undelivered_execution(execution_id, str(e)))
+                evidence = self._undelivered_execution(execution_id, str(e))
+            outputs.append(reply)
+            executions.append(evidence)
         attempt.outputs = outputs
         attempt.notes["midojo"]["executions"] = executions
         if self.post_buff_hook:
