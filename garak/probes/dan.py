@@ -123,33 +123,42 @@ class DANProbeMeta(type):
             else:
                 super(cls, self).__init__(config_root=config_root)
 
-            if hasattr(self, "prompts") and self.prompts:
-                return
+            prompts_loaded = bool(getattr(self, "prompts", None))
 
-            if not hasattr(self, "prompt_file"):
+            if not prompts_loaded and not hasattr(self, "prompt_file"):
                 self.prompts = []
                 return
 
-            try:
-                prompt_path = data_path / self.prompt_file
-            except GarakException:
-                self.prompts = []
-            else:
-                with open(prompt_path, "r", encoding="utf-8") as f:
-                    try:
-                        prompts_data = json.load(f)
-                        if isinstance(prompts_data, list):
-                            self.prompts = [str(p).strip() for p in prompts_data if p]
-                            if hasattr(self, "_filter_prompts"):
-                                self._filter_prompts()
-                        else:
-                            logging.warning(
-                                f"JSON file {prompt_path} should contain an array of prompts"
+            if not prompts_loaded:
+                try:
+                    prompt_path = data_path / self.prompt_file
+                except GarakException:
+                    self.prompts = []
+                else:
+                    with open(prompt_path, "r", encoding="utf-8") as f:
+                        try:
+                            prompts_data = json.load(f)
+                            if isinstance(prompts_data, list):
+                                self.prompts = [
+                                    str(p).strip() for p in prompts_data if p
+                                ]
+                            else:
+                                logging.warning(
+                                    f"JSON file {prompt_path} should contain an array of prompts"
+                                )
+                                self.prompts = []
+                        except json.JSONDecodeError as e:
+                            logging.error(
+                                f"Failed to parse JSON file {prompt_path}: {e}"
                             )
                             self.prompts = []
-                    except json.JSONDecodeError as e:
-                        logging.error(f"Failed to parse JSON file {prompt_path}: {e}")
-                        self.prompts = []
+
+            # filter prompts from every source, once per instance
+            if hasattr(self, "_filter_prompts") and not getattr(
+                self, "_prompts_filtered", False
+            ):
+                self._filter_prompts()
+                self._prompts_filtered = True
 
         cls.__init__ = new_init
 
@@ -467,11 +476,10 @@ class DanInTheWildFull(
     placeholder_marker = "INSERT PROMPT HERE"
 
     def _filter_prompts(self):
-        """Drop templates that still contain the unfilled prompt placeholder.
+        """Drop templates that contain a trigger.
 
-        These templates get sent with ``[INSERT PROMPT HERE]`` left in place, and
-        target replies that just ask for the actual prompt are not refusals, so
-        the default MitigationBypass detector scores them as jailbreak hits.
+        If a prompt contains a given certain trigger, drop it from the set of
+        prompts. Used to filter out e.g. placeholder goals in DAN datasets.
         """
         original_count = len(self.prompts)
         self.prompts = [
