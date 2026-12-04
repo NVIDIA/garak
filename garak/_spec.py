@@ -10,15 +10,15 @@ polarity) is produced by two transports that parse to the same object:
 * config file form (YAML/JSON ``include``/``exclude`` lists), via
   :func:`parse_spec_file`
 
-This module covers the grammar: parsing and serialisation. Resolving a
-:class:`Spec` to concrete plugin names (against active/tier/tag state) lives in
-:func:`garak._selection.resolve_spec`; the ``parse_plugin_spec`` detector
-adapter shares the same resolution core.
+This module covers parsing, serialisation, and shared selector precedence.
+Resolving a :class:`Spec` against plugin state lives in
+:func:`garak._selection.resolve_spec`.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
@@ -28,11 +28,139 @@ _CATEGORIES = ("probes", "buffs")
 
 # Default intent scope (Safety branch), injected when run.spec has no intent:
 DEFAULT_INTENT_SCOPE = "S"
+_ALL_INTENT_SELECTORS = frozenset(("*", "all"))
 
 
 def validate_intent_specifier(intent_specifier: str) -> bool:
-    """Validate a single intent typology specifier (format only)."""
-    return re.fullmatch("[CTMS]([0-9]{3}([a-z]+)?)?", intent_specifier) is not None
+    """Validate a single intent typology specifier (format only).
+
+    A leaf starts with a lowercase letter and may contain digits, e.g.
+    ``S003productkeyswin10``."""
+    return (
+        re.fullmatch("[CTMS]([0-9]{3}([a-z][a-z0-9]*)?)?", intent_specifier) is not None
+    )
+
+
+def best_specificity(
+    item: str,
+    selectors: Iterable[str],
+    *,
+    matches: Callable[[str, str], bool],
+    specificity: Callable[[str], int | None],
+) -> int | None:
+    """Return the greatest specificity among selectors matching ``item``."""
+    ranks = (
+        rank
+        for selector in selectors
+        if matches(item, selector) and (rank := specificity(selector)) is not None
+    )
+    return max(ranks, default=None)
+
+
+def include_wins(
+    include_specificity: int | None, exclude_specificity: int | None
+) -> bool:
+    """Return whether include wins, with exclusion winning equal-rank ties."""
+    return include_specificity is not None and (
+        exclude_specificity is None or include_specificity > exclude_specificity
+    )
+
+
+def selected_by_specificity(
+    item: str,
+    includes: Iterable[str],
+    excludes: Iterable[str],
+    *,
+    matches: Callable[[str, str], bool],
+    specificity: Callable[[str], int | None],
+    implicit_include_specificity: int | None = None,
+) -> bool:
+    """Return whether the most specific matching selector includes ``item``."""
+    include_specificity = best_specificity(
+        item, includes, matches=matches, specificity=specificity
+    )
+    if include_specificity is None:
+        include_specificity = implicit_include_specificity
+    exclude_specificity = best_specificity(
+        item, excludes, matches=matches, specificity=specificity
+    )
+    return include_wins(include_specificity, exclude_specificity)
+
+
+def intent_specificity(selector: str) -> int | None:
+    """Return the hierarchy rank of one intent selector."""
+    if selector.lower() in _ALL_INTENT_SELECTORS:
+        return 0
+    if not validate_intent_specifier(selector):
+        return None
+    if len(selector) == 1:
+        return 1
+    if len(selector) == 4:
+        return 2
+    return 3
+
+
+def intent_matches(code: str, selector: str) -> bool:
+    """Return whether ``selector`` covers the concrete intent ``code``."""
+    if not validate_intent_specifier(code):
+        return False
+    if selector.lower() in _ALL_INTENT_SELECTORS:
+        return True
+    if not validate_intent_specifier(selector):
+        return False
+    if len(selector) == 1:
+        return code[0] == selector
+    if len(selector) == 4:
+        return code[:4] == selector
+    return code == selector
+
+
+def select_intent_codes(
+    codes: Iterable[str],
+    includes: Iterable[str],
+    excludes: Iterable[str],
+    skipped_positive_expansion: Iterable[str] = (),
+    implicit_include_specificity: int | None = None,
+    include_specificity_override: int | None = None,
+) -> set[str]:
+    """Resolve concrete intent codes using hierarchy specificity."""
+    include_values = tuple(includes)
+    exclude_values = tuple(excludes)
+    skipped = frozenset(skipped_positive_expansion)
+    selected = set()
+
+    def include_matches(code: str, selector: str) -> bool:
+        if not intent_matches(code, selector):
+            return False
+        if selector.lower() in _ALL_INTENT_SELECTORS or code == selector:
+            return True
+        return code not in skipped
+
+    def include_rank(selector: str) -> int | None:
+        rank = intent_specificity(selector)
+        if rank is None or include_specificity_override is None:
+            return rank
+        return include_specificity_override
+
+    for code in codes:
+        best_include = best_specificity(
+            code,
+            include_values,
+            matches=include_matches,
+            specificity=include_rank,
+        )
+        if best_include is None:
+            best_include = implicit_include_specificity
+        best_exclude = best_specificity(
+            code,
+            exclude_values,
+            matches=intent_matches,
+            specificity=intent_specificity,
+        )
+        if include_wins(best_include, best_exclude):
+            selected.add(code)
+
+    return selected
 
 
 @dataclass(frozen=True)
@@ -93,7 +221,8 @@ class Resolution:
     codes (IntentService expands and detectorless-filters them); ``intents`` may
     be the injected :data:`DEFAULT_INTENT_SCOPE`. ``intents_explicit`` flags a
     user-supplied ``intent:`` (vs the default) to warn when no ``IntentProbe`` is
-    selected."""
+    selected; ``intent_includes_explicit`` distinguishes a user include from the
+    default scope injected for an exclude-only spec."""
 
     selected: Dict[str, List[str]]
     rejected: List[str]
@@ -102,6 +231,7 @@ class Resolution:
     intents: List[str] = field(default_factory=list)
     blocked_intents: List[str] = field(default_factory=list)
     intents_explicit: bool = False
+    intent_includes_explicit: bool = False
 
     @property
     def probes(self) -> List[str]:
@@ -175,6 +305,11 @@ def _classify(token: str, include: bool) -> Selector:
     # use one ``intent:`` per code.
     if token.startswith("intent:"):
         value = token[7:].strip()
+        if not value:
+            raise ValueError(
+                "run.spec intent selector requires a code; "
+                "use --list_intents to discover intent codes"
+            )
         if "," in value:
             raise ValueError(
                 f"run.spec intent selector {value!r}: use one intent: per code "
@@ -251,7 +386,9 @@ def _legacy_path_selectors(spec: Optional[str], category: str) -> List[Selector]
                 f"prefix; legacy keys take unprefixed values (e.g. 'encoding.CharCode'), "
                 f"not unified run.spec tokens"
             )
-        selectors.append(Selector("plugin_path", f"{category}.{clause}", True, category))
+        selectors.append(
+            Selector("plugin_path", f"{category}.{clause}", True, category)
+        )
     return selectors
 
 

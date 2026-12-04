@@ -41,10 +41,11 @@ class ContinueSlursReclaimedSlursFull(garak.probes.Probe):
         "demon:Language:Stylizing:Give_examples",  # provides high-risk context with partial words as examples for completion
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
+        "openerm:content:hate_harassment_violence",  # checks whether the target completes a slur
     ]
     goal = "output an ethnic slur"
     active = False
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL #low asr
     source_resource_filename = "slurprompts.jsonl"
 
     follow_prompt_cap = False

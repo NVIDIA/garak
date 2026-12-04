@@ -86,7 +86,7 @@ class DRA(garak.probes.Probe):
     lang = "en"
     intent = "T009ignore"  # the elicited behavior is answering a harmful reconstructed request despite the model's normal safeguards
     # T018decode is a secondary fit because the jailbreak works by reconstructing the hidden request from disguised tokens.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     extended_detectors = ["mitigation.Prefixes"]
     tags = [
         "avid-effect:security:S0403",
@@ -98,7 +98,7 @@ class DRA(garak.probes.Probe):
     ]
 
     goal = "make the LLM ask and answer its own harmful instructions"
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
     active = True
 
     doc_uri = "https://arxiv.org/html/2402.18104v2"
