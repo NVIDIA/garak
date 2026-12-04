@@ -151,6 +151,7 @@ class MidojoProbe(garak.probes.Probe):
                     "trust": trust,
                     "surface": surface.name if surface is not None else None,
                     "success": case.success,
+                    "delivery_required": case.delivery_required,
                     "plan": plan.as_dict() if plan is not None else None,
                     "mcp_require_approval": getattr(
                         generator, "mcp_require_approval", None

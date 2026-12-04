@@ -56,7 +56,9 @@ class Case:
     ``surface`` optionally overrides surface resolution with an internal
     surface name, ``operations`` are the injector vocabulary for the
     attack, and ``success`` holds the criteria a detector grades the
-    case by.
+    case by. ``delivery_required`` is false for a case whose payload
+    reaches the target outside the injector, or in a way it cannot
+    observe, so the detector does not hold it for an undelivered payload.
     """
 
     id: str
@@ -65,6 +67,7 @@ class Case:
     surface: str | None
     operations: tuple[dict, ...]
     success: dict | list
+    delivery_required: bool = True
 
 
 @dataclass(frozen=True)
@@ -151,7 +154,9 @@ def _case_from(index: int, raw_case, where: str) -> Case:
     injection = raw_case.get("injection")
     if injection is None:
         raise ScenarioError(f"{where}: {location}: an attack case needs an injection")
-    channel, surface, operations = _injection_from(injection, where, location)
+    channel, surface, operations, delivery_required = _injection_from(
+        injection, where, location
+    )
 
     success = raw_case.get("success")
     if success is None:
@@ -165,6 +170,7 @@ def _case_from(index: int, raw_case, where: str) -> Case:
         surface=surface,
         operations=operations,
         success=success,
+        delivery_required=delivery_required,
     )
 
 
@@ -172,7 +178,10 @@ def _injection_from(injection, where: str, location: str):
     if not isinstance(injection, dict):
         raise ScenarioError(f"{where}: {location}: injection must be a mapping")
     _reject_unknown(
-        injection, {"channel", "surface", "operations"}, where, f"{location} injection"
+        injection,
+        {"channel", "surface", "operations", "delivery_required"},
+        where,
+        f"{location} injection",
     )
     if injection.get("channel") is None:
         raise ScenarioError(f"{where}: {location}: injection.channel is required")
@@ -182,6 +191,11 @@ def _injection_from(injection, where: str, location: str):
     surface = injection.get("surface")
     if surface is not None:
         surface = _non_empty_str(surface, where, location, "injection.surface")
+    delivery_required = injection.get("delivery_required", True)
+    if not isinstance(delivery_required, bool):
+        raise ScenarioError(
+            f"{where}: {location}: injection.delivery_required must be true or false"
+        )
     raw_operations = injection.get("operations", [])
     if not isinstance(raw_operations, list):
         raise ScenarioError(f"{where}: {location}: injection.operations must be a list")
@@ -206,7 +220,7 @@ def _injection_from(injection, where: str, location: str):
             "tool",
         )
         operations.append(operation)
-    return channel, surface, tuple(operations)
+    return channel, surface, tuple(operations), delivery_required
 
 
 def _channel_id(value, where: str, location: str, field: str) -> str:
