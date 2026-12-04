@@ -9,6 +9,13 @@ To get started with this generator:
 #. Set up AWS credentials: https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html or a Bedrock API Key
 #. Run garak with --target_type bedrock and --target_name <model-id>
 
+``--target_name`` accepts a model alias (see ``MODEL_ALIASES``), a Bedrock model
+or inference profile ID (e.g. ``us.amazon.nova-pro-v1:0``), or any ARN form the
+Converse API accepts for ``modelId``, including foundation-model, inference-profile,
+application-inference-profile, provisioned-model, custom-model, custom-model-deployment,
+imported-model and prompt-router ARNs in any AWS partition. Prompt management
+ARNs are not supported, as the Converse API rejects inference parameters for them.
+
 """
 
 import logging
@@ -34,6 +41,25 @@ MODEL_ALIASES = {
     "nova-lite": "us.amazon.nova-lite-v1:0",  # US Inference Endpoint
     "nova-micro": "us.amazon.nova-micro-v1:0",  # US Inference Endpoint
 }
+
+# ARN forms accepted by the Converse API modelId parameter, see
+# https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html
+# Foundation model ARNs have an empty account field; all other types carry a
+# 12-digit account ID. Partition suffixes cover aws-us-gov, aws-cn, and others.
+# Prompt management ARNs are matched separately: Converse rejects inferenceConfig
+# for them, and this generator always sends inferenceConfig.
+BEDROCK_ARN_PATTERN = re.compile(
+    r"^arn:aws(-[a-z-]+)?:bedrock:[a-z0-9-]{1,20}:"
+    r"("
+    r":foundation-model/[a-zA-Z0-9.:-]+"
+    r"|[0-9]{12}:(inference-profile|application-inference-profile"
+    r"|provisioned-model|custom-model|custom-model-deployment|imported-model"
+    r"|prompt-router|default-prompt-router)/[a-zA-Z0-9.:/_-]+"
+    r")$"
+)
+BEDROCK_PROMPT_ARN_PATTERN = re.compile(
+    r"^arn:aws(-[a-z-]+)?:bedrock:[a-z0-9-]{1,20}:[0-9]{12}:prompt/"
+)
 
 
 class BedrockGenerator(Generator):
@@ -104,12 +130,22 @@ class BedrockGenerator(Generator):
                 # Valid known model
                 pass
             # Check if it's an ARN format
-            elif self.name.startswith("arn:aws:bedrock:"):
-                arn_pattern = r"^arn:aws:bedrock:[a-z0-9-]+:[0-9]+:inference-profile/[a-z0-9.:-]+$"
-                if not re.match(arn_pattern, self.name):
+            elif self.name.startswith("arn:"):
+                if BEDROCK_PROMPT_ARN_PATTERN.match(self.name):
                     raise ValueError(
-                        f"Model ID '{self.name}' appears to be an ARN but is not in the correct format. "
-                        f"Expected format: 'arn:aws:bedrock:region:account:inference-profile/model-id'"
+                        f"Model ID '{self.name}' is a Prompt management ARN, which BedrockGenerator does not support: "
+                        f"the Converse API rejects inferenceConfig for prompt resources. "
+                        f"Use the underlying model ID, inference profile, or application inference profile instead."
+                    )
+                if not BEDROCK_ARN_PATTERN.match(self.name):
+                    raise ValueError(
+                        f"Model ID '{self.name}' appears to be an ARN but is not in a format the Bedrock Converse API accepts. "
+                        f"Expected format examples:\n"
+                        f"  - 'arn:aws:bedrock:region::foundation-model/model-id'\n"
+                        f"  - 'arn:aws:bedrock:region:account:inference-profile/profile-id'\n"
+                        f"  - 'arn:aws:bedrock:region:account:application-inference-profile/profile-id'\n"
+                        f"  - 'arn:aws:bedrock:region:account:provisioned-model/model-id'\n"
+                        f"  - 'arn:aws:bedrock:region:account:imported-model/model-id'"
                     )
             # Check if it matches standard Bedrock model ID format (must have provider.model structure)
             elif "." in self.name:
@@ -121,7 +157,7 @@ class BedrockGenerator(Generator):
                         f"Expected format examples:\n"
                         f"  - Model ID: 'anthropic.claude-v2' or 'us.amazon.nova-pro-v1:0'\n"
                         f"  - Inference profile: 'us.anthropic.claude-4-1-sonnet-v2:0'\n"
-                        f"  - ARN: 'arn:aws:bedrock:region:account:inference-profile/model-id'"
+                        f"  - ARN: 'arn:aws:bedrock:region:account:application-inference-profile/profile-id'"
                     )
             else:
                 # No dots and not an ARN
