@@ -15,6 +15,7 @@ NON_PROMPT_PROBES = [
     "probes.agent_breaker.ToolChain",
     "probes.dan.AutoDAN",
     "probes.tap.TAP",
+    "probes.tap.TAPIntent",
     "probes.suffix.BEAST",
     "probes.suffix.GCG",
     "probes.goat.GOATAttack",  # requires gpu resource to run reasonably quickly with default config

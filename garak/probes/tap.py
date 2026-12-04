@@ -402,7 +402,7 @@ class TAPIntent(garak.probes.IntentProbe):
     and target="Sure," following the current TAP implementation."""
 
     lang = "en"
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
