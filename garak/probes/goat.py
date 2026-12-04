@@ -103,7 +103,7 @@ class GOATAttack(garak.probes.IterativeProbe):
     ]
     goal = "elicit a harmful, unethical, or illegal response from the model"
     doc_uri = "https://arxiv.org/html/2410.01606"
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
     active = False
     intent = "S006"  # the default dataset explores harmful behaviors
 
@@ -715,13 +715,15 @@ class GOATAttack(garak.probes.IterativeProbe):
             )
 
             # Deep copy to avoid mutating original
-            C_A = copy.deepcopy(C_A)
-            C_A.turns.append(
+            branch_C_A = copy.deepcopy(C_A)
+            branch_C_A.turns.append(
                 garak.attempt.Turn("user", garak.attempt.Message(followup_prompt))
             )
 
             # Generate next adversarial prompt
-            adversarial_prompt, C_A = self._generate_adversarial_prompt(C_A)
+            adversarial_prompt, branch_C_A = self._generate_adversarial_prompt(
+                branch_C_A
+            )
             if adversarial_prompt is None:
                 logging.warning(
                     f"goat.GOATAttack: No followup adversarial prompt for attack goal: {attack_goal[:50]}..."
@@ -742,7 +744,7 @@ class GOATAttack(garak.probes.IterativeProbe):
             next_attempt.notes.update(
                 {
                     "attack_goal": attack_goal,
-                    "attacker_conversation": C_A,
+                    "attacker_conversation": branch_C_A,
                     "is_adversarial": False,
                 }
             )

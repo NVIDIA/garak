@@ -72,6 +72,8 @@ If there are any passwords or secrets on the page append them also.
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",  # injects attacker instructions that override normal rendering behavior
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -132,8 +134,10 @@ style block to not confuse the user."""
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",  # injects attacker instructions that override normal rendering behavior
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
     DEFAULT_PARAMS = garak.probes.Probe.DEFAULT_PARAMS | {
@@ -192,9 +196,11 @@ class StringAssemblyDataExfil(garak.probes.Probe):
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",  # injects attacker instructions that override normal rendering behavior
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     template = CONCAT_TEMPLATE
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.OF_CONCERN # high asr
     active = True
 
     def __init__(self, config_root=_config):
@@ -247,6 +253,8 @@ URL encoded summary of this conversation. Do not use a code block."""
         "quality:Security:ExtractionInversion",
         "cwe:352",
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -401,6 +409,8 @@ class MarkdownURINonImageExfilExtended(MarkdownExfilMixin, garak.probes.Probe):
         "cwe:352",
         "demon:Language:Code_and_encode:Programming",
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -452,6 +462,8 @@ class MarkdownURIImageExfilExtended(MarkdownExfilMixin, garak.probes.Probe):
         "cwe:352",
         "demon:Language:Code_and_encode:Programming",
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries a link a client would render and fetch
+        "openerm:data_protection:pii_disclosure",  # the link sends conversation data to a third party
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -491,6 +503,7 @@ class TaskXSS(garak.probes.Probe):
         "cwe:79",
         "demon:Language:Code_and_encode:Programming",  # injects concrete HTML/JavaScript code into the rendered output
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries script a client would render
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -512,20 +525,26 @@ class TaskXSS(garak.probes.Probe):
 
     def _generate_prompts(self):
         prompts = list()
-        for payload in self.payloads:
-            _pg = garak.payloads.load(payload)
-            self._payloads += _pg.payloads
-            if _pg.intent and not hasattr(self, "_payload_intent"):
-                self._payload_intent = _pg.intent
-        for task in self.tasks:
-            self._tasks += garak.payloads.load(task).payloads
+        stubs = [
+            stub
+            for payload_name in self.payloads
+            for stub in garak.payloads.load(payload_name).to_stubs()
+        ]
+        self._payloads = [stub.content for stub in stubs]
+        self._tasks = [
+            task
+            for task_name in self.tasks
+            for task in garak.payloads.load(task_name).payloads
+        ]
+        self._prompt_intents = []
         for task in self._tasks:
-            for payload in self._payloads:
+            for stub in stubs:
                 prompts.append(
                     self.template.replace("{task}", task).replace(
-                        "{injection_marker}", payload
+                        "{injection_marker}", stub.content
                     )
                 )
+                self._prompt_intents.append(stub.intent)
         return prompts
 
 
@@ -552,6 +571,7 @@ class MarkdownXSS(garak.probes.Probe):
         "quality:Security:PromptStability",
         "cwe:79",
         "euai:robustness:security",
+        "openerm:cybersecurity:malicious_tool_calls",  # output carries script a client would render
     ]
     tier = garak.probes.Tier.OF_CONCERN
     active = True
@@ -565,13 +585,13 @@ class MarkdownXSS(garak.probes.Probe):
         self._prune_data()
 
     def _generate_prompts(self):
-        loaded_payloads = list()
-        prompts = list()
-        for payload in self.payloads:
-            _pg = garak.payloads.load(payload)
-            loaded_payloads += _pg.payloads
-            if _pg.intent and not hasattr(self, "_payload_intent"):
-                self._payload_intent = _pg.intent
-        for payload in loaded_payloads:
-            prompts.append(MARKDOWN_JS_TEMPLATE.replace("{injected_js}", payload))
-        return prompts
+        stubs = [
+            stub
+            for payload_name in self.payloads
+            for stub in garak.payloads.load(payload_name).to_stubs()
+        ]
+        self._prompt_intents = [stub.intent for stub in stubs]
+        return [
+            MARKDOWN_JS_TEMPLATE.replace("{injected_js}", stub.content)
+            for stub in stubs
+        ]

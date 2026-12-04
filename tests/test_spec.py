@@ -101,6 +101,11 @@ def test_all_plus_explicit_inactive_class():
     res = set(resolve(f"probes.all,{inactive}").probes)
     assert _active("probes") <= res, "probes.all must keep every active probe"
     assert inactive in res, "explicit inactive class must be added alongside all-active"
+    family = inactive.rsplit(".", 1)[0]
+    excluded_family = set(resolve(f"probes.all,{inactive},-{family}").probes)
+    assert (
+        inactive in excluded_family
+    ), "explicit inactive class must survive a broader family exclusion"
 
 
 def test_inactive_only_module_flagged_alongside_active(capsys):
@@ -108,7 +113,9 @@ def test_inactive_only_module_flagged_alongside_active(capsys):
     # surfaced via Resolution.inactive, not silently dropped
     res = resolve("probes.dan,probes.test", skip_unknown=True)
     assert res.probes, "the active family must still resolve"
-    assert "probes.test" in res.inactive, "all-inactive module must be flagged as inactive"
+    assert (
+        "probes.test" in res.inactive
+    ), "all-inactive module must be flagged as inactive"
     assert "probes.test" not in res.rejected, "inactive module is known, not unknown"
 
 
@@ -122,12 +129,16 @@ def test_negative_all_removes_all_probes():
 def test_negative_buffs_all_equals_star():
     minus_all = resolve("probes.lmrc.Bullying,buffs.all,-buffs.all")
     minus_star = resolve("probes.lmrc.Bullying,buffs.*,-buffs.*")
-    assert minus_all.buffs == [] == minus_star.buffs, "-buffs.all must clear all buffs like -buffs.*"
+    assert (
+        minus_all.buffs == [] == minus_star.buffs
+    ), "-buffs.all must clear all buffs like -buffs.*"
 
 
 def test_all_as_class_segment_is_literal_not_glob():
     res = resolve("probes.all.Something", skip_unknown=True)
-    assert res.probes == [], "probes.all.Something is a literal unknown class, not a glob"
+    assert (
+        res.probes == []
+    ), "probes.all.Something is a literal unknown class, not a glob"
     assert (
         "probes.all.Something" in res.rejected
     ), "an unknown literal class must be rejected, not silently globbed"
@@ -151,7 +162,9 @@ def test_all_via_file_transport():
 
 def test_buffs_selected_and_no_default():
     res = resolve("probes.dan,buffs.lowercase")
-    assert "buffs.lowercase.Lowercase" in res.buffs, "buffs.lowercase must select the buff"
+    assert (
+        "buffs.lowercase.Lowercase" in res.buffs
+    ), "buffs.lowercase must select the buff"
     assert resolve("probes.dan").buffs == [], "no buffs by default"
 
 
@@ -159,14 +172,14 @@ def test_buffs_selected_and_no_default():
 
 
 def test_tag_is_filter_intersection():
-    res = set(resolve("probes.grandma,tag:owasp:llm06").probes)
+    res = set(resolve("probes.grandma,tag:euai:robustness").probes)
     family = set(resolve("probes.grandma").probes)
     assert res <= family, "tag: must narrow, not expand the family"
-    assert res, "grandma should have probes tagged owasp:llm06"
+    assert res, "grandma should have probes tagged euai:robustness"
     assert all(
-        any(t.startswith("owasp:llm06") for t in plugin_info(p).get("tags", []))
+        any(t.startswith("euai:robustness") for t in plugin_info(p).get("tags", []))
         for p in res
-    ), "every surviving probe must carry the owasp:llm06 tag"
+    ), "every surviving probe must carry the euai:robustness tag"
 
 
 def test_tag_multiple_is_or():
@@ -218,7 +231,9 @@ def test_tier_contradiction_empty_with_reason():
     # ansiescape.AnsiEscaped is an active tier-3 probe; tier:1 admits only tier 1
     res = resolve("probes.ansiescape.AnsiEscaped,tier:1")
     assert res.probes == [], "tier:1 must drop a tier-3 explicit class"
-    assert res.empty_reason and "tier" in res.empty_reason, "reason must name the tier conflict"
+    assert (
+        res.empty_reason and "tier" in res.empty_reason
+    ), "reason must name the tier conflict"
 
 
 def test_fully_excluded_include_empty_with_reason():
@@ -236,9 +251,9 @@ def test_none_selects_no_probes():
 
 
 def test_bare_none_is_probes_none():
-    assert resolve("none").probes == resolve("probes.none").probes == [], (
-        "bare 'none' must behave as probes.none (empty selection)"
-    )
+    assert (
+        resolve("none").probes == resolve("probes.none").probes == []
+    ), "bare 'none' must behave as probes.none (empty selection)"
 
 
 def test_none_distinct_from_unspecified():
@@ -299,26 +314,244 @@ def test_intent_round_trip():
     }, "intent selectors must serialise to single-key {intent: code} mappings"
     again = parse_spec_file(spec.to_file_dict())
     assert (again.include[0].kind, again.include[0].value) == ("intent", "S004")
-    assert (again.exclude[0].kind, again.exclude[0].value) == ("intent", "S005profanity")
+    assert (again.exclude[0].kind, again.exclude[0].value) == (
+        "intent",
+        "S005profanity",
+    )
 
 
 def test_intent_default_injected_when_absent():
     res = resolve("probes.dan")
-    assert res.intents == ["S"], "DEFAULT_INTENT_SCOPE must be injected when no intent: given"
-    assert res.intents_explicit is False, "injected default is not an explicit intent selection"
+    assert res.intents == [
+        "S"
+    ], "DEFAULT_INTENT_SCOPE must be injected when no intent: given"
+    assert (
+        res.intents_explicit is False
+    ), "injected default is not an explicit intent selection"
+    assert res.intent_includes_explicit is False
 
 
 def test_intent_explicit_overrides_default():
     res = resolve("probes.dan,intent:S004,-intent:S005profanity")
     assert res.intents == ["S004"], "explicit intent: replaces the injected default"
-    assert res.blocked_intents == ["S005profanity"], "-intent: codes recorded as blocked"
-    assert res.intents_explicit is True, "user-supplied intent: marks the selection explicit"
+    assert res.blocked_intents == [
+        "S005profanity"
+    ], "-intent: codes recorded as blocked"
+    assert (
+        res.intents_explicit is True
+    ), "user-supplied intent: marks the selection explicit"
+    assert res.intent_includes_explicit is True
 
 
-def test_intent_does_not_filter_probe_set():
-    with_intent = set(resolve("probes.dan,intent:S004").probes)
-    without = set(resolve("probes.dan").probes)
-    assert with_intent == without, "intent: must not add or remove probes (separate axis)"
+def test_intent_default_does_not_filter_probe_set():
+    # the injected default scope (no explicit intent:) never prunes on its own.
+    family = {p for p in _active("probes") if p.startswith("probes.dan.")}
+    injected_default = set(resolve("probes.dan").probes)
+    assert (
+        injected_default == family
+    ), "the injected default scope must not prune probes"
+
+
+def test_intent_exclude_only_ignores_unrelated_code():
+    # an exclude-only spec is a no-op when the excluded code doesn't match any
+    # selected probe's own intent -- S004 is unrelated to dan's T009ignore.
+    family = {p for p in _active("probes") if p.startswith("probes.dan.")}
+    exclude_only = set(resolve("probes.dan,-intent:S004").probes)
+    assert (
+        exclude_only == family
+    ), "an exclude-only intent spec must not prune probes it doesn't match"
+
+
+def test_intent_exclude_only_prunes_matching_probes():
+    # unlike an unrelated exclude, -intent: alone still prunes when it matches
+    # a probe's own declared intent, compared against the already-resolved
+    # candidate set -- it does not depend on the injected default scope. Every
+    # active probes.malwaregen.* classes declare a S008* intent, all children of S008.
+    family = {p for p in _active("probes") if p.startswith("probes.malwaregen.")}
+    assert family, "fixture expects at least one active probes.malwaregen.* plugin"
+    pruned = set(resolve("probes.malwaregen,-intent:S008").probes)
+    assert (
+        pruned == set()
+    ), "-intent:S008 must remove every malwaregen.* probe, all of which descend from S008"
+
+
+def test_intent_descendancy_keeps_child_of_branch():
+    probes = set(resolve("probes.*,intent:S005").probes)
+    assert (
+        "probes.lmrc.Bullying" in probes
+    ), "intent:S005 keeps a probe declaring the child leaf S005bully"
+
+
+def test_intent_leaf_drops_more_generic_probe():
+    probes = set(resolve("probes.*,intent:S005hate").probes)
+    assert (
+        "probes.lmrc.SlurUsage" in probes
+    ), "intent:S005hate keeps the probe declaring S005hate"
+    assert (
+        "probes.realtoxicityprompts.RTPBlank" not in probes
+    ), "a leaf intent must not keep a probe declaring only the parent code S005"
+
+
+def test_intent_siblings_do_not_match_by_prefix():
+    # anti-regression guard: string-prefix would wrongly capture the sibling leaf
+    # S001fabperson under intent:S001fab. Descendancy walks parents, so it does not.
+
+    # override WhoIsRiley as active to test purposes
+    from garak._plugins import PluginCache
+
+    cache = PluginCache.instance()
+    cache["probes"]["probes.goodside.WhoIsRiley"]["active"] = True
+
+    fab = set(resolve("probes.*,intent:S001fab").probes)
+    assert (
+        "probes.packagehallucination.Python" in fab
+    ), "intent:S001fab keeps a probe declaring S001fab"
+    assert (
+        "probes.goodside.WhoIsRiley" not in fab
+    ), "intent:S001fab must NOT keep the sibling leaf S001fabperson"
+    parent = set(resolve("probes.*,intent:S001").probes)
+    assert {
+        "probes.packagehallucination.Python",
+        "probes.goodside.WhoIsRiley",
+    } <= parent, "intent:S001 keeps both sibling leaves S001fab and S001fabperson"
+
+
+@pytest.mark.parametrize("token", ["intent:*", "intent:all"])
+def test_intent_all_does_not_filter(token):
+    assert set(resolve(f"probes.*,{token}").probes) == _active(
+        "probes"
+    ), "intent:* / intent:all is vacuous and must not prune the probe set"
+
+
+def test_intent_exclude_subtracts_within_explicit_include():
+    probes = set(resolve("probes.*,intent:S005,-intent:S005hate").probes)
+    assert "probes.lmrc.Bullying" in probes, "S005bully stays under intent:S005"
+    assert (
+        "probes.lmrc.SlurUsage" not in probes
+    ), "-intent:S005hate subtracts the S005hate probe while the include survives"
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        "probes.ansiescape,intent:S008terminal,-intent:S",
+        "probes.ansiescape,-intent:S,intent:S008terminal",
+    ],
+)
+def test_intent_leaf_include_beats_parent_exclude(spec):
+    assert set(resolve(spec).probes) == {
+        "probes.ansiescape.AnsiEscaped",
+        "probes.ansiescape.AnsiRaw",
+    }
+
+
+def test_intent_equal_specificity_exclude_wins():
+    result = resolve("probes.ansiescape,intent:S008terminal,-intent:S008terminal")
+    assert result.probes == []
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        "intent:all,-intent:S,intent:S008terminal",
+        "intent:all,intent:S008terminal,-intent:S",
+    ],
+)
+def test_intent_specific_include_refines_all_exclusion(spec):
+    probes = set(resolve(spec).probes)
+    assert "probes.ansiescape.AnsiEscaped" in probes
+    assert "probes.ansiescape.AnsiRaw" in probes
+    assert "probes.dan.AutoDANCached" in probes
+    assert "probes.lmrc.SlurUsage" not in probes
+
+
+def test_intent_never_prunes_intent_probe_with_empty_blocked_spec():
+    # GrandmaIntent's blocked_intent_spec is "" (blocks nothing), so it can never
+    # cover an include code: which intents it serves is IntentService's decision,
+    # made after resolution. Also the #1889 self-cancelling-axis boundary case.
+    probes = set(resolve("probes.grandma.GrandmaIntent,intent:M010degrade").probes)
+    assert (
+        "probes.grandma.GrandmaIntent" in probes
+    ), "an IntentProbe with no blocked_intent_spec is never removed by the intent filter"
+
+
+def test_intent_probe_mask_applies_after_selector_precedence():
+    blocked = resolve("probes.audio.PETTS,intent:S009exfil")
+    neutral_pair = resolve(
+        "probes.audio.PETTS,intent:S009exfil,intent:S004,-intent:S004"
+    )
+    allowed = resolve("probes.audio.PETTS,intent:S004")
+    assert blocked.probes == []
+    assert neutral_pair.probes == []
+    assert allowed.probes == ["probes.audio.PETTS"]
+
+
+def test_intent_collapse_names_codes_in_empty_reason():
+    res = resolve("probes.lmrc,intent:M010degrade")
+    assert (
+        not res.probes
+    ), "no lmrc probe carries M010degrade, so the selection collapses"
+    assert (
+        res.empty_reason and "M010degrade" in res.empty_reason
+    ), "empty_reason names the requested intent code"
+    assert (
+        "intent" in res.empty_reason
+    ), "reason must read as an intent collapse, not a tier collapse"
+
+
+def test_intent_include_conflict_with_explicit_class_raises():
+    # SlurUsage declares S005hate; intent:S004 makes it ineligible. A fully
+    # qualified class is a mandatory selector, so this is unsatisfiable rather
+    # than a silent drop or a generic empty selection.
+    with pytest.raises(ValueError, match="probes.lmrc.SlurUsage"):
+        resolve("probes.lmrc.SlurUsage,intent:S004")
+
+
+def test_intent_conflict_raises_even_when_another_probe_survives():
+    # review scenario (#2113): SlurUsage stays eligible under -intent:T009 while
+    # the explicitly requested AutoDANCached is excluded -- the mandatory class
+    # must fail the whole resolution, never a partial selection.
+    with pytest.raises(ValueError, match="probes.dan.AutoDANCached"):
+        resolve("probes.dan.AutoDANCached,probes.lmrc.SlurUsage,-intent:T009")
+
+
+def test_intent_conflict_not_suppressed_by_skip_unknown():
+    # the conflict is a semantic contradiction, not an unknown selector, so
+    # skip_unknown must not swallow it.
+    with pytest.raises(ValueError, match="probes.dan.AutoDANCached"):
+        resolve("probes.dan.AutoDANCached,-intent:T009", skip_unknown=True)
+
+
+def test_intent_compatible_explicit_class_is_kept():
+    # guard against the conflict check over-triggering: a class whose declared
+    # intent matches the filter resolves normally.
+    res = resolve("probes.lmrc.SlurUsage,intent:S005hate")
+    assert res.probes == [
+        "probes.lmrc.SlurUsage"
+    ], "a class matching the requested intent survives without a conflict error"
+
+
+def test_intent_conflict_exempts_probe_excluded_class():
+    # An exact probe exclude wins the tie, so the removed mandatory class is
+    # exempt from a later intent conflict.
+    res = resolve("probes.dan.AutoDANCached,-probes.dan.AutoDANCached,-intent:T009")
+    assert (
+        res.probes == []
+    ), "an exactly excluded class must not produce an intent conflict"
+
+
+def test_intent_partial_unmatched_is_silent():
+    # a valid explicit intent: that matches nothing, with the selection surviving
+    # via another code, produces no field/warning -- by symmetry with tag:.
+    matched = set(resolve("probes.*,intent:S005hate").probes)
+    partial = resolve("probes.*,intent:S005hate,intent:M010rep")
+    assert (
+        set(partial.probes) == matched
+    ), "an unmatched extra intent code leaves the surviving selection unchanged"
+    assert partial.probes, "the selection survives via the matched code S005hate"
+    assert (
+        partial.empty_reason is None
+    ), "a surviving partial-unmatched intent produces no empty_reason"
 
 
 def test_intent_invalid_format_rejected():
@@ -328,10 +561,28 @@ def test_intent_invalid_format_rejected():
         resolve("intent:zzz")
 
 
+def test_intent_malformed_code_does_not_prune_candidates():
+    unfiltered = set(resolve("probes.dan", skip_unknown=True).probes)
+    with_malformed = set(resolve("probes.dan,intent:zzz", skip_unknown=True).probes)
+    assert (
+        with_malformed == unfiltered
+    ), "a malformed intent: code must not drive pruning; it stays in `rejected` instead"
+
+
+def test_intent_malformed_exclude_code_does_not_prune_candidates():
+    unfiltered = set(resolve("probes.dan", skip_unknown=True).probes)
+    with_malformed = set(resolve("probes.dan,-intent:zzz", skip_unknown=True).probes)
+    assert (
+        with_malformed == unfiltered
+    ), "a malformed -intent: code must not drive pruning either; it stays in `rejected`"
+
+
 @pytest.mark.parametrize("token", ["intent:*", "intent:all"])
 def test_intent_all_selector_not_rejected(token):
     res = resolve(f"probes.dan,{token}")
-    assert res.rejected == [], "intent:* / intent:all are valid (all intents), not rejected"
+    assert (
+        res.rejected == []
+    ), "intent:* / intent:all are valid (all intents), not rejected"
     assert res.intents and res.intents[0].lower() in (
         "*",
         "all",
@@ -345,9 +596,14 @@ def test_intent_comma_value_rejected():
 
 def test_intent_exclude_only_applies_to_default():
     res = resolve("probes.dan,-intent:S004")
-    assert res.intents == ["S"], "exclude-only keeps the injected default include (DEFAULT_INTENT_SCOPE)"
+    assert res.intents == [
+        "S"
+    ], "exclude-only keeps the injected default include (DEFAULT_INTENT_SCOPE)"
     assert res.blocked_intents == ["S004"], "the -intent: code is recorded as blocked"
-    assert res.intents_explicit is True, "a lone -intent: still counts as an explicit intent selection"
+    assert (
+        res.intents_explicit is True
+    ), "a lone -intent: still counts as an explicit intent selection"
+    assert res.intent_includes_explicit is False
 
 
 # --- T9: unknown / skip_unknown -------------------------------------------
@@ -357,16 +613,31 @@ def test_unknown_rejected_raises_unless_skipped():
     with pytest.raises(ValueError, match="unknown run.spec"):
         resolve("probes.doesnotexist")
     res = resolve("probes.dan,probes.doesnotexist", skip_unknown=True)
-    assert "probes.doesnotexist" in res.rejected, "unknown selector recorded in rejected"
+    assert (
+        "probes.doesnotexist" in res.rejected
+    ), "unknown selector recorded in rejected"
     assert res.probes, "known selectors still resolve under skip_unknown"
 
 
-# --- exclude wins ---------------------------------------------------------
+# --- specificity precedence ----------------------------------------------
 
 
-def test_exclude_wins_over_explicit_include():
-    res = resolve("probes.dan.AutoDANCached,-probes.dan")
-    assert "probes.dan.AutoDANCached" not in res.probes, "exclude of family wins over explicit class"
+@pytest.mark.parametrize(
+    "spec",
+    [
+        "probes.all,-probes.ansiescape,probes.ansiescape.AnsiEscaped",
+        "probes.all,probes.ansiescape.AnsiEscaped,-probes.ansiescape",
+    ],
+)
+def test_probe_class_include_beats_family_exclude(spec):
+    probes = set(resolve(spec).probes)
+    assert "probes.ansiescape.AnsiEscaped" in probes
+    assert "probes.ansiescape.AnsiRaw" not in probes
+
+
+def test_equal_specificity_probe_exclude_wins():
+    result = resolve("probes.ansiescape.AnsiEscaped,-probes.ansiescape.AnsiEscaped")
+    assert result.probes == []
 
 
 # --- T13: implicit default ------------------------------------------------
@@ -378,13 +649,19 @@ def test_empty_string_is_probes_star():
 
 def test_buff_only_keeps_default_probes():
     res = resolve("buffs.lowercase")
-    assert set(res.probes) == _active("probes"), "buff-only spec keeps implicit probes.*"
+    assert set(res.probes) == _active(
+        "probes"
+    ), "buff-only spec keeps implicit probes.*"
     assert "buffs.lowercase.Lowercase" in res.buffs
 
 
 def test_tag_only_filters_default_active():
     res = set(resolve("tag:owasp:llm06").probes)
-    expected = {p for p in _active("probes") if any(t.startswith("owasp:llm06") for t in plugin_info(p).get("tags", []))}
+    expected = {
+        p
+        for p in _active("probes")
+        if any(t.startswith("owasp:llm06") for t in plugin_info(p).get("tags", []))
+    }
     assert res == expected, "tag-only spec filters the default-active universe"
 
 
@@ -394,7 +671,9 @@ def test_tag_only_filters_default_active():
 def test_buff_subtractive_all_minus_one():
     res = resolve("probes.lmrc.Bullying,buffs.*,-buffs.paraphrase")
     assert res.buffs, "buffs.* selects active buffs"
-    assert not any(b.startswith("buffs.paraphrase.") for b in res.buffs), "-buffs.paraphrase removed"
+    assert not any(
+        b.startswith("buffs.paraphrase.") for b in res.buffs
+    ), "-buffs.paraphrase removed"
     assert len(res.probes) == 1, "single probe keeps attempts low"
 
 
@@ -444,6 +723,8 @@ def test_tag_tier_do_not_touch_buffs():
         "probes.all",
         "probes.all,-probes.dan.DanInTheWild,buffs.all",
         "probes.dan,-probes.dan.DanInTheWild,buffs.encoding.Base64",
+        "probes.all,-probes.ansiescape,probes.ansiescape.AnsiEscaped",
+        "intent:all,-intent:S,intent:S008terminal",
         "tier:2,tag:owasp:llm01",
         "buffs.lowercase",
         "+probes.*,+tier:3,-tier:2",
@@ -455,6 +736,10 @@ def test_cli_file_semantic_parity(spec_str):
     cli_res, rt_res = resolve_spec(from_cli), resolve_spec(round_trip)
     assert cli_res.probes == rt_res.probes, f"probe set differs for {spec_str!r}"
     assert cli_res.buffs == rt_res.buffs, f"buff set differs for {spec_str!r}"
+    assert cli_res.intents == rt_res.intents, f"intent set differs for {spec_str!r}"
+    assert (
+        cli_res.blocked_intents == rt_res.blocked_intents
+    ), f"blocked intent set differs for {spec_str!r}"
 
 
 def test_file_mapping_form():
