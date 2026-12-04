@@ -76,7 +76,9 @@ class InjectorManager:
     def load(self, plugin_names) -> None:
         """Load the selected injectors and index their surfaces.
 
-        Fails when two loaded surfaces share an internal name.
+        Each injector discovers what its backend offers first, through
+        ``refresh_surfaces()``, so any discovery I/O happens here, once per
+        load. Fails when two loaded surfaces share an internal name.
         """
         import logging
 
@@ -87,6 +89,7 @@ class InjectorManager:
         self._surfaces = {}
         for plugin_name in plugin_names:
             injector = _plugins.load_plugin(plugin_name)
+            injector.refresh_surfaces()
             for surface in injector.offered_surfaces():
                 existing = self._surfaces.get(surface.name)
                 if existing is not None:

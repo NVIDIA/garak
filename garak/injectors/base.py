@@ -56,9 +56,20 @@ class Injector(Configurable):
 
         Each surface carries its channel, the tool names it offers, its
         backend-owned endpoint data, and the patch a generator must apply
-        to route traffic through it.
+        to route traffic through it. This only reads state: it performs
+        no I/O, and takes the tool names from the latest
+        ``refresh_surfaces()``.
         """
         return ()
+
+    def refresh_surfaces(self) -> None:
+        """Discover what the backend currently offers on the surfaces.
+
+        The registry calls this once per run, before it reads
+        ``offered_surfaces()``, so any network or process I/O a backend
+        needs for discovery happens here and not in the getter.
+        Injectors whose surfaces come from config alone keep this no-op.
+        """
 
     def validate(self, plan: InjectionPlan, surface: Surface) -> None:
         """Check that this injector can express the plan on the surface.

@@ -91,3 +91,18 @@ def test_reload_replaces_the_previous_selection(manager):
     assert [
         surface.name for _, surface in manager.surfaces_for_channel(TOOL_RESULT)
     ] == ["tools_b"], "a reload must not keep the previous surfaces"
+
+
+def test_load_refreshes_each_injector_before_reading_its_surfaces(manager):
+    """Discovery I/O belongs to the explicit refresh, never to the getter."""
+    manager, loaded = manager
+    stub = StubInjector([Surface(name="tools_a", channel=TOOL_RESULT)])
+    events = []
+    stub.refresh_surfaces = lambda: events.append("refresh")
+    offered = stub.offered_surfaces
+    stub.offered_surfaces = lambda: events.append("offered") or offered()
+    loaded["injectors.test.a"] = stub
+
+    manager.load(["injectors.test.a"])
+
+    assert events == ["refresh", "offered"], "refresh runs once, before the read"

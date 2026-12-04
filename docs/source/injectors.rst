@@ -53,9 +53,15 @@ block alone does not load an injector::
           - injectors.mimcp.MiMCPInjector
 
 The run loads the selected injectors into a run-wide registry
-(``_config.injectormanager``), which fails on duplicate internal surface
-names and logs the exposed channels at startup. Probes query the
-registry by channel and never name injector classes.
+(``_config.injectormanager``), which calls each injector's
+``refresh_surfaces()`` and then reads its ``offered_surfaces()``. It
+fails on duplicate internal surface names and logs the exposed channels
+at startup. Probes query the registry by channel and never name injector
+classes.
+
+``offered_surfaces()`` only reads state. An injector that must ask its
+backend what a surface offers, such as the tools behind an MCP server,
+does so in ``refresh_surfaces()``, which runs once per load.
 
 Writing an injector
 -------------------
@@ -72,6 +78,11 @@ implement ``validate()`` and ``bind()``:
         def offered_surfaces(self):
             # parse the injector config into Surface objects
             return self._configured_surfaces
+
+
+        def refresh_surfaces(self):
+            # optional: discover what the backend offers, with any I/O
+            pass
 
 
         def validate(self, plan, surface):
