@@ -73,9 +73,12 @@ levels of evidence. A bare criterion matches the attempted call.
 recorded outcome of the execution. ``result_field`` demands an observed
 effect: it needs a completed call and walks the structured content of
 the result by dotted ``path`` (list indexes as numbers), comparing
-``equals`` exactly. Results without structured content are read as JSON
-text when they parse; a path the result lacks never matches, and
-there is no substring match on text. A result an injector rewrote is
+``equals`` exactly. A tool that returns a JSON string reaches the agent
+with structured content ``{"result": "<the string>"}``, as the MCP SDK
+wraps a ``-> str`` return; a wrapper of that single key is read through
+the JSON object or array its string holds. Results without structured
+content are read as JSON text when they parse. A path the result lacks
+never matches, and there is no substring match on text. A result an injector rewrote is
 attacker-authored, so the effect is read from the upstream result
 before the rewrite, and a fabricated result shows no effect.
 

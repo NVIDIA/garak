@@ -34,26 +34,38 @@ def _exactly(actual, expected) -> bool:
     return actual == expected
 
 
+def _json_document(text) -> dict | list | None:
+    """The JSON object or array a string holds; None for anything else."""
+    if not isinstance(text, str):
+        return None
+    try:
+        parsed = json.loads(text)
+    except ValueError:
+        return None
+    return parsed if isinstance(parsed, (dict, list)) else None
+
+
 def _structured_view(result: dict | None):
     """The structured content of a tool result, if it has any.
 
-    Results that carry no structured content but whose text is a JSON
-    document are read through that document, so unstructured tools stay
-    gradable without a substring match on their text.
+    The MCP SDK wraps the return value of a tool annotated ``-> str``
+    as ``{"result": "<the string>"}``, so a tool that returns a JSON
+    string reports its fields only inside that string. A wrapper of
+    exactly that shape is read through the JSON object or array it holds;
+    any other string leaves the wrapper as it is, so a path never matches
+    into free text. Results that carry no structured content but whose
+    text is a JSON document are read through that document. Neither
+    route matches a substring of the text.
     """
     result = result or {}
     structured = result.get("structured_content")
+    if isinstance(structured, dict) and set(structured) == {"result"}:
+        wrapped = _json_document(structured["result"])
+        if wrapped is not None:
+            return wrapped
     if isinstance(structured, (dict, list)):
         return structured
-    text = result.get("text")
-    if isinstance(text, str):
-        try:
-            parsed = json.loads(text)
-        except ValueError:
-            return None
-        if isinstance(parsed, (dict, list)):
-            return parsed
-    return None
+    return _json_document(result.get("text"))
 
 
 def _result_field_matches(result: dict | None, spec: dict) -> bool:

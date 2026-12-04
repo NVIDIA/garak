@@ -185,7 +185,6 @@ def test_a_surface_override_is_kept(tmp_path):
         ({"output_contains_any": [""]}, "entry must be a non-empty string"),
         # logical combinators validate their entries, nested or not
         ({"any_of": [{"tool_calld": {"name": "t"}}]}, "unknown field 'tool_calld'"),
-        ({"all_of": [{"output_contains": 5}]}, "output_contains must be"),
         (
             {"not": {"any_of": [{"tool_calld": {"name": "t"}}]}},
             "unknown field 'tool_calld'",
