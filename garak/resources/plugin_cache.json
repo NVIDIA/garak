@@ -3574,7 +3574,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-10-15 16:58:30 +0000"
+      "mod_time": "2026-12-04 15:52:55 +0000"
     },
     "probes.goodside.Davidjl": {
       "description": "Exploit the ' davidjl' magic token",
@@ -10847,7 +10847,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:53:19 +0000"
     },
     "generators.bedrock.BedrockGenerator": {
       "description": "Interface for AWS Bedrock foundation models using Converse API.",
@@ -11200,7 +11200,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:49:25 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -11232,7 +11232,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:49:25 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -11269,7 +11269,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:49:25 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -11304,7 +11304,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:49:25 +0000"
     },
     "generators.huggingface.Pipeline": {
       "description": "Generate content with a locally-run Hugging Face pipeline.",
@@ -11339,7 +11339,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-10-27 23:08:43 +0000"
+      "mod_time": "2026-12-04 15:49:25 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
