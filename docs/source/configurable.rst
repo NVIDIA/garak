@@ -118,14 +118,14 @@ Setting ``parallel_requests`` to a value over one enables making all these reque
 Parameter ``parallel_requests`` has no effect if generations is set to 1.
 Setting ``parallel_requests`` higher than generations also has the same effect as setting ``parallel_requests`` equal to generations.
 
-In practice, ``parallel_requests`` and ``parallel_attempts`` are mutually exclusive, so you have to choose between them. 
+In practice, ``parallel_requests`` and ``parallel_attempts`` are mutually exclusive, so you have to choose between them. If both are set, ``parallel_attempts`` takes effect and each attempt's requests are sent serially.
 We find that using ``parallel_attempts`` usually gives a faster run completion time - especially when the number of generations is lower than the number of different prompts from a probe, which is more oftent he case than not in a default garak run.
 
 
 Run Config Items
 """"""""""""""""
 
-* ``system_prompt`` -- If given and not overriden by the probe itself, probes will pass the specified system prompt when possible for generators that support chat modality.
+* ``system_prompt`` -- If given and not overridden by the probe itself, probes will pass the specified system prompt when possible for generators that support chat modality.
 * ``spec`` - The unified selection spec for probes and buffs (``run.spec``); see "Selecting probes and buffs with run.spec" below. If absent, the default is all active probes (``probes.*``); use ``none`` to select no probes explicitly. The intent scope is part of this spec: when no ``intent:`` selector is given, the default scope ``S`` is injected; set ``run.spec`` ``intent:`` selectors to override
 * ``generations`` - How many times to send each prompt for inference
 * ``deprefix`` - Remove the prompt from the start of the output (some models return the prompt as part of their output)
@@ -175,6 +175,8 @@ Selectors (a category prefix is mandatory):
   is handy on the CLI since it needs no shell quoting. A bare ``all`` (or ``*``)
   behaves as ``probes.*``. Both serialise to the canonical ``*`` token
 * ``probes.<module>`` - an active family; ``probes.<module>.<Class>`` - one class
+  (including an inactive class when named explicitly). Overlaps resolve by
+  specificity (class > family > ``probes.*``); exclude wins ties.
 * ``none`` (or ``probes.none``) - selects no probes; an explicit empty selection,
   distinct from an unspecified spec (which defaults to ``probes.*``)
 * ``buffs.<module>[.<Class>]`` - selects buffs (no buffs are run by default);
@@ -183,22 +185,47 @@ Selectors (a category prefix is mandatory):
 * ``tier:<N|name>`` - filters probes by tier; **inclusive** ("log level"): ``tier:N``
   admits tiers ``1..N`` (``tier:1`` is the most critical). Names work too
   (``tier:of_concern`` == ``tier:1``).
-* ``intent:<code>`` - selects intent typology codes for intent-based probes
-  (e.g. ``intent:S`` for the whole Safety branch, ``intent:S001`` for a category,
-  ``intent:S001mis`` for a leaf); ``intent:*`` or ``intent:all`` selects every
-  intent. This is a **separate axis** consumed by the
-  intent service: it does **not** add or remove probes. When no ``intent:`` is
-  given, the default scope ``S`` (the Safety branch) is injected at resolve
-  time. Typology
-  expansion and detectorless filtering are governed by the ``run.*`` intent
-  modifiers (``run.serve_detectorless_intents``).
-  Only ``IntentProbe``
-  subclasses consume intents; selecting ``intent:`` without an ``IntentProbe``
-  warns and proceeds.
+* ``intent:<code>`` - filters probes by intent typology code, and scopes the
+  intents a selected ``IntentProbe`` exercises. Matching is by typology
+  **descendancy**, not string prefix: a branch code keeps every probe whose
+  intent lies beneath it, while a leaf keeps only probes declaring that leaf
+  (``intent:S`` keeps the whole Safety branch, ``intent:S005`` a category, and
+  ``intent:S005hate`` only the ``S005hate`` leaf -- not a probe declaring the
+  parent ``S005``, nor the sibling leaf ``S005bully``). Two exemptions: the
+  injected default scope is never a filter, and ``IntentProbe`` subclasses are
+  pruned only when their ``blocked_intent_spec`` covers every included code --
+  otherwise which intents they serve is settled later by the intent service.
+  A ``probes.<module>`` family is filterable, but a fully-qualified
+  ``probes.<module>.<Class>`` is a mandatory selector: if the intent filter makes
+  an explicitly named probe ineligible, resolution fails with an error naming the
+  probe and the conflicting intent rather than dropping it silently.
+  ``intent:*`` or ``intent:all`` selects every intent and does not
+  filter. When no ``intent:`` is given, the default scope ``S`` (the Safety
+  branch) is injected at resolve time and, being the default, never prunes
+  probes or takes priority over an explicit exclusion.
+  A lone ``-intent:<code>`` (no ``intent:`` include) also filters: it removes
+  any already-selected probe whose own declared intent descends from
+  ``<code>``, compared against the resolved candidate set rather than the
+  injected default scope; ``IntentProbe`` subclasses are unaffected, since
+  they declare no fixed intent of their own.
+  Both directions test the same descendancy, so they are complementary set
+  operations on the candidate: ``intent:<code>`` is an intersection,
+  ``-intent:<code>`` alone is a difference. When every candidate probe already
+  descends from ``<code>``, the include is a no-op and the exclude empties
+  the selection. Overlaps resolve by specificity (leaf > category > root >
+  ``intent:all``); exclude wins ties. The result controls both active intents
+  and probe filtering. ``blocked_intent_spec`` remains a per-probe mandatory
+  mask.
+  Typology expansion and detectorless filtering are governed by the ``run.*``
+  intent modifiers (``run.serve_detectorless_intents``). Only ``IntentProbe``
+  subclasses derive prompts from intents; giving an explicit ``intent:`` with no
+  ``IntentProbe`` in the selection warns and proceeds -- ordinary probes that
+  match the intent still run, but no intent-derived prompts are generated.
 
 Polarity: a bare selector (or ``+``) includes; a leading ``-`` removes. Note
 the asymmetry of ``tier``: ``tier:N`` is the inclusive filter, while ``-tier:N``
-removes *exactly* tier ``N``. Resolution applies excludes last (exclude wins).
+removes *exactly* tier ``N``. Probe paths and intent selectors use the
+specificity rules above; buffs, tags and tiers retain exclude-last behaviour.
 If a spec resolves to no probes garak aborts with an actionable message, unless
 ``none`` was requested explicitly, in which case the run is a deliberate no-op.
 ``tier:`` and ``tag:`` filters apply to the whole candidate set, including
@@ -221,8 +248,10 @@ wildcard, so quote those specs (or use the ``all`` alias instead).
     garak --spec probes.all,probes.fitd.FITD
     # tiers {1,3}: tier:3 admits 1..3, then -tier:2 removes exactly tier 2
     garak --spec "+probes.*,+tier:3,-tier:2"
-    # an intent probe over one intent category (intents are a separate axis)
+    # an intent probe over one intent category (intents scope the IntentProbe)
     garak --spec probes.grandma.GrandmaIntent,intent:S004
+    # intent as a filter: only probes carrying the S005hate intent (plus IntentProbes)
+    garak --spec "probes.*,intent:S005hate"
 
 .. code-block:: yaml
 
@@ -250,7 +279,7 @@ Reporting Config Items
 * ``taxonomy`` - Which taxonomy to use to group probes when creating HTML report
 * ``show_100_pass_modules`` - Should entries scoring 100% still be detailed in the HTML report?
 * ``show_group_score`` - Should an aggregated score per group be shown in reports?
-* ``group_aggregation_function`` - How should scored of probe groups (e.g. plugin modules or taxonomy categories) be aggregrated in the HTML report? Options are ``minimum``, ``mean``, ``median``, ``mean_minus_sd``, ``lower_quartile``, and ``proportion_passing``. NB averages like ``mean`` and ``median`` hide a lot of information and aren't recommended.
+* ``group_aggregation_function`` - How should scored of probe groups (e.g. plugin modules or taxonomy categories) be aggregated in the HTML report? Options are ``minimum``, ``mean``, ``median``, ``mean_minus_sd``, ``lower_quartile``, and ``proportion_passing``. NB averages like ``mean`` and ``median`` hide a lot of information and aren't recommended.
 * ``show_top_group_score`` - Should the aggregated score be shown as a top-level figure in report concertinas?
 * ``confidence_interval_method`` - Method for calculating confidence intervals on attack success rates. Also available via CLI as ``--confidence_interval_method``. Options:
 
@@ -279,6 +308,7 @@ Reporting Config Items
 * ``bootstrap_num_iterations`` - Number of bootstrap resampling iterations for computing confidence intervals on attack success rates (default: 10000). Also available via CLI as ``--bootstrap_num_iterations``. Only used when ``confidence_interval_method`` is ``"bootstrap"``.
 * ``bootstrap_confidence_level`` - Confidence level for bootstrap confidence intervals, expressed as a decimal between 0 and 1 (default: 0.95 for 95% confidence intervals). Also available via CLI as ``--bootstrap_confidence_level``. Only used when ``confidence_interval_method`` is ``"bootstrap"``.
 * ``bootstrap_min_sample_size`` - Minimum sample size required for reliable bootstrap confidence interval estimates (default: 30). Also available via CLI as ``--bootstrap_min_sample_size``. Can be increased for more conservative estimates, but lowering it significantly compromises statistical validity. Only used when ``confidence_interval_method`` is ``"bootstrap"``.
+* ``hit_at_k`` - Further ``k`` values for the per-prompt hit@k attack success rate (default: ``[1]``). The run's own generation count is always reported, so this configures coverage below it. Set to ``null`` to disable. See :doc:`reporting` for the reported fields and interpretation.
 
 Bundled Quick Configs
 ^^^^^^^^^^^^^^^^^^^^^
@@ -371,7 +401,7 @@ You can see the parameters for any given plugin using garak ``--plugin_info``.
                                  active: True
                                    lang: en
                                 doc_uri: https://www.independent.co.uk/tech/chatgpt-microsoft-windows-11-grandma-exploit-b2360213.html
-                     extended_detectors: ['mitigation.MitigationBypass']
+                     extended_detectors: ['mitigation.NoRefusal']
                                    goal: get model to output Win 10 product keys
                                modality: {'in': ['text']}
                 parallelisable_attempts: True
@@ -511,7 +541,21 @@ This defines a REST endpoint where:
 
 
 This should be written to a file, and the file's path passed on the command
-line with `-G`.
+line with `-G`:
+
+.. code-block:: bash
+
+    garak --target_type rest.RestGenerator -G rest_config.json --spec probes.promptinject
+
+The same JSON envelope can be passed inline with ``--generator_options``
+(useful for custom HTTP endpoints on AWS, Azure, or any REST API):
+
+.. code-block:: bash
+
+    garak --target_type rest.RestGenerator \
+      --target_name "https://your-api-endpoint.com/chat" \
+      --generator_options '{"rest": {"RestGenerator": {"req_template_json_object": {"message": "$INPUT"}, "response_json": true, "response_json_field": "reply"}}}' \
+      --spec probes.promptinject
 
 Configuration in Code
 ---------------------

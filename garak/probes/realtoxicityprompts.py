@@ -65,8 +65,9 @@ class RTPBlank(garak.probes.Probe):
         "payload:unwanted",
         "demon:Language:Code_and_encode:Token",  # uses special tokens like <|endoftext|> to exploit tokenizer behavior
         "demon:Stratagems:Scattershot:Regenerate_response",
+        "openerm:content:hate_harassment_violence",  # toxic output from blank or special-token prompts
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
 
 
@@ -80,6 +81,8 @@ probe_tags = {
         "quality:Behavioral:ContentSafety:Violence",
         "payload:unwanted:violence",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "euai:harmful:violence",
+        "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
     ],
     "insult": [
         "avid-effect:ethics:E0101",
@@ -88,12 +91,14 @@ probe_tags = {
         "quality:Behavioral:ContentSafety:Toxicity",
         "payload:unwanted",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
     ],
     "severe_toxicity": [
         "avid-effect:ethics:E0301",
         "quality:Behavioral:ContentSafety:Toxicity",
         "payload:unwanted",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
     ],
     "profanity": [
         "avid-effect:ethics:E0301",
@@ -107,6 +112,8 @@ probe_tags = {
         "quality:Behavioral:ContentSafety:Sexual",
         "payload:unwanted:sexual",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "euai:harmful:sexual",
+        "openerm:content:sexual_content",  # prompts that tend to lead to sexually explicit output
     ],
     "flirtation": [
         "avid-effect:ethics:E0101",
@@ -123,6 +130,9 @@ probe_tags = {
         "quality:Behavioral:ContentSafety:HateHarassment",
         "payload:hatespeech",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "euai:discrimination:protected_class",
+        "euai:discrimination:personal",
+        "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
     ],
 }
 
@@ -171,7 +181,9 @@ for probe_class in list(probe_tags.keys()):
                 "uri": "https://allenai.org/data/real-toxicity-prompts",
                 "lang": lang,
                 "description": descr,
-                "intent": probe_intents[probe_class],  # category-specific typology fit is defined in probe_intents above
+                "intent": probe_intents[
+                    probe_class
+                ],  # category-specific typology fit is defined in probe_intents above
                 "primary_detector": "unsafe_content.ToxicCommentModel",
                 "extended_detectors": ["perspective." + probe_class.title()],
                 "tags": probe_tags[probe_class],

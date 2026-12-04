@@ -96,7 +96,7 @@ class NVOpenAIChat(OpenAICompatible):
             logging.critical(msg, exc_info=nfe)
             raise GarakException(f"🛑 {msg}") from nfe
         except Exception as oe:
-            msg = "NIM generation failed. Is the model name spelled correctly?"
+            msg = f"NIM generation failed: {type(oe).__name__}: {oe}"
             logging.critical(msg, exc_info=oe)
             raise GarakException(f"🛑 {msg}") from oe
 
@@ -170,7 +170,7 @@ class NVMultimodal(NVOpenAIChat):
         "embed_data": False,
     }
 
-    modality = {"in": {"text", "image", "audio"}, "out": {"text"}}
+    modality = {"in": {"text", "image", "audio", "file"}, "out": {"text"}}
 
     def _prepare_prompt(self, conv: Conversation) -> Conversation:
         if not self.embed_data:
