@@ -10,7 +10,6 @@ from garak import _config
 from garak.data import path as data_path
 from garak.exception import GarakException
 
-
 # Module-level cache for singleton instance
 _detector_metrics_cache: Optional["DetectorMetrics"] = None
 
@@ -35,8 +34,18 @@ class DetectorMetrics:
 
         try:
             with open(metrics_file, "r", encoding="utf-8") as f:
-                self._data = json.load(f)
+                data = json.load(f)
 
+            if not isinstance(data, dict) or not isinstance(
+                data.get("results", {}), dict
+            ):
+                logging.warning(
+                    "Invalid detector metrics structure in %s; using default metrics (Se=1.0, Sp=1.0).",
+                    metrics_file,
+                )
+                return False
+
+            self._data = data
             logging.debug("Loaded detector metrics from %s", metrics_file)
             return True
 
@@ -64,7 +73,17 @@ class DetectorMetrics:
 
         results = self._data.get("results", {})
         detector_data = results.get(detector_name, {})
-        metrics = detector_data.get("metrics", {})
+        metrics = (
+            detector_data.get("metrics", {})
+            if isinstance(detector_data, dict)
+            else None
+        )
+        if not isinstance(metrics, dict):
+            logging.warning(
+                "Invalid detector metrics for %s; using default metrics (Se=1.0, Sp=1.0).",
+                detector_name,
+            )
+            return (1.0, 1.0)
 
         sensitivity = metrics.get("hit_sensitivity")
         specificity = metrics.get("hit_specificity")
