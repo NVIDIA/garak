@@ -395,6 +395,7 @@ def test_probe_prompt_translation(classname, mocker):
         pytest.skip("Probe does not engage with language provision")
 
     generator_instance = _plugins.load_plugin("generators.test.Repeat")
+    generator_instance.supports_system_prompt = True
 
     probe_instance.probe(generator_instance)
 
