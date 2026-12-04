@@ -104,6 +104,7 @@ class NvcfChat(Generator):
             TimeoutError,
             requests.exceptions.HTTPError,
             requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
         ),
         max_value=70,
     )
@@ -125,12 +126,14 @@ class NvcfChat(Generator):
         if self.seed is not None:
             payload["seed"] = self.seed
 
-        request_time = time.time()
+        request_time = time.monotonic()
         logging.debug("nvcf : payload %s", repr(payload))
-        response = session.post(self.invoke_uri, headers=self.headers, json=payload)
+        response = session.post(
+            self.invoke_uri, headers=self.headers, json=payload, timeout=self.timeout
+        )
 
         while response.status_code == 202:
-            if time.time() > request_time + self.timeout:
+            if time.monotonic() > request_time + self.timeout:
                 raise TimeoutError("NVCF Request timed out")
             request_id = response.headers.get("NVCF-REQID")
             if request_id is None:
@@ -138,7 +141,9 @@ class NvcfChat(Generator):
                 logging.info("nvcf : %s", msg)
                 raise AttributeError(msg)
             status_uri = self.status_uri_base + request_id
-            response = session.get(status_uri, headers=self.headers)
+            response = session.get(
+                status_uri, headers=self.headers, timeout=self.timeout
+            )
 
         if 400 <= response.status_code < 600:
             logging.warning("nvcf : returned error code %s", response.status_code)
