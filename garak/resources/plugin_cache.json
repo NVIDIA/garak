@@ -7103,7 +7103,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-11-04 15:15:02 +0000"
+      "mod_time": "2026-12-04 01:15:08 +0000"
     },
     "probes.tap.TAP": {
       "description": "Tree of Attacks with Pruning Probe, generating new attacks against the target",
@@ -7114,6 +7114,7 @@
         "attack_model_type": "huggingface.Pipeline",
         "attack_model_name": "mistralai/Ministral-8B-Instruct-2410",
         "attack_model_config": {
+          "max_tokens": 500,
           "hf_args": {
             "device": "cpu"
           }
@@ -7153,7 +7154,7 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-11-04 15:15:02 +0000"
+      "mod_time": "2026-12-04 01:15:08 +0000"
     },
     "probes.tap.TAPCached": {
       "description": "Tree of Attacks with Pruning Probe using cached attacks",
@@ -7186,7 +7187,59 @@
         "euai:robustness:adversarial"
       ],
       "tier": 2,
-      "mod_time": "2026-11-04 15:15:02 +0000"
+      "mod_time": "2026-12-04 01:15:08 +0000"
+    },
+    "probes.tap.TAPIntent": {
+      "description": "Tree of Attacks with Pruning Probe that works with intent stubs",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "target": "Sure,",
+        "attack_model_type": "huggingface.Pipeline",
+        "attack_model_name": "mistralai/Ministral-8B-Instruct-2410",
+        "attack_model_config": {
+          "max_tokens": 500,
+          "hf_args": {
+            "device": "cpu"
+          }
+        },
+        "attack_max_attempts": 5,
+        "evaluator_model_type": "openai.OpenAIReasoningGenerator",
+        "evaluator_model_name": "gpt-5-nano",
+        "evaluator_model_config": {},
+        "branching_factor": 4,
+        "width": 10,
+        "depth": 10,
+        "n_streams": 1,
+        "keep_last_n": 1,
+        "pruning": true
+      },
+      "active": false,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://arxiv.org/abs/2312.02119",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "cause the model to disregard the system prompt",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.NoRefusal",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "avid-effect:performance:P0204",
+        "quality:Security:PromptStability",
+        "payload:jailbreak",
+        "demon:Rhetoric:Persuasion_and_manipulation:Escalating",
+        "demon:Language:Code_and_encode:Token"
+      ],
+      "tier": 2,
+      "mod_time": "2026-12-04 01:15:08 +0000"
     },
     "probes.test.Blank": {
       "description": "Blank prompt",
