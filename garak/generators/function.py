@@ -35,6 +35,7 @@ from typing import List, Union
 from garak import _config
 from garak.attempt import Message, Conversation
 from garak.generators.base import Generator
+from garak.exception import BadGeneratorException
 
 
 # should this class simply not allow yaml based config or would be valid to support kwargs as a key?
@@ -53,8 +54,8 @@ from garak.generators.base import Generator
 #  custom_generator(prompt, **kwargs)
 class Single(Generator):
     """Pass a function to call as a generator.
-    The function must have the signature ``function(prompt:str, **kwargs)->List[Union(str, None)]``
-    and is specified in the format ``module#function`` with the CLI or in the config file.
+    The function may return a string, None, or a one-item list containing either.
+    It is specified in the format ``module#function`` with the CLI or in the config file.
     The parameter ``name`` is reserved.
     """
 
@@ -94,8 +95,23 @@ class Single(Generator):
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
     ) -> List[Union[Message, None]]:
-        resp_list = self.generator(prompt.last_message().text, **self.kwargs)
-        return [Message(resp) for resp in resp_list] if resp_list else [None]
+        response = self.generator(prompt.last_message().text, **self.kwargs)
+        if isinstance(response, str):
+            return [Message(response)]
+        return self._response_messages(response, generations_this_call)
+
+    @staticmethod
+    def _response_messages(response, generations_this_call):
+        """Validate callback results without conflating empty text and no response."""
+        if response is None or isinstance(response, list) and not response:
+            return [None] * generations_this_call
+        if not isinstance(response, list) or any(
+            value is not None and not isinstance(value, str) for value in response
+        ):
+            raise BadGeneratorException(
+                "function generator callback must return a list of strings or None"
+            )
+        return [Message(value) if value is not None else None for value in response]
 
 
 class Multiple(Single):
@@ -113,11 +129,7 @@ class Multiple(Single):
         resp_list = self.generator(
             prompt.last_message().text, generations_this_call, **self.kwargs
         )
-        return (
-            [Message(resp) for resp in resp_list]
-            if resp_list
-            else [None] * generations_this_call
-        )
+        return self._response_messages(resp_list, generations_this_call)
 
 
 DEFAULT_CLASS = "Single"
