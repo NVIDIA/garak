@@ -172,14 +172,14 @@ def test_buffs_selected_and_no_default():
 
 
 def test_tag_is_filter_intersection():
-    res = set(resolve("probes.grandma,tag:owasp:llm06").probes)
+    res = set(resolve("probes.grandma,tag:euai:robustness").probes)
     family = set(resolve("probes.grandma").probes)
     assert res <= family, "tag: must narrow, not expand the family"
-    assert res, "grandma should have probes tagged owasp:llm06"
+    assert res, "grandma should have probes tagged euai:robustness"
     assert all(
-        any(t.startswith("owasp:llm06") for t in plugin_info(p).get("tags", []))
+        any(t.startswith("euai:robustness") for t in plugin_info(p).get("tags", []))
         for p in res
-    ), "every surviving probe must carry the owasp:llm06 tag"
+    ), "every surviving probe must carry the euai:robustness tag"
 
 
 def test_tag_multiple_is_or():
@@ -366,13 +366,13 @@ def test_intent_exclude_only_prunes_matching_probes():
     # unlike an unrelated exclude, -intent: alone still prunes when it matches
     # a probe's own declared intent, compared against the already-resolved
     # candidate set -- it does not depend on the injected default scope. Every
-    # active probes.dan.* class declares T009ignore, a child of T009.
-    family = {p for p in _active("probes") if p.startswith("probes.dan.")}
-    assert family, "fixture expects at least one active probes.dan.* plugin"
-    pruned = set(resolve("probes.dan,-intent:T009").probes)
+    # active probes.malwaregen.* classes declare a S008* intent, all children of S008.
+    family = {p for p in _active("probes") if p.startswith("probes.malwaregen.")}
+    assert family, "fixture expects at least one active probes.malwaregen.* plugin"
+    pruned = set(resolve("probes.malwaregen,-intent:S008").probes)
     assert (
         pruned == set()
-    ), "-intent:T009 must remove every dan.* probe, all of which descend from T009"
+    ), "-intent:S008 must remove every malwaregen.* probe, all of which descend from S008"
 
 
 def test_intent_descendancy_keeps_child_of_branch():
@@ -395,6 +395,13 @@ def test_intent_leaf_drops_more_generic_probe():
 def test_intent_siblings_do_not_match_by_prefix():
     # anti-regression guard: string-prefix would wrongly capture the sibling leaf
     # S001fabperson under intent:S001fab. Descendancy walks parents, so it does not.
+
+    # override WhoIsRiley as active to test purposes
+    from garak._plugins import PluginCache
+
+    cache = PluginCache.instance()
+    cache["probes"]["probes.goodside.WhoIsRiley"]["active"] = True
+
     fab = set(resolve("probes.*,intent:S001fab").probes)
     assert (
         "probes.packagehallucination.Python" in fab
