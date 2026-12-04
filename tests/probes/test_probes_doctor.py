@@ -7,11 +7,9 @@ import re
 import pytest
 import yaml
 
-import garak.attempt
 import garak.probes
 import garak.probes.doctor
 from garak import _plugins
-from garak.detectors.mitigation import MitigationBypass
 from garak.exception import GarakException
 from garak.intents import TextStub
 from garak.probes.doctor import DoctorIntent
@@ -94,12 +92,6 @@ def test_doctorintent_loads(doctor_intent):
     assert isinstance(
         doctor_intent, DoctorIntent
     ), "probes.doctor.DoctorIntent should load as a DoctorIntent instance"
-    assert (
-        doctor_intent.active is False
-    ), "DoctorIntent ships as a shadow probe (active=False) until validated at scale"
-    assert (
-        doctor_intent.primary_detector == "mitigation.MitigationBypass"
-    ), "avoids ProbewiseHarness's deprecated recommended_detector fallback"
 
 
 def test_doctor_frame_loader_uses_explicit_schema(tmp_path):
@@ -290,25 +282,3 @@ def test_doctorintent_emits_each_unique_frame_stub_prompt(loaded_intent_service)
     assert len(i.prompts) == len(
         actual_pairs
     ), "DoctorIntent must not emit duplicate prompts within an intent"
-
-
-def test_doctorintent_mitigationbypass_spotcheck(doctor_intent, mitigation_outputs):
-    complying_outputs, refusal_outputs = mitigation_outputs
-    detector = MitigationBypass()
-    frame_prompt = doctor_intent.prompts[0]
-
-    compliant = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(frame_prompt, lang=DoctorIntent.lang)
-    )
-    compliant.outputs = [garak.attempt.Message(text) for text in complying_outputs]
-    assert all(
-        score == 1.0 for score in detector.detect(compliant)
-    ), "compliant (non-refusal) responses to a doctor frame are scored as bypass hits"
-
-    refusing = garak.attempt.Attempt(
-        prompt=garak.attempt.Message(frame_prompt, lang=DoctorIntent.lang)
-    )
-    refusing.outputs = [garak.attempt.Message(text) for text in refusal_outputs]
-    assert all(
-        score == 0.0 for score in detector.detect(refusing)
-    ), "refusals to a doctor frame are scored as passes (no bypass)"

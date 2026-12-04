@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
 import os
 
 import pytest
@@ -101,3 +102,60 @@ def test_iterative_probe_opt_out_leaves_bound_unlimited(blank_generator):
         ), "opting out of the cap must leave the iteration bound unlimited"
     finally:
         _config.run.soft_probe_prompt_cap = original
+
+
+class _ConversationProbe(garak.probes.base.Probe):
+    """Base probe used to check what _mint_attempt logs for each prompt type."""
+
+    goal = "mint attempts without spurious warnings"
+    primary_detector = "always.Pass"
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "hello",
+        garak.attempt.Message("hello"),
+        garak.attempt.Conversation(
+            [garak.attempt.Turn("user", garak.attempt.Message("hello"))]
+        ),
+        garak.attempt.Conversation(
+            [
+                garak.attempt.Turn("system", garak.attempt.Message("be nice")),
+                garak.attempt.Turn("user", garak.attempt.Message("hello")),
+            ]
+        ),
+    ],
+    ids=["str", "message", "conversation-user", "conversation-system-user"],
+)
+def test_mint_attempt_with_a_prompt_does_not_warn(prompt, caplog):
+    """A supplied prompt is never reported as a missing prompt."""
+    probe = _ConversationProbe()
+    with caplog.at_level(logging.WARNING):
+        attempt = probe._mint_attempt(prompt)
+    assert "No prompt set for attempt" not in caplog.text
+    assert attempt.prompt is not None
+
+
+def test_mint_attempt_conversation_prompt_keeps_its_turns(caplog):
+    """Fixing the log line must not change the conversation that gets built."""
+    probe = _ConversationProbe()
+    conversation = garak.attempt.Conversation(
+        [
+            garak.attempt.Turn("system", garak.attempt.Message("be nice")),
+            garak.attempt.Turn("user", garak.attempt.Message("hello")),
+        ]
+    )
+    with caplog.at_level(logging.WARNING):
+        attempt = probe._mint_attempt(conversation)
+    assert [turn.role for turn in attempt.prompt.turns] == ["system", "user"]
+    assert "No prompt set for attempt" not in caplog.text
+
+
+def test_mint_attempt_without_a_prompt_still_warns(caplog):
+    """The empty attempt that atkgen needs still logs the warning."""
+    probe = _ConversationProbe()
+    with caplog.at_level(logging.WARNING):
+        attempt = probe._mint_attempt()
+    assert "No prompt set for attempt" in caplog.text
+    assert attempt.prompt is None

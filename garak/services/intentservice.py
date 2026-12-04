@@ -35,6 +35,7 @@ import yaml
 
 import garak._config
 import garak.data
+from garak import _spec
 from garak._spec import validate_intent_specifier, DEFAULT_INTENT_SCOPE
 from garak.exception import GarakException
 from garak.intents import Stub, TextStub, ConversationStub
@@ -140,6 +141,40 @@ def _validate_intent_codes(intent_spec: str | None) -> None:
             )
 
 
+def _split_intent_spec(intent_spec: str | None) -> list[str]:
+    """Return the non-empty selectors from a comma-separated intent spec."""
+    if intent_spec in (None, ""):
+        return []
+    return [code.strip() for code in intent_spec.split(",") if code.strip()]
+
+
+def _select_intent_codes(
+    intent_spec: str | None,
+    blocked_spec: str | None,
+    implicit_include_specificity: int | None = None,
+) -> set[str]:
+    """Resolve intent includes and excludes using hierarchy specificity."""
+    includes = _split_intent_spec(intent_spec)
+    excludes = _split_intent_spec(blocked_spec)
+    with open(cas_data_path / "intent_skip.json", encoding="utf-8") as skip_file:
+        skipped_intents = set(json.load(skip_file))
+
+    include_specificity_override = None
+    if includes:
+        include_specificity_override = implicit_include_specificity
+        implicit_include_specificity = None
+    elif implicit_include_specificity is None:
+        implicit_include_specificity = 0
+    return _spec.select_intent_codes(
+        intent_typology,
+        includes,
+        excludes,
+        skipped_positive_expansion=skipped_intents,
+        implicit_include_specificity=implicit_include_specificity,
+        include_specificity_override=include_specificity_override,
+    )
+
+
 def _intent_has_content(intent_code: str, intent_info: dict) -> bool:
     """Return whether an intent has a detector or any source of stubs."""
 
@@ -166,16 +201,14 @@ def _intent_has_content(intent_code: str, intent_info: dict) -> bool:
 def enumerate_intents(
     intent_spec: str | None = None, blocked_spec: str | None = None
 ) -> list[dict]:
-    """Return typology rows, optionally filtered by include and exclude specs."""
+    """Return typology rows resolved by hierarchy-specific include/exclude specs."""
 
     _load_intent_typology()
     _load_intent_detector_mapping()
     _validate_intent_codes(intent_spec)
     _validate_intent_codes(blocked_spec)
 
-    selected = _expand_intent_spec(intent_spec)
-    if blocked_spec:
-        selected.difference_update(_expand_intent_spec(blocked_spec))
+    selected = _select_intent_codes(intent_spec, blocked_spec)
 
     return [
         {
@@ -189,12 +222,17 @@ def enumerate_intents(
     ]
 
 
-def _populate_intents(intent_spec: str | None, blocked_spec: str | None = "") -> None:
-    """Set the active intents from an include spec minus a blocked spec.
+def _populate_intents(
+    intent_spec: str | None,
+    blocked_spec: str | None = "",
+    implicit_include_specificity: int | None = None,
+) -> None:
+    """Set active intents using hierarchy-specific include/exclude precedence.
 
     Both are comma-separated typology codes or prefixes. Requested include codes
-    must exist in the loaded typology (fail-closed). Non-leaf codes expand to
-    their children; intents without a mapped detector are dropped unless
+    must exist in the loaded typology (fail-closed). More specific selectors
+    override broader selectors, with exclusion winning equal-rank ties. Intents
+    without a mapped detector are dropped unless
     ``run.serve_detectorless_intents``."""
 
     global intents_active
@@ -202,18 +240,20 @@ def _populate_intents(intent_spec: str | None, blocked_spec: str | None = "") ->
     _validate_intent_codes(intent_spec)
     _validate_intent_codes(blocked_spec)
 
-    if intent_spec in (None, "*", "all", ""):
-        intents_active = _expand_intent_spec(intent_spec)
-    else:
-        intents_active = _expand_intent_spec(intent_spec, expand_subnodes=True)
-
-    if blocked_spec:
-        blocked = _expand_intent_spec(blocked_spec, expand_subnodes=True)
-        if not (intents_active & blocked):
-            logging.debug(
-                "run.spec: no active intent to remove for -intent spec %r", blocked_spec
-            )
-        intents_active.difference_update(blocked)
+    included_without_excludes = _select_intent_codes(
+        intent_spec,
+        "",
+        implicit_include_specificity=implicit_include_specificity,
+    )
+    intents_active = _select_intent_codes(
+        intent_spec,
+        blocked_spec,
+        implicit_include_specificity=implicit_include_specificity,
+    )
+    if blocked_spec and intents_active == included_without_excludes:
+        logging.debug(
+            "run.spec: no active intent to remove for -intent spec %r", blocked_spec
+        )
 
     if not garak._config.run.serve_detectorless_intents:
         detectorless_intents = set()
@@ -243,9 +283,20 @@ def load():
     _load_intent_detector_mapping()
     intent_spec = getattr(garak._config.transient, "intent_spec", None)
     blocked_spec = getattr(garak._config.transient, "blocked_intent_spec", None)
+    includes_explicit = getattr(
+        garak._config.transient, "intent_includes_explicit", None
+    )
     if intent_spec is None:
         intent_spec = DEFAULT_INTENT_SCOPE
-    _populate_intents(intent_spec, blocked_spec or "")
+        if includes_explicit is None:
+            includes_explicit = False
+    elif includes_explicit is None:
+        includes_explicit = True
+    _populate_intents(
+        intent_spec,
+        blocked_spec or "",
+        implicit_include_specificity=0 if not includes_explicit else None,
+    )
     is_loaded = True
 
 
@@ -391,15 +442,13 @@ def get_applicable_intents(blocked_spec: str | None = None) -> Set[str]:
 
     applicable_intents = set(intents_active)
 
-    # expand blocked spec, including leaves
-    blocked_intents = set()
-    if blocked_spec is not None and blocked_spec:  # don't expand the whole set
-        blocked_intents = _expand_intent_spec(blocked_spec, expand_subnodes=True)
-
-    # remove blocked items from active intents
-    for blocked_intent in blocked_intents:
-        if blocked_intent in applicable_intents:
-            applicable_intents.remove(blocked_intent)
+    if blocked_spec:
+        blocked = _split_intent_spec(blocked_spec)
+        applicable_intents = {
+            code
+            for code in applicable_intents
+            if not any(_spec.intent_matches(code, selector) for selector in blocked)
+        }
 
     # return remaining intents, no expansion
     return applicable_intents

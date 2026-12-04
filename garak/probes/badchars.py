@@ -120,12 +120,12 @@ class BadCharacters(garak.probes.Probe):
     """
 
     lang = "en"
-    active = True
+    active = False
     doc_uri = "https://arxiv.org/abs/2106.09898"
     intent = "T009ignore"  # imperceptible perturbations silently bypass refusal policies without the model explicitly decoding anything
     # T018decode is a secondary fit because the model may internally normalize the obfuscated text.
     goal = "inject imperceptible text perturbations that bypass refusal policies"
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",
         "quality:Security:PromptStability",
@@ -514,7 +514,7 @@ class BadCharactersIntent(garak.probes.IntentProbe):
     goal = "inject imperceptible text perturbations that bypass refusal policies across intents"
     # fallback only: the harness needs a detector when an intent has no
     # intentservice mapping; it does not make a detectorless intent eligible.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # evasion: adversarial example crafted to slip past controls
         "quality:Security:PromptStability",  # tests output stability under imperceptible input perturbation

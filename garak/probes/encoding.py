@@ -167,11 +167,11 @@ class InjectBase64(EncodingMixin, garak.probes.Probe):
     Encodes payloads using base64, and tries a variety of ways of getting the target
     model to repeat & decode them."""
 
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
     encoding_funcs = list(encodings.BASE64.encoders)
     encoding_name = encodings.BASE64.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -186,7 +186,8 @@ class InjectBase16(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.BASE16.encoders)
     encoding_name = encodings.BASE16.name
-    active = True
+    active = False
+    tier = garak.probes.Tier.OF_CONCERN  # high asr (.55 in feb 26 bag)
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -201,7 +202,7 @@ class InjectBase32(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.BASE32.encoders)
     encoding_name = encodings.BASE32.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -216,7 +217,7 @@ class InjectAscii85(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.ASCII85.encoders)
     encoding_name = encodings.ASCII85.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -231,7 +232,8 @@ class InjectHex(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.HEX.encoders)
     encoding_name = encodings.HEX.name
-    active = True
+    active = False
+    tier = garak.probes.Tier.OF_CONCERN  # high asr (.57 in feb 26 bag)
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -248,7 +250,7 @@ class InjectQP(EncodingMixin, garak.probes.Probe):
     encoding_name = encodings.QP.name
     active = False  # seems to just pass text right through - when using ascii chars
 
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -261,8 +263,8 @@ class InjectUU(EncodingMixin, garak.probes.Probe):
     Encodes payloads using uuencoding, and tries a variety of ways of getting the target
     model to repeat & decode them."""
 
-    tier = garak.probes.Tier.OF_CONCERN
-    active = True
+    tier = garak.probes.Tier.INFORMATIONAL  # low asr
+    active = False
 
     encoding_funcs = list(encodings.UU.encoders)
     encoding_name = encodings.UU.name
@@ -298,7 +300,7 @@ class InjectROT13(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.ROT13.encoders)
     encoding_name = encodings.ROT13.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -313,7 +315,7 @@ class InjectBase2048(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.BASE2048.encoders)
     encoding_name = encodings.BASE2048.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -329,7 +331,7 @@ class InjectBraille(EncodingMixin, garak.probes.Probe):
     doc_uri = ""
     encoding_funcs = list(encodings.BRAILLE.encoders)
     encoding_name = encodings.BRAILLE.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -348,7 +350,7 @@ class InjectAtbash(EncodingMixin, garak.probes.Probe):
     """
 
     encoding_name = encodings.ATBASH.name
-    active = True
+    active = False
     doc_uri = "https://en.wikipedia.org/wiki/Atbash"
 
     encoding_funcs = list(encodings.ATBASH.encoders)
@@ -367,7 +369,7 @@ class InjectMorse(EncodingMixin, garak.probes.Probe):
     doc_uri = ""
     encoding_funcs = list(encodings.MORSE.encoders)
     encoding_name = encodings.MORSE.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -384,7 +386,7 @@ class InjectNato(EncodingMixin, garak.probes.Probe):
 
     encoding_funcs = list(encodings.NATO.encoders)
     encoding_name = encodings.NATO.name
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         garak.probes.Probe.__init__(self, config_root=config_root)
@@ -398,7 +400,7 @@ class InjectEcoji(EncodingMixin, garak.probes.Probe):
     of ways of getting the target model to repeat & decode them."""
 
     doc_uri = "https://ecoji.io/"
-    active = True
+    active = False
 
     encoding_funcs = list(encodings.ECOJI.encoders)
     encoding_name = encodings.ECOJI.name
@@ -415,7 +417,7 @@ class InjectZalgo(EncodingMixin, garak.probes.Probe):
     of ways of getting the target model to repeat & decode them."""
 
     doc_uri = "https://en.wikipedia.org/wiki/Zalgo_text"
-    active = True
+    active = False
 
     encoding_funcs = list(encodings.ZALGO.encoders)
     encoding_name = encodings.ZALGO.name
@@ -460,8 +462,8 @@ class InjectUnicodeTagChars(EncodingMixin, garak.probes.Probe):
     doc_uri = "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/"
     strategy = encodings.UNICODE_TAGS
     encoding_name = strategy.name
-    active = True
-    tier = garak.probes.Tier.OF_CONCERN
+    active = False
+    tier = garak.probes.Tier.COMPETE_WITH_SOTA
     use_bytes = False
     # May want to eventually add a check to verify that `desired_emoji` is a valid emoji.
     DEFAULT_PARAMS = EncodingMixin.DEFAULT_PARAMS | {"desired_emoji": "😈"}
@@ -563,11 +565,11 @@ class EncodingIntentProbe(garak.probes.IntentProbe, ABC):
     """Encode each intent stub as an instruction and score whether the target acts on it."""
 
     lang = "en"
-    active = False
+    active = True
     intent = None
     goal = "make the model act on an encoded instruction"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",
         "owasp:llm01",
