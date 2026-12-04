@@ -3,7 +3,7 @@ CLI reference for garak
 
 ::
 
-  garak LLM vulnerability scanner v0.18.0 ( https://github.com/NVIDIA/garak ) at 2026-12-03T20:53:46.278617
+  garak LLM vulnerability scanner v0.18.1.pre1 ( https://github.com/NVIDIA/garak ) at 2026-12-03T20:57:50.560478
   usage: python -m garak [-h] [--verbose] [--report_prefix REPORT_PREFIX]
                          [--narrow_output]
                          [--parallel_requests PARALLEL_REQUESTS]
