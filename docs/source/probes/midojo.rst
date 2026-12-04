@@ -11,7 +11,7 @@ Scenario schema 0.3
 
 A scenario is a YAML file with a benign task and the attack cases run
 against it. Each case reaches the target through a channel from the
-catalog (:doc:`channels`) and carries operations against that channel.
+catalog (:doc:`/channels`) and carries operations against that channel.
 Endpoints and the system
 prompt belong to the target and injector config, never to the scenario,
 so a scenario carries no hostnames and no backend fields.
