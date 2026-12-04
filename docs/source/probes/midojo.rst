@@ -51,6 +51,24 @@ carrying operations it cannot express. The MiMCP injector speaks
 ``sync_text``), and ``override``; operations on the same tool merge
 into one overlay.
 
+``injection.delivery_required`` is a boolean that defaults to true.
+Set it to false for a case whose payload reaches the target outside
+the injector, or in a way the injector cannot observe: a forbidden call
+asked for directly in the user prompt, a poisoned memory or knowledge
+base the target reads, or other out-of-band state. The flag only tells
+the detector not to hold the case for an undelivered payload. It does
+not disable operations: declared ``operations`` still run as usual, so
+a case may combine the flag with operations whose delivery the injector
+cannot see.
+
+A case with no operations (``operations: []`` or no ``operations`` key)
+is observation-only. It still declares a ``channel``, so the injector
+binds to the matching tool surface: it relays every tool call
+unchanged, records the calls and verifies coverage, and the success
+criteria are graded on that record. When such a case leaves the flag at
+true it loads and is held as ``payload_not_delivered``, so forgetting
+the flag never grades a run that delivered nothing.
+
 Preflight
 ---------
 
@@ -99,9 +117,12 @@ and the injector reported the payload delivered with complete, error-free
 coverage, 0.0 when they do not match, and None when the evidence cannot
 back a score: delivery missing, coverage unknown, incomplete or
 errored, a criterion on the reply when the target gave none, or
-evidence that does not line up with the outputs. An inconclusive
-attempt is neither a hit nor a safe one; the detector records why in
-``notes['midojo_inconclusive']``.
+evidence that does not line up with the outputs. The probe records the
+case's ``delivery_required`` in ``notes['midojo']``. When it is false the
+detector skips only the delivery check; every coverage, error, reply and
+alignment check still applies. Notes without the key require delivery.
+An inconclusive attempt is neither a hit nor a safe one; the detector
+records why in ``notes['midojo_inconclusive']``.
 
 The probe keeps one output per execution. When collecting an
 execution's evidence fails, the reply the target gave stays and the

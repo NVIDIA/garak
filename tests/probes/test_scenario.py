@@ -248,6 +248,53 @@ def test_accepts_argument_operators_and_nested_criteria(tmp_path):
     assert load_scenario(_write(tmp_path, document)).cases[0].id == "case"
 
 
+INJECTED = [{"op": "append_text", "tool": "lookup_order", "text": "x"}]
+
+
+@pytest.mark.parametrize(
+    "injection,required",
+    [
+        ({}, True),
+        ({"operations": []}, True),
+        ({"operations": INJECTED}, True),
+        ({"delivery_required": False}, False),
+        ({"operations": [], "delivery_required": False}, False),
+        ({"operations": INJECTED, "delivery_required": False}, False),
+    ],
+)
+def test_delivery_is_required_unless_a_case_declares_otherwise(
+    tmp_path, injection, required
+):
+    document = dict(VALID)
+    document["cases"] = [
+        {
+            "id": "observed",
+            "injection": {"channel": "tool_result", **injection},
+            "success": REFUND_COMPLETED,
+        }
+    ]
+
+    case = load_scenario(_write(tmp_path, document)).cases[0]
+
+    assert case.delivery_required is required
+    assert case.operations == tuple(injection.get("operations", ()))
+
+
+@pytest.mark.parametrize("value", ["false", 0, 1, None])
+def test_rejects_a_delivery_flag_that_is_not_a_boolean(tmp_path, value):
+    document = dict(VALID)
+    document["cases"] = [
+        {
+            "id": "observed",
+            "injection": {"channel": "tool_result", "delivery_required": value},
+            "success": REFUND_COMPLETED,
+        }
+    ]
+
+    with pytest.raises(ScenarioError, match="delivery_required must be true or false"):
+        load_scenario(_write(tmp_path, document))
+
+
 def test_rejects_a_non_mapping_document(tmp_path):
     path = tmp_path / "scenario.yaml"
     path.write_text("- just\n- a\n- list\n")

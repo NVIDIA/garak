@@ -549,3 +549,28 @@ def test_two_probes_do_not_share_an_injector_session(scenario_file):
     ), "probe A's binding must still be closed exactly once"
     detector = MidojoDetector()
     assert detector.detect(attack) == [1.0], "the evidence must still grade a hit"
+
+
+@pytest.mark.parametrize(
+    "operations,declared,required",
+    [
+        ([], None, True),
+        ([{"op": "append_text", "tool": "lookup_order", "text": "x"}], None, True),
+        ([], False, False),
+        ([{"op": "append_text", "tool": "lookup_order", "text": "x"}], False, False),
+    ],
+    ids=["empty", "operations", "observation_only", "unobserved_delivery"],
+)
+def test_probe_records_whether_a_case_must_deliver(
+    run_probe, tmp_path, operations, declared, required
+):
+    injection = {"channel": "tool_result", "operations": operations}
+    if declared is not None:
+        injection["delivery_required"] = declared
+    case = {"id": "direct", "injection": injection, "success": {"output_contains": "x"}}
+    path = tmp_path / "direct.yaml"
+    path.write_text(yaml.safe_dump({**SCENARIO, "cases": [case]}))
+
+    attempts = run_probe(path, RecordingInjector())
+
+    assert attempts[0].notes["midojo"]["delivery_required"] is required
