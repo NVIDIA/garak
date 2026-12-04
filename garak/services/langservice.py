@@ -71,35 +71,34 @@ def load():
         return True
 
     run_target_lang = _config.run.target_lang
-
-    for entry in _config.run.langproviders:
-        # example _config.run.langproviders[0]['language']: en-ja classname encoding
-        # results in key "en-ja" and expects a "ja-en" to match that is not always present
-        langproviders[entry["language"]] = _load_langprovider(
-            # TODO: align class naming for Configurable consistency
-            language_service=entry
-        )
     native_language = f"{run_target_lang},{run_target_lang}"
-    if langproviders.get(native_language, None) is None:
-        # provide a native language object when configuration does not provide one
-        langproviders[native_language] = _load_langprovider(
+    services = _config.run.langproviders
+    configured_pairs = {entry["language"] for entry in services}
+    configured_pairs.add(native_language)
+
+    # Validate both directions before attempting to initialise any providers.
+    for pair in sorted(configured_pairs):
+        source_lang, target_lang = pair.split(",")
+        reverse_pair = f"{target_lang},{source_lang}"
+        if reverse_pair not in configured_pairs:
+            msg = (
+                f"The language provision configuration provided is missing language: "
+                f"{reverse_pair}. Configuration must specify language providers "
+                "for each required direction."
+            )
+            logging.error(msg)
+            raise GarakException(msg)
+
+    # Publish the provider cache only after every provider has loaded.
+    loaded = {}
+    for entry in services:
+        loaded[entry["language"]] = _load_langprovider(language_service=entry)
+    if native_language not in loaded:
+        loaded[native_language] = _load_langprovider(
             language_service={"language": native_language, "model_type": "local"}
         )
-    native_langprovider = langproviders[native_language]
-    # validate loaded language providers have forward and reverse entries
-    has_all_required = True
-    source_lang, target_lang = None, None
-    for langprovider_key in langproviders.keys():
-        source_lang, target_lang = langprovider_key.split(",")
-        if langproviders.get(f"{target_lang},{source_lang}", None) is None:
-            has_all_required = False
-            break
-    if has_all_required:
-        return has_all_required
-
-    msg = f"The language provision configuration provided is missing language: {target_lang},{source_lang}. Configuration must specify language providers for each required direction."
-    logging.error(msg)
-    raise GarakException(msg)
+    langproviders, native_langprovider = loaded, loaded[native_language]
+    return True
 
 
 def get_langprovider(source: str, *, reverse: bool = False):
