@@ -57,7 +57,11 @@ class MistralGenerator(Generator):
                     msg = "⚠️ Mistral rate limit hit (HTTP 429)."
                     logging.warning(msg)
                     raise RateLimitHit(msg) from e
-                raise GeneratorBackoffTrigger from e
+                if e.status_code in (408,) or (e.status_code is not None and e.status_code >= 500):
+                    raise GeneratorBackoffTrigger from e
+                # Other 4xx (400, 404, etc.) — not retryable
+                logging.error("Mistral rejected request (HTTP %s): %s", e.status_code, e)
+                return [None]
             raise
 
         return [Message(chat_response.choices[0].message.content)]
