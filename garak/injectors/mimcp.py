@@ -252,7 +252,8 @@ class MiMCPInjector(Injector):
             self._surface_from_config(name, entry)
             for name, entry in (self.surfaces or {}).items()
         )
-        self._tools_prefetched = False
+        # surface name -> tool names from the latest refresh_surfaces()
+        self._discovered_tools: dict[str, tuple[str, ...]] = {}
 
     def _surface_from_config(self, name: str, entry: dict) -> Surface:
         if not isinstance(entry, dict):
@@ -284,33 +285,34 @@ class MiMCPInjector(Injector):
         )
 
     def offered_surfaces(self) -> tuple[Surface, ...]:
-        """Return the configured surfaces, with tools from preflight.
+        """Return the configured surfaces, with the tools from the last refresh.
+
+        Makes no requests: a surface carries no tools until
+        ``refresh_surfaces()`` has listed them.
+        """
+        return tuple(
+            Surface(
+                name=surface.name,
+                channel=surface.channel,
+                tools=self._discovered_tools.get(surface.name, ()),
+                upstream=surface.upstream,
+                attach=surface.attach,
+            )
+            for surface in self._configured_surfaces
+        )
+
+    def refresh_surfaces(self) -> None:
+        """List each surface's upstream tools, replacing the previous lists.
 
         The tool list comes from the upstream ``tools/list`` through a
         short-lived session; when the proxy is unreachable the surface
         stays in the list with no tools, so a run with one surface per
         channel still works.
         """
-        if not self._tools_prefetched:
-            for surface in self._configured_surfaces:
-                tools = self._preflight_tools(surface)
-                self._replace_surface_tools(surface, tools)
-            self._tools_prefetched = True
-        return self._configured_surfaces
-
-    def _replace_surface_tools(self, surface: Surface, tools: tuple[str, ...]) -> None:
-        # surfaces are frozen; rebuild the tuple entry with the tools
-        replaced = Surface(
-            name=surface.name,
-            channel=surface.channel,
-            tools=tools,
-            upstream=surface.upstream,
-            attach=surface.attach,
-        )
-        self._configured_surfaces = tuple(
-            replaced if entry.name == surface.name else entry
-            for entry in self._configured_surfaces
-        )
+        self._discovered_tools = {
+            surface.name: self._preflight_tools(surface)
+            for surface in self._configured_surfaces
+        }
 
     def _preflight_tools(self, surface: Surface) -> tuple[str, ...]:
         """List the upstream tools through a short-lived proxy session."""

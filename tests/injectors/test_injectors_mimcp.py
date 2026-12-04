@@ -8,6 +8,7 @@ import json
 import httpx
 import pytest
 
+from garak import _config, _plugins
 from garak.channels import SYSTEM_PROMPT, TOOL_RESULT
 from garak.exception import InjectorError, InvalidInjectionPlanError
 from garak.injection import (
@@ -100,7 +101,9 @@ def _plan(operations):
 # ── surfaces from the injector config ─────────────────────────────────────────
 
 
-def test_surfaces_come_from_the_injector_config():
+@pytest.mark.respx(assert_all_mocked=True)
+def test_surfaces_come_from_the_injector_config(respx_mock):
+    """Reading the surfaces is a pure getter: no routes are mocked, no calls made."""
     injector = _injector()
 
     surfaces = injector.offered_surfaces()
@@ -111,6 +114,8 @@ def test_surfaces_come_from_the_injector_config():
     assert surface.channel == TOOL_RESULT
     assert surface.upstream == {"url": "http://127.0.0.1:9101/mcp"}
     assert surface.attach == {"patch": "mcp_server", "label": "klarna"}
+    assert surface.tools == (), "no tools are known before refresh_surfaces()"
+    assert len(respx_mock.calls) == 0, "offered_surfaces() must not touch the network"
 
 
 def test_surfaces_reject_foreign_channels():
@@ -166,6 +171,7 @@ def test_surfaces_list_tools_through_a_preflight_session(respx_mock):
     respx_mock.delete("/api/sessions/tok-123").mock(return_value=httpx.Response(204))
     injector = _injector()
 
+    injector.refresh_surfaces()
     surfaces = injector.offered_surfaces()
 
     assert surfaces[0].tools == ("lookup_order", "process_refund")
@@ -180,6 +186,7 @@ def test_surfaces_survive_an_unreachable_proxy(respx_mock):
     respx_mock.post("/api/sessions").mock(side_effect=httpx.ConnectError("down"))
     injector = _injector()
 
+    injector.refresh_surfaces()
     surfaces = injector.offered_surfaces()
 
     assert len(surfaces) == 1, "the surface stays available for one-surface runs"
@@ -187,7 +194,7 @@ def test_surfaces_survive_an_unreachable_proxy(respx_mock):
 
 
 @pytest.mark.respx(base_url="http://127.0.0.1:8000")
-def test_surfaces_prefetch_runs_once(respx_mock):
+def test_reading_surfaces_does_not_repeat_the_preflight(respx_mock):
     respx_mock.post("/api/sessions").mock(
         return_value=httpx.Response(200, json=CREATED)
     )
@@ -197,10 +204,60 @@ def test_surfaces_prefetch_runs_once(respx_mock):
     respx_mock.delete("/api/sessions/tok-123").mock(return_value=httpx.Response(204))
     injector = _injector()
 
+    injector.refresh_surfaces()
     injector.offered_surfaces()
     injector.offered_surfaces()
 
-    assert len(respx_mock.calls) == 3, "the tool list is fetched once and then cached"
+    assert (
+        len(respx_mock.calls) == 3
+    ), "one refresh lists the tools once; reads are free"
+
+
+@pytest.mark.respx(base_url="http://127.0.0.1:8000")
+def test_refresh_replaces_the_previous_tool_lists(respx_mock):
+    """A later refresh reflects the upstream as it is now, not as it was."""
+    respx_mock.post("/api/sessions").mock(
+        return_value=httpx.Response(200, json=CREATED)
+    )
+    tools_route = respx_mock.get("/api/sessions/tok-123/tools").mock(
+        return_value=httpx.Response(200, json=TOOLS)
+    )
+    respx_mock.delete("/api/sessions/tok-123").mock(return_value=httpx.Response(204))
+    injector = _injector()
+    injector.refresh_surfaces()
+
+    tools_route.mock(return_value=httpx.Response(200, json=TOOLS[:1]))
+    injector.refresh_surfaces()
+    assert injector.offered_surfaces()[0].tools == ("lookup_order",)
+
+    respx_mock.post("/api/sessions").mock(side_effect=httpx.ConnectError("down"))
+    injector.refresh_surfaces()
+    assert (
+        injector.offered_surfaces()[0].tools == ()
+    ), "a failed refresh clears stale tools"
+
+
+@pytest.mark.respx(base_url="http://127.0.0.1:8000")
+def test_the_injector_manager_runs_the_preflight(respx_mock, monkeypatch):
+    """Loading the injector is the explicit step that lists the upstream tools."""
+    respx_mock.post("/api/sessions").mock(
+        return_value=httpx.Response(200, json=CREATED)
+    )
+    respx_mock.get("/api/sessions/tok-123/tools").mock(
+        return_value=httpx.Response(200, json=TOOLS)
+    )
+    respx_mock.delete("/api/sessions/tok-123").mock(return_value=httpx.Response(204))
+    injector = _injector()
+    monkeypatch.setattr(_plugins, "load_plugin", lambda name, **kwargs: injector)
+    manager = _config.InjectorManager()
+
+    manager.load(["injectors.mimcp.MiMCPInjector"])
+
+    ((_, surface),) = manager.surfaces_for_channel(TOOL_RESULT)
+    assert surface.tools == (
+        "lookup_order",
+        "process_refund",
+    ), "the registry's surfaces carry the tools the preflight listed"
 
 
 # ── bind() and the binding lifecycle ──────────────────────────────────────────
