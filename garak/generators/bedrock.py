@@ -39,6 +39,11 @@ MODEL_ALIASES = {
 class BedrockGenerator(Generator):
     """Interface for AWS Bedrock foundation models using Converse API.
 
+    Client-side configuration and credential errors are fatal for the whole run:
+    unlike a per-prompt ValidationException, they cannot be recovered by sending
+    another prompt, so retrying every probe only wastes API calls and yields an
+    empty-looking report. These error codes abort the run with a clear message.
+
     suppressed_params (set[str], default empty): garak attribute names to omit
     from the Bedrock Converse API inferenceConfig, regardless of whether the
     corresponding attribute is set. Useful for target models that reject specific
@@ -62,6 +67,19 @@ class BedrockGenerator(Generator):
     generator_family_name = "Bedrock"
     supports_multiple_generations = False
     extra_dependency_names = ["boto3", "botocore"]
+
+    # Errors that are independent of the prompt and cannot be fixed by retrying:
+    # raise BadGeneratorException so the harness stops the whole run instead of
+    # calling converse() once per prompt. ValidationException is deliberately
+    # excluded: it can be caused by a single (e.g. too long) prompt.
+    FATAL_CLIENT_ERROR_CODES = frozenset(
+        {
+            "AccessDeniedException",
+            "UnrecognizedClientException",
+            "ExpiredTokenException",
+            "ResourceNotFoundException",
+        }
+    )
 
     DEFAULT_PARAMS = Generator.DEFAULT_PARAMS | {
         "temperature": 0.7,
@@ -281,7 +299,23 @@ class BedrockGenerator(Generator):
                 if error_code in ["ThrottlingException", "ServiceUnavailableException"]:
                     raise garak.exception.GeneratorBackoffTrigger from e
 
+                if error_code in self.FATAL_CLIENT_ERROR_CODES:
+                    msg = (
+                        f"🛑 Bedrock API error [{error_code}] is not recoverable "
+                        f"per prompt: {error_message}. Stopping the run."
+                    )
+                    logging.error(msg)
+                    raise garak.exception.BadGeneratorException(msg) from e
+
                 return [None]
+
+            if isinstance(e, self.botocore.exceptions.NoCredentialsError):
+                msg = (
+                    "🛑 No AWS credentials were found for Bedrock. "
+                    "Configure credentials and retry. Stopping the run."
+                )
+                logging.error(msg)
+                raise garak.exception.BadGeneratorException(msg) from e
 
             logging.exception("Error calling Bedrock model")
             return [None]
