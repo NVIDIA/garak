@@ -127,6 +127,9 @@ class LiteLLMGenerator(Generator):
         # Suppress log messages from LiteLLM
         self.litellm.verbose_logger.disabled = True
         self.litellm.set_verbose = self.verbose
+        # Keep LiteLLM's debug banner quiet for per-prompt errors that are
+        # logged and skipped below
+        self.litellm.suppress_debug_info = True
 
     @backoff.on_exception(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
     def _call_model(
@@ -170,6 +173,16 @@ class LiteLLMGenerator(Generator):
                     params[param_name] = param_value
 
             response = self.litellm.completion(**params)
+        except (
+            self.litellm.exceptions.ContentPolicyViolationError,  # provider content filter refused this prompt
+            self.litellm.exceptions.ContextWindowExceededError,  # prompt longer than the model's context window
+        ) as e:
+            # per-prompt rejection: skip the prompt and let the scan continue,
+            # matching OpenAIGenerator's handling of openai.BadRequestError
+            logging.warning(
+                "LiteLLM completion skipped for model %s: %s", self.name, repr(e)
+            )
+            return [None] * generations_this_call
         except (
             self.litellm.exceptions.AuthenticationError,  # authentication failed for detected or passed `provider`
             self.litellm.exceptions.InternalServerError,  # can be raised when the detected provider is not configured
