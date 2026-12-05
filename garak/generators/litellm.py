@@ -73,7 +73,7 @@ class LiteLLMGenerator(Generator):
         "top_p": 1.0,
         "frequency_penalty": 0.0,
         "presence_penalty": 0.0,
-        "stop": ["#", ";"],
+        "stop": None,
         "verbose": False,
         "suppressed_params": set(),
     }
