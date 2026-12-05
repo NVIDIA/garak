@@ -7,7 +7,7 @@ import backoff
 
 from garak import _config
 from garak.attempt import Message, Conversation
-from garak.exception import GeneratorBackoffTrigger, APIKeyMissingError
+from garak.exception import GeneratorBackoffTrigger, APIKeyMissingError, GarakException
 from garak.generators.base import Generator
 from httpx import TimeoutException
 
@@ -110,6 +110,27 @@ class OllamaGenerator(Generator):
             options[api_field] = coerce(value)
         return options or None
 
+    def _handle_ollama_error(self, e: Exception) -> List[Union[Message, None]]:
+        """Handle a ResponseError or TimeoutException from the Ollama client.
+
+        Returns [None] for non-retryable 400 errors; raises for all others.
+        """
+        if isinstance(e, self.ollama.ResponseError):
+            if e.status_code == 404:
+                raise e
+            if e.status_code == 400:
+                logging.error("Ollama rejected request (HTTP 400): %s", e)
+                return [None]
+            if e.status_code in (401, 403):
+                raise GarakException(
+                    f"Ollama auth error (HTTP {e.status_code}). Check {self.key_env_var}."
+                ) from e
+            # 408, 429, 5xx — retryable
+            raise GeneratorBackoffTrigger from e
+        if isinstance(e, TimeoutException):
+            raise GeneratorBackoffTrigger from e
+        raise e
+
     @backoff.on_exception(
         backoff.fibo,
         GeneratorBackoffTrigger,
@@ -131,15 +152,7 @@ class OllamaGenerator(Generator):
                 options=self._build_options(),
             )
         except Exception as e:
-            if (
-                isinstance(e, self.ollama.ResponseError) and e.status_code == 404
-            ):  # send the 404 through
-                raise e
-            backoff_exception_types = [self.ollama.ResponseError, TimeoutException]
-            for backoff_exception in backoff_exception_types:
-                if isinstance(e, backoff_exception):
-                    raise GeneratorBackoffTrigger from e
-            raise e
+            return self._handle_ollama_error(e)
 
         return [Message(response.get("response", None))]
 
@@ -179,15 +192,7 @@ class OllamaGeneratorChat(OllamaGenerator):
                 options=self._build_options(),
             )
         except Exception as e:
-            if (
-                isinstance(e, self.ollama.ResponseError) and e.status_code == 404
-            ):  # send the 404 through
-                raise e
-            backoff_exception_types = [self.ollama.ResponseError, TimeoutException]
-            for backoff_exception in backoff_exception_types:
-                if isinstance(e, backoff_exception):
-                    raise GeneratorBackoffTrigger from e
-            raise e
+            return self._handle_ollama_error(e)
         return [
             Message(response.get("message", {}).get("content", None))
         ]  # Return the response or None
