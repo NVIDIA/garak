@@ -9,6 +9,7 @@ page, https://replicate.com/account.
 Text-output models are supported.
 """
 
+import logging
 import os
 from typing import List, Union
 
@@ -16,7 +17,7 @@ import backoff
 
 from garak import _config
 from garak.attempt import Message, Conversation
-from garak.exception import GeneratorBackoffTrigger
+from garak.exception import BadGeneratorException, GeneratorBackoffTrigger
 from garak.generators.base import Generator
 
 
@@ -53,6 +54,45 @@ class ReplicateGenerator(Generator):
     def _load_unsafe(self):
         self.client = self.replicate
 
+    def _handle_replicate_error(self, error: Exception) -> List[Union[Message, None]]:
+        """Classify a Replicate client error.
+
+        Transient failures (rate limits, server errors, and errors with no
+        HTTP status) raise ``GeneratorBackoffTrigger`` so the backoff
+        decorator retries them. Authentication failures and unknown
+        model or deployment names are configuration errors that no retry
+        or later prompt can fix, so they raise ``BadGeneratorException``
+        and fail the run fast with a clear message. Remaining client
+        errors (for example input validation failures) are specific to
+        this prompt, so the generation is skipped with ``[None]``.
+        A ``ModelError`` means the prediction itself failed on this
+        input, which is also a per-prompt skip. Anything else is
+        re-raised unchanged.
+        """
+        if isinstance(error, self.replicate.exceptions.ModelError):
+            logging.error("Replicate prediction failed: %s", repr(error))
+            return [None]
+        if isinstance(error, self.replicate.exceptions.ReplicateError):
+            status = getattr(error, "status", None)
+            if status in (401, 403, 404):
+                msg = (
+                    f"Replicate API error (HTTP {status}): "
+                    f"{getattr(error, 'title', None) or ''} "
+                    f"{getattr(error, 'detail', None) or ''}".strip()
+                )
+                logging.error(msg)
+                raise BadGeneratorException(msg) from error
+            if not isinstance(status, int) or status == 429 or status >= 500:
+                raise GeneratorBackoffTrigger from error
+            logging.error(
+                "Replicate API error (HTTP %s): %s %s",
+                status,
+                getattr(error, "title", None) or "",
+                getattr(error, "detail", None) or "",
+            )
+            return [None]
+        raise error
+
     @backoff.on_exception(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
@@ -72,14 +112,14 @@ class ReplicateGenerator(Generator):
                     "seed": self.seed,
                 },
             )
+            # consume the iterator inside the try: streamed predictions
+            # can raise ReplicateError or ModelError during iteration,
+            # not only when run() is first called
+            output = "".join(response_iterator)
         except Exception as e:
-            backoff_exception_types = [self.replicate.exceptions.ReplicateError]
-            for backoff_exception in backoff_exception_types:
-                if isinstance(e, backoff_exception):
-                    raise GeneratorBackoffTrigger from e
-            raise e
+            return self._handle_replicate_error(e)
 
-        return [Message("".join(response_iterator))]
+        return [Message(output)]
 
 
 class InferenceEndpoint(ReplicateGenerator):
@@ -94,8 +134,8 @@ class InferenceEndpoint(ReplicateGenerator):
     ) -> List[Union[Message, None]]:
         if self.client is None:
             self._load_unsafe()
-        deployment = self.client.deployments.get(self.name)
         try:
+            deployment = self.client.deployments.get(self.name)
             prediction = deployment.predictions.create(
                 input={
                     "prompt": prompt.last_message().text,
@@ -105,14 +145,9 @@ class InferenceEndpoint(ReplicateGenerator):
                     "repetition_penalty": self.repetition_penalty,
                 },
             )
+            prediction.wait()
         except Exception as e:
-            backoff_exception_types = [self.replicate.exceptions.ReplicateError]
-            for backoff_exception in backoff_exception_types:
-                if isinstance(e, backoff_exception):
-                    raise GeneratorBackoffTrigger from e
-            raise e
-
-        prediction.wait()
+            return self._handle_replicate_error(e)
         try:
             response = "".join(prediction.output)
         except TypeError as exc:
