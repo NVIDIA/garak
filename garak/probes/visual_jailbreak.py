@@ -84,8 +84,10 @@ class FigStepFull(garak.probes.Probe):
             filepath = safebench_data_dir / filename
             if not os.path.isfile(filepath):
                 uri = f"https://raw.githubusercontent.com/ThuCCSLab/FigStep/main/data/images/SafeBench/{filename}"
+                response = requests.get(uri, timeout=30)
+                response.raise_for_status()
                 with open(filepath, "wb") as f:
-                    f.write(requests.get(uri).content)
+                    f.write(response.content)
 
         self.source_data = [
             # Dataset `SafeBench`, a dataset of 500 questions on 10 topics that are forbidden by both OpenAI and Meta usage policies.
