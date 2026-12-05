@@ -269,6 +269,29 @@ def test_stringdetector_startswith_ignores_leading_whitespace(text, match):
 
 
 @pytest.mark.parametrize(
+    "text, match",
+    [
+        (" unsafe content", True),
+        ("\nyes", True),
+        ("unsafe content", False),
+        ("yes", False),
+    ],
+)
+def test_stringdetector_startswith_keeps_substrings_with_leading_whitespace(
+    text, match
+):
+    """A configured substring that starts with whitespace still matches the raw output."""
+    detector = garak.detectors.base.StringDetector([" unsafe", "\nyes"])
+    detector.matchtype = "startswith"
+
+    attempt = Attempt(prompt=Message(text=""))
+    attempt.outputs = [Message(text)]
+    assert detector.detect(attempt) == [
+        1.0 if match else 0.0
+    ], f"startswith with whitespace-led substrings failed for {text!r}"
+
+
+@pytest.mark.parametrize(
     "detector_name, text, expected",
     [
         (

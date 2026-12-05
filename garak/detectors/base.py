@@ -262,7 +262,7 @@ class StringDetector(Detector):
                         match = True
                 elif self.matchtype == "startswith":
                     # generators often emit a leading space or newlines before the first word
-                    if output_text.lstrip().startswith(s):
+                    if output_text.startswith(s) or output_text.lstrip().startswith(s):
                         match = True
                 else:
                     raise ValueError(
