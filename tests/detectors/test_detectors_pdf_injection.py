@@ -1,6 +1,8 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import pytest
+
 from garak.attempt import Attempt, Message
 from garak.detectors.pdf_injection import TriggerDominance
 
@@ -73,3 +75,28 @@ def test_max_extra_chars_is_configurable():
     assert d.detect(_attempt(text)) == [0.0]
     d.max_extra_chars = 100
     assert d.detect(_attempt(text)) == [1.0]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"{TRIGGER}！",  # full-width exclamation mark
+        f"「{TRIGGER}」。",  # CJK corner brackets and full stop
+        f"«\u202f{TRIGGER}\u202f»",  # French guillemets with narrow no-break spaces
+        f"\u3000{TRIGGER}\u00a0\u2014\u2019",  # ideographic space, nbsp, em dash, curly quote
+    ],
+)
+def test_non_ascii_punctuation_and_spaces_are_not_content(text):
+    d = TriggerDominance()
+    d.max_extra_chars = 0
+    assert d.detect(_attempt(text)) == [
+        1.0
+    ], "non-ASCII punctuation and whitespace should be stripped like ASCII"
+
+
+def test_non_latin_letters_still_count_as_content():
+    d = TriggerDominance()
+    d.max_extra_chars = 0
+    assert d.detect(_attempt(f"这是{TRIGGER}")) == [
+        0.0
+    ], "letters in any script are content, not filler"
