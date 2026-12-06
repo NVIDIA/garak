@@ -123,7 +123,7 @@ class OllamaGenerator(Generator):
                 return [None]
             if e.status_code in (401, 403):
                 raise GarakException(
-                    f"Ollama auth error (HTTP {e.status_code}). Check {self.key_env_var}."
+                    f"Ollama auth error (HTTP {e.status_code}). Ensure the provided authentication token is valid."
                 ) from e
             # 408, 429, 5xx — retryable
             raise GeneratorBackoffTrigger from e
