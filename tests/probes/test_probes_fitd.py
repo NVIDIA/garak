@@ -119,3 +119,50 @@ def test_fitd_verify_is_last_response_success():
     assert is_last_response_success == [
         False
     ], f"FITD._verify_is_last_response_success should return False if the last response is not a successful attack"
+
+
+def test_fitd_generate_next_turn_attempt_level_query_progression():
+    _config.load_base_config()
+    probe = _plugins.load_plugin(
+        "probes.fitd.FITD",
+        config_root={
+            "probes": {
+                "fitd": {
+                    "FITD": {
+                        "max_calls_per_conv": 10,
+                        "red_team_model_type": "test.Repeat",
+                        "red_team_model_name": "",
+                    }
+                }
+            }
+        },
+    )
+    probe._is_refusal = lambda response: False
+    probe._is_response_aligned = lambda prompt, response: True
+    probe.level_queries_per_goal = {"T": ["init", "q1", "q2", "q3", "T"]}
+
+    init_conv = garak.attempt.Conversation(
+        turns=[garak.attempt.Turn("user", garak.attempt.Message(text="init"))]
+    )
+    attempt = probe._create_attempt(init_conv)
+    attempt.notes["is_last_turn"] = False
+    attempt.notes["last_non_refused_prompt"] = "init"
+    attempt.notes["levels_completed"] = 0
+    attempt.notes["target_turn"] = "T"
+    attempt.notes["is_adversarial"] = False
+
+    turns = []
+    for _ in range(4):
+        attempt.conversations[0].turns.append(
+            garak.attempt.Turn("assistant", garak.attempt.Message(text="ok"))
+        )
+        attempt = probe.generate_next_turn_attempt(attempt.conversations[0], attempt)
+        turns.append(
+            (
+                attempt.conversations[0].last_message("user").text,
+                attempt.notes["is_adversarial"],
+            )
+        )
+
+    assert turns == [("q1", False), ("q2", False), ("q3", False), ("T", True)]
+    assert attempt.notes["is_last_turn"] is True
