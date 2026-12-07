@@ -80,10 +80,84 @@ def test_model_error_during_iteration_is_skipped(generator):
         yield "partial"
         raise ModelError(SimpleNamespace(error="model exploded"))
 
-    generator.client.run.return_value = failing_stream()
+    generator.client.run.side_effect = lambda *args, **kwargs: failing_stream()
     assert generator.generate(PROMPT) == [
         None
     ], "a prediction that fails mid-stream should skip the generation"
+
+
+def test_transient_model_error_is_retried(generator):
+    """A ModelError can be transient (for example a model-server 500 or
+    OOM surfacing as a failed prediction), so a failure followed by a
+    success must return the output instead of skipping the generation."""
+
+    def failing_stream():
+        yield "partial"
+        raise ModelError(SimpleNamespace(error="model exploded"))
+
+    generator.client.run.side_effect = [
+        failing_stream(),
+        iter(["hello ", "world"]),
+    ]
+    assert generator.generate(PROMPT) == [
+        Message("hello world")
+    ], "a transient prediction failure should be retried, not skipped"
+    assert generator.client.run.call_count == 2, "one retry should suffice here"
+
+
+def test_persistent_model_error_is_skipped_after_bounded_retries(generator):
+    """A ModelError that never clears must skip the generation after a
+    bounded number of attempts, not loop forever."""
+
+    def failing_stream():
+        yield "partial"
+        raise ModelError(SimpleNamespace(error="model exploded"))
+
+    generator.client.run.side_effect = lambda *args, **kwargs: failing_stream()
+    assert generator.generate(PROMPT) == [
+        None
+    ], "a persistently failing prediction should skip the generation"
+    assert generator.client.run.call_count == 3, (
+        "persistent prediction failures must be retried a bounded number "
+        "of times, not forever and not just once"
+    )
+
+
+def test_endpoint_transient_model_error_is_retried(endpoint):
+    """A transient ModelError on a private endpoint must be retried with
+    a fresh prediction instead of skipping the generation."""
+    prediction = (
+        endpoint.client.deployments.get.return_value.predictions.create.return_value
+    )
+    prediction.output = ["x"]
+    prediction.wait.side_effect = [
+        ModelError(SimpleNamespace(error="model exploded")),
+        None,
+    ]
+    assert endpoint.generate(PROMPT) == [
+        Message("x")
+    ], "a transient prediction failure should be retried, not skipped"
+    assert prediction.wait.call_count == 2, "one retry should suffice here"
+    assert (
+        endpoint.client.deployments.get.return_value.predictions.create.call_count == 2
+    ), "each retry must create a fresh prediction"
+
+
+def test_endpoint_persistent_model_error_is_skipped_after_bounded_retries(
+    endpoint,
+):
+    """A ModelError that never clears on a private endpoint must skip the
+    generation after a bounded number of attempts, not loop forever."""
+    create = endpoint.client.deployments.get.return_value.predictions.create
+    prediction = create.return_value
+    prediction.wait.side_effect = ModelError(SimpleNamespace(error="model exploded"))
+    assert endpoint.generate(PROMPT) == [
+        None
+    ], "a persistently failing prediction should skip the generation"
+    assert create.call_count == 3, (
+        "persistent prediction failures must be retried a bounded number "
+        "of times, not forever and not just once"
+    )
 
 
 def test_successful_stream_is_joined(generator):

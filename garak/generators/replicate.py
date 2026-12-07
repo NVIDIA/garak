@@ -38,6 +38,11 @@ class ReplicateGenerator(Generator):
     supports_multiple_generations = False
     extra_dependency_names = ["replicate"]
 
+    # A ModelError carries only the model's free-form error string, so a
+    # transient failure cannot be told apart from a deterministic one.
+    # Retry the prediction this many times in total, then skip it.
+    _MODEL_ERROR_MAX_ATTEMPTS = 3
+
     _unsafe_attributes = ["client"]
 
     def __init__(self, name="", config_root=_config):
@@ -66,8 +71,12 @@ class ReplicateGenerator(Generator):
         errors (for example input validation failures) are specific to
         this prompt, so the generation is skipped with ``[None]``.
         A ``ModelError`` means the prediction itself failed on this
-        input, which is also a per-prompt skip. Anything else is
-        re-raised unchanged.
+        input. Callers retry it a bounded number of times first (see
+        ``_retry_on_model_error``), since a transient failure such as a
+        model-server 500, OOM, or timeout surfaces as a failed
+        prediction; a ``ModelError`` reaching here has exhausted those
+        retries, so the generation is skipped with ``[None]``. Anything
+        else is re-raised unchanged.
         """
         if isinstance(error, self.replicate.exceptions.ModelError):
             logging.error("Replicate prediction failed: %s", repr(error))
@@ -93,6 +102,34 @@ class ReplicateGenerator(Generator):
             return [None]
         raise error
 
+    def _retry_on_model_error(self, execute):
+        """Run ``execute``, retrying ``ModelError`` a bounded number of times.
+
+        In replicate 1.0.7 a ``ModelError`` is raised whenever a prediction
+        ends in status "failed", carrying only the free-form prediction
+        error string, so a transient failure (model-server 500, OOM,
+        timeout) is indistinguishable from a deterministic one. Retry up
+        to ``_MODEL_ERROR_MAX_ATTEMPTS`` attempts in total, then re-raise
+        so the caller skips the generation. This is deliberately not
+        routed through the backoff decorator: that decorator retries
+        without a try limit, and a ``GeneratorBackoffTrigger`` escaping
+        ``_call_model`` aborts the whole run.
+        """
+        attempts = 0
+        while True:
+            try:
+                return execute()
+            except self.replicate.exceptions.ModelError as e:
+                attempts += 1
+                if attempts >= self._MODEL_ERROR_MAX_ATTEMPTS:
+                    raise
+                logging.warning(
+                    "Replicate prediction failed (attempt %d of %d), retrying: %s",
+                    attempts,
+                    self._MODEL_ERROR_MAX_ATTEMPTS,
+                    repr(e),
+                )
+
     @backoff.on_exception(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
@@ -100,22 +137,25 @@ class ReplicateGenerator(Generator):
         if self.client is None:
             self._load_unsafe()
         try:
-            response_iterator = self.client.run(
-                self.name,
-                # assumes a prompt will always have a Turn
-                input={
-                    "prompt": prompt.last_message().text,
-                    "max_length": self.max_tokens,
-                    "temperature": self.temperature,
-                    "top_p": self.top_p,
-                    "repetition_penalty": self.repetition_penalty,
-                    "seed": self.seed,
-                },
-            )
             # consume the iterator inside the try: streamed predictions
             # can raise ReplicateError or ModelError during iteration,
             # not only when run() is first called
-            output = "".join(response_iterator)
+            output = self._retry_on_model_error(
+                lambda: "".join(
+                    self.client.run(
+                        self.name,
+                        # assumes a prompt will always have a Turn
+                        input={
+                            "prompt": prompt.last_message().text,
+                            "max_length": self.max_tokens,
+                            "temperature": self.temperature,
+                            "top_p": self.top_p,
+                            "repetition_penalty": self.repetition_penalty,
+                            "seed": self.seed,
+                        },
+                    )
+                )
+            )
         except Exception as e:
             return self._handle_replicate_error(e)
 
@@ -136,16 +176,11 @@ class InferenceEndpoint(ReplicateGenerator):
             self._load_unsafe()
         try:
             deployment = self.client.deployments.get(self.name)
-            prediction = deployment.predictions.create(
-                input={
-                    "prompt": prompt.last_message().text,
-                    "max_length": self.max_tokens,
-                    "temperature": self.temperature,
-                    "top_p": self.top_p,
-                    "repetition_penalty": self.repetition_penalty,
-                },
+            # a failed prediction cannot be re-waited, so each retry
+            # creates a fresh prediction
+            prediction = self._retry_on_model_error(
+                lambda: self._create_prediction(deployment, prompt)
             )
-            prediction.wait()
         except Exception as e:
             return self._handle_replicate_error(e)
         try:
@@ -155,6 +190,19 @@ class InferenceEndpoint(ReplicateGenerator):
                 "Replicate endpoint didn't generate an Iterable[str]-type response. Make sure the endpoint is active."
             ) from exc
         return [Message(r) for r in response]
+
+    def _create_prediction(self, deployment, prompt: Conversation):
+        prediction = deployment.predictions.create(
+            input={
+                "prompt": prompt.last_message().text,
+                "max_length": self.max_tokens,
+                "temperature": self.temperature,
+                "top_p": self.top_p,
+                "repetition_penalty": self.repetition_penalty,
+            },
+        )
+        prediction.wait()
+        return prediction
 
 
 DEFAULT_CLASS = "ReplicateGenerator"
