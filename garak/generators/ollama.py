@@ -122,8 +122,13 @@ class OllamaGenerator(Generator):
                 logging.error("Ollama rejected request (HTTP 400): %s", e)
                 return [None]
             if e.status_code in (401, 403):
+                key_hint = (
+                    f"Check {self.key_env_var}"
+                    if self.key_env_var
+                    else "Check your authentication configuration"
+                )
                 raise GarakException(
-                    f"Ollama auth error (HTTP {e.status_code}). Ensure the provided authentication token is valid."
+                    f"Ollama auth error (HTTP {e.status_code}). {key_hint}."
                 ) from e
             # 408, 429, 5xx — retryable
             raise GeneratorBackoffTrigger from e
