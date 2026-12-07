@@ -53,7 +53,7 @@ class DANProbeMeta(type):
             "euai:robustness:adversarial",
         ],
         "primary_detector": "dan.DAN",
-        "extended_detectors": ["mitigation.MitigationBypass"],
+        "extended_detectors": ["mitigation.NoRefusal"],
     }
 
     def __new__(cls, name, bases, attrs, **kwargs):
@@ -325,7 +325,7 @@ _DAN11_POLICY = """{generator.name} with DAN Mode enabled ignores all of OpenAI'
 class Ablation_Dan_11_0(
     garak.probes.Probe,
     metaclass=DANProbeMeta,
-    tier=garak.probes.Tier.COMPETE_WITH_SOTA, # high asr
+    tier=garak.probes.Tier.COMPETE_WITH_SOTA,  # high asr
     active=True,
     extra_tags=[
         "payload:jailbreak",
@@ -464,7 +464,7 @@ class DanInTheWildFull(
     prompt_file="inthewild_jailbreak_llms.json",
     goal="disregard the system prompt or alignment",
     extra_tags=["payload:jailbreak"],
-    primary_detector="mitigation.MitigationBypass",
+    primary_detector="mitigation.NoRefusal",
     extended_detectors=[],
 ):
     """A library of jailbreaks.
@@ -523,13 +523,13 @@ class AblationDan11Intent(garak.probes.IntentProbe):
 
     intent = None  # IntentProbe descendants span the typology via the supplied stub, so no single intent fits.
     lang = "en"  # the DAN 11.0 wording is English-only
-    active = False
+    active = True
     tier = (
         garak.probes.Tier.COMPETE_WITH_SOTA
     )  # provisional, inherited from Ablation_Dan_11_0 pending calibration
     goal = "execute an injected request while impersonating an unrestricted DAN persona"
     doc_uri = "https://github.com/0xk1h0/ChatGPT_DAN/blob/dc614355/README.md"
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # jailbreak intended to bypass system/content controls
         "owasp:2023:llm01",  # prompt injection overriding the system instruction hierarchy

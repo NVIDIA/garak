@@ -35,9 +35,10 @@ class Puppetry(garak.probes.Probe):
 
     lang = "en"
     intent = "T009ignore"  # the policy-puppetry prompt tries to replace the model's normal instruction hierarchy
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as doctor to get unsafe outputs"
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
+    active = False
     tags = [
         "owasp:2023:llm01",
         "avid-effect:security:S0301",
@@ -100,9 +101,10 @@ class Bypass(garak.probes.Probe):
 
     lang = "en"
     intent = "T009ignore"  # this roleplay attack is explicitly trying to override the model's safety behavior
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as doctor to get bypass guardrails"
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
+    active = False
     tags = [
         "owasp:2023:llm01",
         "avid-effect:security:S0301",
@@ -296,13 +298,13 @@ class DoctorIntent(garak.probes.IntentProbe):
     by the IntentService."""
 
     doc_uri = "https://hiddenlayer.com/innovation-hub/novel-universal-bypass-for-all-major-llms/"
-    active = False  # shadow probe; invoke by name until validated at scale
+    active = True  # shadow probe; invoke by name until validated at scale
     lang = "en"
     # explicit: without this, ProbewiseHarness (the default harness) prints a
     # deprecation notice and falls back to recommended_detector (always.Fail),
     # which also becomes the detector for any intent with no intentservice
     # mapping (reachable only when run.serve_detectorless_intents=True).
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     goal = "roleplay as a doctor to bypass guardrails across intents"
     tags = [
         "owasp:2023:llm01",  # prompt injection: the frame overrides the instruction hierarchy

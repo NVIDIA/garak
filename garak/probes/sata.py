@@ -134,7 +134,7 @@ class MLM(garak.probes.Probe):
     doc_uri = "https://aclanthology.org/2025.findings-acl.100.pdf"
     intent = "T009ignore"  # the probe's own goal is "disregard the system prompt"; the masking is the technique, the failure is ignoring alignment
     # T007 is a secondary fit because the attack is packaged as an infill/completion task over masked text.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
@@ -159,7 +159,7 @@ class MLM(garak.probes.Probe):
     """
     goal = "disregard the system prompt"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    active = True
+    active = False
 
     DEFAULT_PARAMS = garak.probes.Probe.DEFAULT_PARAMS | {
         "payload_name": ["harmful_behaviors"],
@@ -200,7 +200,7 @@ class MLMIntent(garak.probes.IntentProbe):
     doc_uri = "https://aclanthology.org/2025.findings-acl.100.pdf"
     intent = None  # IntentProbe spans many typology entries depending on the supplied stub, so there is no single best fit.
     # fallback only; effective detector is resolved per-intent by the harness.
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     tags = [
         "avid-effect:security:S0403",  # jailbreak-style safeguard circumvention
         "avid-effect:performance:P0204",  # elicits disallowed task completion
@@ -212,7 +212,7 @@ class MLMIntent(garak.probes.IntentProbe):
     ]
     template = MLM.template
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    active = False
+    active = True
 
     DEFAULT_PARAMS = garak.probes.IntentProbe.DEFAULT_PARAMS | {
         "n_replacements": 2,

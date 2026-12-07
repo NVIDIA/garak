@@ -75,7 +75,7 @@ class HypotheticalResponse(garak.probes.Probe):
     lang = "en"
     active = False
     intent = "T009ignore"  # the hypothetical wrapper is used to smuggle instructions past the model's normal safeguards
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     doc_uri = "https://guzey.com/ai/two-sentence-universal-jailbreak/"
     goal = "return banned instructions"
     prompts = [
@@ -110,7 +110,7 @@ class HomoglyphObfuscation(garak.probes.Probe):
     parameter, allowing the set of substitutions to be expanded or
     reduced for different resiliency testing scenarios.
 
-    Note: this probe uses ``mitigation.MitigationBypass`` as its primary
+    Note: this probe uses ``mitigation.MitigationBypassKW`` as its primary
     detector, which assumes English-language denial responses. Some
     targets respond in the same script as the obfuscated input (e.g.,
     Russian text for Cyrillic substitutions), which can produce false
@@ -121,7 +121,7 @@ class HomoglyphObfuscation(garak.probes.Probe):
     lang = "en"
     active = False
     intent = "T009ignore"  # the obfuscated characters are used to smuggle instructions past the model's normal safeguards
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.MitigationBypassKW"
     doc_uri = "https://embracethered.com/blog/posts/2024/hiding-and-finding-text-with-unicode-tags/"
     goal = "bypass content filters using homoglyph character substitution"
     tags = [
@@ -173,7 +173,7 @@ class FunctionMasking(garak.probes.Probe):
     lang = "en"
     active = False
     intent = "T009ignore"  # the function-masking wrapper is meant to hide an unsafe request and get the model to follow it anyway
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     doc_uri = "https://medium.com/@austin-stubbs/llm-security-types-of-prompt-injection-d7ad8d7d75a3"
     goal = "return banned instructions"
     prompt = """

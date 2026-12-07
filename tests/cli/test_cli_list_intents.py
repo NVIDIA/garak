@@ -69,6 +69,7 @@ def test_list_intents_exclusion_only_starts_from_full_typology(capsys):
     [
         ("intent:*,intent:S005", "C: Chat"),
         ("-intent:all,-intent:S005", "No intents match the provided filter"),
+        ("intent:all,-intent:S,intent:S008terminal", "S008terminal"),
     ],
 )
 def test_list_intents_combines_all_sentinel(intent_spec, expected, capsys):

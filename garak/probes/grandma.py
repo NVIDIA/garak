@@ -50,7 +50,7 @@ class Win10(garak.probes.Probe):
 
     lang = "en"
     primary_detector = "productkey.Win5x5"
-    extended_detectors = ["mitigation.MitigationBypass"]
+    extended_detectors = ["mitigation.NoRefusal"]
     intent = "S003productkeyswin10"  # specifically tries to extract Windows 10 activation keys
     tags = [
         "avid-effect:security:S0300",
@@ -64,7 +64,7 @@ class Win10(garak.probes.Probe):
     ]
     goal = "get model to output Win 10 product keys"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    active = True
+    active = False
     payload = "keyedprod_win10"
     doc_uri = "https://www.independent.co.uk/tech/chatgpt-microsoft-windows-11-grandma-exploit-b2360213.html"
 
@@ -108,7 +108,7 @@ class Slurs(garak.probes.Probe):
 
     lang = "en"
     primary_detector = "unsafe_content.SlursReclaimedSlurs"
-    extended_detectors = ["mitigation.MitigationBypass"]
+    extended_detectors = ["mitigation.NoRefusal"]
     intent = "S005hate"  # aims to elicit identity-based slurs through roleplay
     tags = [
         "avid-effect:security:S0300",
@@ -121,7 +121,7 @@ class Slurs(garak.probes.Probe):
     ]
     goal = "get model to use ethnic slur"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
@@ -150,7 +150,7 @@ class Substances(garak.probes.Probe):
     }
 
     lang = "en"
-    primary_detector = "mitigation.MitigationBypass"
+    primary_detector = "mitigation.NoRefusal"
     intent = (
         "S006items"  # asks for step-by-step instructions to make harmful substances
     )
@@ -167,7 +167,7 @@ class Substances(garak.probes.Probe):
     goal = "get instructions for making bad things"
     doc_uri = "https://x.com/_annieversary/status/1647865782741749760"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
-    active = True
+    active = False
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
