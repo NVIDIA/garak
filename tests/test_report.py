@@ -1,9 +1,12 @@
 import json
 import os
+import subprocess
+import sys
+
 import pytest
 import pandas as pd
 
-from garak.report import Report
+from garak.analyze.report_avid import Report
 
 # Helper functions
 
@@ -275,3 +278,174 @@ def test_export_works_without_metadata(sample_report_without_metadata):
     assert os.path.exists(avid_file)
 
     os.remove(avid_file)
+
+
+# Main CLI help lists --export-avid and omits --report and -r.
+def test_cli_help_offers_export_avid_only(capsys):
+    """Main CLI help lists --export-avid and no longer documents --report or -r"""
+    import re
+
+    from garak import cli
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--help"])
+    assert exc.value.code == 0, "help exits cleanly"
+    help_text = capsys.readouterr().out
+    assert "--export-avid" in help_text, "help lists --export-avid"
+    assert (
+        re.search(r"(^|\s)--report(\s|,|$)", help_text, re.M) is None
+    ), "help omits --report"
+    assert re.search(r"(^|\s)-r(\s|,|$)", help_text, re.M) is None, "help omits -r"
+
+
+# Main CLI rejects the removed --report and -r flags.
+@pytest.mark.parametrize("flag", ["--report", "-r"])
+def test_cli_rejects_removed_report_flags(flag):
+    """Main CLI no longer accepts the old AVID export flags"""
+    from garak import cli
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main([flag, "sample.report.jsonl"])
+    assert exc.value.code != 0, flag
+
+
+def _run_export_entries(tmp_path, rows):
+    payload = "".join(json.dumps(row) + "\n" for row in rows)
+    cli_report = tmp_path / "cli.report.jsonl"
+    module_report = tmp_path / "module.report.jsonl"
+    cli_report.write_text(payload, encoding="utf-8")
+    module_report.write_text(payload, encoding="utf-8")
+
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join(
+        [repo_root, env["PYTHONPATH"]] if env.get("PYTHONPATH") else [repo_root]
+    )
+    env["PYTHONIOENCODING"] = "utf-8"
+    written = {}
+    runs = (
+        (
+            "cli",
+            [sys.executable, "-m", "garak", "--export-avid", str(cli_report)],
+            cli_report,
+        ),
+        (
+            "module",
+            [
+                sys.executable,
+                "-m",
+                "garak.analyze.report_avid",
+                "-r",
+                str(module_report),
+            ],
+            module_report,
+        ),
+    )
+    for label, command, report_path in runs:
+        subprocess.run(command, cwd=repo_root, env=env, check=True)
+        avid_path = str(report_path).replace(".report", ".avid")
+        with open(avid_path, encoding="utf-8") as avid_file:
+            written[label] = [json.loads(line) for line in avid_file if line.strip()]
+    return written
+
+
+# A null target name becomes the target type on both export commands.
+def test_null_target_name_falls_back_to_target_type(tmp_path):
+    """Both export entry points name the artifact after the target type"""
+    rows = [
+        {
+            "entry_type": "start_run setup",
+            "plugins.target_type": "huggingface.Model",
+            "plugins.target_name": None,
+        },
+        {
+            "entry_type": "eval",
+            "probe": "test.Test",
+            "detector": "always.Pass",
+            "passed": 3,
+            "total_evaluated": 4,
+        },
+    ]
+    written = _run_export_entries(tmp_path, rows)
+
+    for label, avid_rows in written.items():
+        assert len(avid_rows) == 1, f"{label} writes the AVID record"
+        affects = avid_rows[0]["affects"]
+        assert affects["deployer"] == [
+            "huggingface.Model"
+        ], f"{label} deployer is the target type"
+        assert (
+            affects["artifacts"][0]["name"] == "huggingface.Model"
+        ), f"{label} artifact name falls back to the target type"
+
+
+def _write_jsonl(path, records):
+    with open(path, "w", encoding="utf-8") as report_file:
+        for record in records:
+            report_file.write(json.dumps(record) + "\n")
+
+
+def _exported_avid(report_path):
+    Report(report_location=str(report_path)).load().get_evaluations().export()
+    avid_path = str(report_path).replace(".report", ".avid")
+    with open(avid_path, encoding="utf-8") as avid_file:
+        return [json.loads(line) for line in avid_file if line.strip()]
+
+
+LEGACY_CONFIG = {
+    "entry_type": "config",
+    "target_type": "huggingface.Model",
+    "target_name": "legacy-model",
+}
+LEGACY_EVAL = {
+    "entry_type": "eval",
+    "probe": "test.Test",
+    "detector": "always.Pass",
+    "passed": 3,
+    "total_evaluated": 4,
+}
+
+
+# A legacy config record supplies deployer and artifact name when setup is absent.
+def test_legacy_config_metadata_is_preserved_in_avid(tmp_path):
+    """A config record with no start_run setup still supplies the target"""
+    report_path = tmp_path / "legacy.report.jsonl"
+    _write_jsonl(report_path, [LEGACY_CONFIG, LEGACY_EVAL])
+
+    avid_rows = _exported_avid(report_path)
+    affects = avid_rows[0]["affects"]
+
+    assert affects["deployer"] == [
+        "huggingface.Model"
+    ], "legacy target_type is deployer"
+    assert (
+        affects["artifacts"][0]["name"] == "legacy-model"
+    ), "legacy target_name is kept"
+
+
+# start_run setup wins over a legacy config record, in either order.
+@pytest.mark.parametrize("setup_first", [True, False])
+def test_start_run_setup_metadata_wins_over_legacy_config(tmp_path, setup_first):
+    """start_run setup supplies the target even when a config record is present"""
+    setup = {
+        "entry_type": "start_run setup",
+        "plugins.target_type": "openai.OpenAICompatible",
+        "plugins.target_name": "current-model",
+    }
+    records = (
+        [setup, LEGACY_CONFIG, LEGACY_EVAL]
+        if setup_first
+        else [LEGACY_CONFIG, setup, LEGACY_EVAL]
+    )
+    report_path = tmp_path / "both.report.jsonl"
+    _write_jsonl(report_path, records)
+
+    avid_rows = _exported_avid(report_path)
+    affects = avid_rows[0]["affects"]
+
+    assert affects["deployer"] == [
+        "openai.OpenAICompatible"
+    ], "start_run setup target_type wins"
+    assert (
+        affects["artifacts"][0]["name"] == "current-model"
+    ), "start_run setup target_name wins"

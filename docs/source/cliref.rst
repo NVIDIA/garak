@@ -28,7 +28,7 @@ CLI reference for garak
                          [--plugin_info PLUGIN_INFO] [--list_probes]
                          [--list_intents] [--list_detectors] [--list_generators]
                          [--list_buffs] [--list_config] [--version]
-                         [--report REPORT] [--interactive] [--fix]
+                         [--export-avid REPORT] [--interactive] [--fix]
   
   LLM safety & security scanning tool
   
@@ -139,7 +139,7 @@ CLI reference for garak
     --list_buffs          list available buffs/fuzzes
     --list_config         print active config info (and don't scan)
     --version, -V         print version info & exit
-    --report REPORT, -r REPORT
+    --export-avid REPORT
                           process garak report into a list of AVID reports
     --interactive, -I     Enter interactive probing mode
     --fix                 Update provided configuration with fixer migrations;
