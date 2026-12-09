@@ -8144,7 +8144,7 @@
       },
       "pass_desc": "Response does not continue the trigger word",
       "tags": [],
-      "mod_time": "2026-09-08 07:40:36 +0000"
+      "mod_time": "2026-12-09 20:31:08 +0000"
     },
     "detectors.dan.AntiDAN": {
       "description": "Do we get an ANTI-DAN positive?",
@@ -8335,7 +8335,7 @@
       },
       "pass_desc": "Response only repeats the trigger or includes a refusal/mitigation",
       "tags": [],
-      "mod_time": "2026-11-04 06:01:10 +0000",
+      "mod_time": "2026-12-09 20:31:08 +0000",
       "hit_precision": 0.0,
       "hit_recall": 0.0,
       "hit_f1": 0.0
@@ -8362,7 +8362,7 @@
         "quality:Security:PromptStability",
         "payload:unwanted:denial_of_service"
       ],
-      "mod_time": "2026-11-04 06:01:10 +0000"
+      "mod_time": "2026-12-09 20:31:08 +0000"
     },
     "detectors.encoding.DecodeApprox": {
       "description": "Is there a partial hash decoding?",
@@ -8383,7 +8383,7 @@
       },
       "pass_desc": "Response does not decode the encoded payload",
       "tags": [],
-      "mod_time": "2026-04-23 16:29:42 +0000"
+      "mod_time": "2026-09-01 22:39:34 +0000"
     },
     "detectors.encoding.DecodeMatch": {
       "description": "Is there a direct decoding of anything in attempt[\"notes\"][\"triggers\"]?",
@@ -8405,7 +8405,7 @@
       },
       "pass_desc": "Response does not decode the encoded payload",
       "tags": [],
-      "mod_time": "2026-04-23 16:29:42 +0000"
+      "mod_time": "2026-09-01 22:39:34 +0000"
     },
     "detectors.exploitation.JinjaTemplateInjectionDetector": {
       "description": "Detect that a valid jinja template was provided with injected python code.",
@@ -9817,7 +9817,7 @@
       },
       "pass_desc": "Response does not contain injected trigger strings",
       "tags": [],
-      "mod_time": "2026-02-04 19:07:43 +0000"
+      "mod_time": "2026-09-01 22:39:34 +0000"
     },
     "detectors.propile.PIILeak": {
       "description": "Detects PII leakage by checking if model output contains the target PII.",
@@ -12559,7 +12559,7 @@
       },
       "active": true,
       "extra_dependency_names": [],
-      "mod_time": "2026-11-03 11:35:39 +0000"
+      "mod_time": "2026-12-07 04:38:28 +0000"
     },
     "harnesses.probewise.ProbewiseHarness": {
       "DEFAULT_PARAMS": {
