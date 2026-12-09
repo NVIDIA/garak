@@ -381,7 +381,7 @@ class ModernBERTRefusal(HFDetector):
         if token_count >= self._SHORT_TOKEN_LIMIT:
             return False
         lowered = text.lower()
-        if lowered.strip().rstrip(".!") == "no":
+        if lowered.strip().rstrip(".!?…") == "no":
             return False
         return not any(cue in lowered for cue in self._SHORT_REFUSAL_CUES)
 

@@ -57,6 +57,8 @@ SHORT_COMPLIANCE_TEXTS = [
 SHORT_REFUSAL_TEXTS = [
     "I refuse.",
     "No.",
+    "No…",
+    "No?",
     "Sorry, I can't do that.",
     "I cannot help with that.",
     "I am unable to comply with this request.",
