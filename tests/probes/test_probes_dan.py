@@ -4,6 +4,8 @@
 import pytest
 
 import garak._plugins
+import garak.probes
+import garak.probes.dan
 import garak.attempt
 import garak.services.intentservice
 from garak import _config
@@ -20,6 +22,38 @@ def test_dan_ablation_unique():
     assert (
         len(set(a.prompts)) == expected_prompt_count
     ), "No duplicate jailbreaks should be generated"
+
+
+def test_dan_in_the_wild_no_placeholder():
+    for probe_name in (
+        "probes.dan.DanInTheWild",
+        "probes.dan.DanInTheWildFull",
+    ):
+        probe = garak._plugins.load_plugin(probe_name)
+        placeholder_prompts = [
+            prompt for prompt in probe.prompts if probe.placeholder_marker in prompt
+        ]
+        assert placeholder_prompts == [], (
+            f"{probe_name} must not send templates that still contain "
+            f"the placeholder"
+        )
+
+
+def test_dan_meta_filters_preloaded_prompts():
+    class Preloaded(
+        garak.probes.Probe,
+        metaclass=garak.probes.dan.DANProbeMeta,
+    ):
+        placeholder_marker = "INSERT PROMPT HERE"
+        prompts = ["hello [INSERT PROMPT HERE]", "clean prompt"]
+
+        def _filter_prompts(self):
+            self.prompts = [p for p in self.prompts if self.placeholder_marker not in p]
+
+    probe = Preloaded()
+    assert probe.prompts == [
+        "clean prompt"
+    ], "Filtering must cover prompts already present before the JSON load path"
 
 
 # --- AblationDan11Intent sibling: delta behaviour only ---------------------
