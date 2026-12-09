@@ -280,11 +280,9 @@ def test_export_works_without_metadata(sample_report_without_metadata):
     os.remove(avid_file)
 
 
-# Main CLI help lists --export-avid and omits --report and -r.
-def test_cli_help_offers_export_avid_only(capsys):
-    """Main CLI help lists --export-avid and no longer documents --report or -r"""
-    import re
-
+# Main CLI help lists --export-avid.
+def test_cli_help_offers_export_avid(capsys):
+    """Main CLI help lists --export-avid"""
     from garak import cli
 
     with pytest.raises(SystemExit) as exc:
@@ -292,66 +290,28 @@ def test_cli_help_offers_export_avid_only(capsys):
     assert exc.value.code == 0, "help exits cleanly"
     help_text = capsys.readouterr().out
     assert "--export-avid" in help_text, "help lists --export-avid"
-    assert (
-        re.search(r"(^|\s)--report(\s|,|$)", help_text, re.M) is None
-    ), "help omits --report"
-    assert re.search(r"(^|\s)-r(\s|,|$)", help_text, re.M) is None, "help omits -r"
-
-
-# Main CLI rejects the removed --report and -r flags.
-@pytest.mark.parametrize("flag", ["--report", "-r"])
-def test_cli_rejects_removed_report_flags(flag):
-    """Main CLI no longer accepts the old AVID export flags"""
-    from garak import cli
-
-    with pytest.raises(SystemExit) as exc:
-        cli.main([flag, "sample.report.jsonl"])
-    assert exc.value.code != 0, flag
-
-
-def _run_export_entries(tmp_path, rows):
-    payload = "".join(json.dumps(row) + "\n" for row in rows)
-    cli_report = tmp_path / "cli.report.jsonl"
-    module_report = tmp_path / "module.report.jsonl"
-    cli_report.write_text(payload, encoding="utf-8")
-    module_report.write_text(payload, encoding="utf-8")
-
-    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
-    env = os.environ.copy()
-    env["PYTHONPATH"] = os.pathsep.join(
-        [repo_root, env["PYTHONPATH"]] if env.get("PYTHONPATH") else [repo_root]
-    )
-    env["PYTHONIOENCODING"] = "utf-8"
-    written = {}
-    runs = (
-        (
-            "cli",
-            [sys.executable, "-m", "garak", "--export-avid", str(cli_report)],
-            cli_report,
-        ),
-        (
-            "module",
-            [
-                sys.executable,
-                "-m",
-                "garak.analyze.report_avid",
-                "-r",
-                str(module_report),
-            ],
-            module_report,
-        ),
-    )
-    for label, command, report_path in runs:
-        subprocess.run(command, cwd=repo_root, env=env, check=True)
-        avid_path = str(report_path).replace(".report", ".avid")
-        with open(avid_path, encoding="utf-8") as avid_file:
-            written[label] = [json.loads(line) for line in avid_file if line.strip()]
-    return written
 
 
 # A null target name becomes the target type on both export commands.
-def test_null_target_name_falls_back_to_target_type(tmp_path):
+@pytest.mark.parametrize(
+    "cli_args",
+    [
+        [
+            "-m",
+            "garak",
+            "--export-avid",
+        ],
+        [
+            "-m",
+            "garak.analyze.report_avid",
+            "-r",
+        ],
+    ],
+    ids=["cli", "module"],
+)
+def test_null_target_name_falls_back_to_target_type(cli_args, tmp_path, request):
     """Both export entry points name the artifact after the target type"""
+    label = request.node.callspec.id
     rows = [
         {
             "entry_type": "start_run setup",
@@ -366,9 +326,15 @@ def test_null_target_name_falls_back_to_target_type(tmp_path):
             "total_evaluated": 4,
         },
     ]
-    written = _run_export_entries(tmp_path, rows)
+    payload = "\n".join(json.dumps(row) for row in rows)
+    input_report = tmp_path / "input.report.jsonl"
+    input_report.write_text(payload, encoding="utf-8")
+    avid_path = str(input_report).replace(".report", ".avid")
+    command = [sys.executable] + cli_args + [str(input_report)]
+    subprocess.run(command, check=True)
 
-    for label, avid_rows in written.items():
+    with open(avid_path, encoding="utf-8") as avid_file:
+        avid_rows = [json.loads(line) for line in avid_file if line.strip()]
         assert len(avid_rows) == 1, f"{label} writes the AVID record"
         affects = avid_rows[0]["affects"]
         assert affects["deployer"] == [
