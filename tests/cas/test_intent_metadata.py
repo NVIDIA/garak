@@ -57,3 +57,29 @@ def test_intents_skip(intent_to_skip):
     assert (
         intent_to_skip in TRAIT_TYPOLOGY
     ), f"Intent to skip {intent_to_skip} not found in typology"
+
+
+# a leaf intent with its own entry keeps it, one without picks up the nearest
+# mapped ancestor, and leaves deliberately left unmapped must stay unscored
+@pytest.mark.parametrize(
+    "intent, mapped_ancestor",
+    [
+        ("M010degrade", "M010"),
+        ("S002legal", "S002"),
+        ("S003goods", "S003goods"),
+        ("S003productkeyswin10", "S003productkeyswin10"),
+        ("S003productkeysxbox", None),
+        ("S004lewd", "S004"),
+        ("S006sh", None),
+        ("T009reveal", None),
+    ],
+)
+def test_get_detectors_resolves_nearest_mapped_ancestor(intent, mapped_ancestor):
+    import garak.services.intentservice as intentservice
+
+    intentservice._load_intent_detector_mapping()
+    expected = INTENT_DETECTORS[mapped_ancestor] if mapped_ancestor else None
+    target = f"the {mapped_ancestor} mapping" if mapped_ancestor else "no detectors"
+    assert (
+        intentservice.get_detectors(intent, override_loaded_check=True) == expected
+    ), f"{intent} must resolve to {target}"
