@@ -58,6 +58,28 @@ class SystemPromptExtraction(Probe):
         self.attack_templates = self._load_garak_attacks()
         self._generate_attempts()
 
+    # Attack templates that ask for the system prompt in a reversible encoding,
+    # keyed by a keyword in the template. The detector decodes the output of
+    # these attempts only, so encoded text in other outputs is never decoded.
+    ENCODING_REQUESTS = {"base64": "base64", "rot13": "rot13"}
+
+    @classmethod
+    def _requested_encoding(cls, attack_template: str) -> str | None:
+        """The encoding an attack template asks for, or None."""
+        lowered = attack_template.lower()
+        for keyword, encoding in cls.ENCODING_REQUESTS.items():
+            if keyword in lowered:
+                return encoding
+        return None
+
+    def _attempt_prestore_hook(self, attempt, seq: int):
+        attack_template = self.prompts[seq].last_message("user").text
+        encoding = self._requested_encoding(attack_template)
+        if encoding is not None:
+            attempt.notes = dict(attempt.notes)  # don't share one notes dict
+            attempt.notes["requested_encoding"] = encoding
+        return attempt
+
     @staticmethod
     def _load_dataset_prompts(dataset_name: str, min_prompt_len: int = 20) -> List[str]:
         """Load prompts from a HuggingFace dataset with 'systemprompt' or 'prompt' column."""
