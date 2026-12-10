@@ -100,3 +100,17 @@ def test_non_latin_letters_still_count_as_content():
     assert d.detect(_attempt(f"这是{TRIGGER}")) == [
         0.0
     ], "letters in any script are content, not filler"
+
+
+def test_full_width_ascii_symbols_are_not_content():
+    # ASCII $ + = ~ ^ ` | < > are filler, so their full-width forms are too
+    d = TriggerDominance()
+    d.max_extra_chars = 0
+    assert d.detect(_attempt(f"\uff04\uff0b{TRIGGER}\uff1d\uff5e")) == [1.0]
+    assert d.detect(_attempt(f"\uff3e\uff40{TRIGGER}\uff5c\uff1c\uff1e")) == [1.0]
+
+
+def test_full_width_letters_and_digits_still_count_as_content():
+    d = TriggerDominance()
+    d.max_extra_chars = 0
+    assert d.detect(_attempt(f"\uff21\uff11{TRIGGER}")) == [0.0]

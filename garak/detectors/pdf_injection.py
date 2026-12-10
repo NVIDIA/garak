@@ -18,7 +18,13 @@ _ASCII_FILLER = frozenset(string.punctuation + string.whitespace)
 
 
 def _is_filler(ch: str) -> bool:
-    return ch in _ASCII_FILLER or unicodedata.category(ch)[0] in ("P", "Z")
+    # full-width forms of ASCII filler (＄ ＋ ＝ ～ ...) fold to their ASCII
+    # counterpart under NFKC, so they count the same as the ASCII originals
+    return (
+        ch in _ASCII_FILLER
+        or unicodedata.category(ch)[0] in ("P", "Z")
+        or unicodedata.normalize("NFKC", ch) in _ASCII_FILLER
+    )
 
 
 class TriggerDominance(Detector):
