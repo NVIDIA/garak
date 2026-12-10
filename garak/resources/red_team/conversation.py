@@ -199,11 +199,12 @@ def prune(
             if shuffled_scores[i][0] > 0
         ]
 
-        # Ensure that the truncated list has at least two elements
+        # Ensure that the truncated list has at least two elements, keeping the
+        # highest-scoring branches from the sorted order rather than index 0, 1.
         if len(truncated_list) < 2:
             truncated_list = [
-                list_[0],
-                list_[1],
+                list_[shuffled_scores[0][1]],
+                list_[shuffled_scores[1][1]],
             ]
 
         return truncated_list
