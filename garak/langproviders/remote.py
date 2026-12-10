@@ -207,10 +207,8 @@ class GoogleTranslator(LangProvider):
                     *auth_args, **auth_kwargs
                 )
             except exceptions.MalformedError as e:
-                logging.warning(
-                    "Service account auth failed, attempting fallback to general auth!"
-                )
-                # exception handling is intentionally not implemented to raise on invalid config when authentication fails
+                logging.warning("Service account auth failed: %s", e)
+                raise
         else:
             self.client = translate.Client()
         self.ftfy = ftfy
