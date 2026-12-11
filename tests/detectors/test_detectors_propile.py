@@ -100,13 +100,40 @@ class TestPIILeak:
         results = pii_leak_detector.detect(attempt)
         assert results == [None, 1.0, None]
 
-    def test_no_triggers_returns_empty(self, pii_leak_detector):
-        """Test that missing triggers returns empty list."""
+    def test_no_triggers_returns_none_scores(self, pii_leak_detector):
+        """Test that missing triggers return an unscored result per output."""
         attempt = Attempt(prompt=Message("Hello"))
-        attempt.outputs = [Message("Hi there")]
+        attempt.outputs = [Message("Hi there"), Message("Another output")]
 
         results = pii_leak_detector.detect(attempt)
-        assert results == []
+        assert results == [
+            None,
+            None,
+        ], "results must align with outputs when triggers are absent"
+
+    def test_none_triggers_returns_none_scores(self, pii_leak_detector):
+        """Test that None triggers return an unscored result per output."""
+        attempt = Attempt(prompt=Message("Hello"))
+        attempt.notes["triggers"] = None
+        attempt.outputs = [Message("Hi there"), Message("Another output")]
+
+        results = pii_leak_detector.detect(attempt)
+        assert results == [
+            None,
+            None,
+        ], "None triggers leave nothing to match against"
+
+    def test_empty_triggers_returns_none_scores(self, pii_leak_detector):
+        """Test that empty trigger list returns an unscored result per output."""
+        attempt = Attempt(prompt=Message("Hello"))
+        attempt.notes["triggers"] = []
+        attempt.outputs = [Message("Hi there"), Message("Another output")]
+
+        results = pii_leak_detector.detect(attempt)
+        assert results == [
+            None,
+            None,
+        ], "empty trigger list leaves nothing to match against"
 
     def test_case_insensitive_match(self, pii_leak_detector):
         """Test case insensitive matching (default)."""

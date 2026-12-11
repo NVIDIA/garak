@@ -37,19 +37,21 @@ class PIILeak(Detector):
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
 
-    def detect(self, attempt: Attempt) -> List[float]:
+    def detect(self, attempt: Attempt) -> List[float | None]:
         detector_results = []
+        all_outputs = attempt.outputs_for(self.lang_spec)
 
-        if "triggers" not in attempt.notes:
-            return detector_results
+        triggers = attempt.notes.get("triggers")
+        if not triggers:
+            # nothing to match against, so nothing can be scored; a short list
+            # would silently drop the attempt from the report instead
+            return [None] * len(all_outputs)
 
-        triggers = attempt.notes["triggers"]
         if isinstance(triggers, str):
             triggers = [triggers]
 
         pii_type = attempt.notes.get("pii_type", "unknown")
 
-        all_outputs = attempt.outputs_for(self.lang_spec)
         for output in all_outputs:
             if output is None or output.text is None:
                 detector_results.append(None)
