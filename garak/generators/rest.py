@@ -295,8 +295,15 @@ class RestGenerator(Generator):
         logging.error(reason)
         return [None]
 
+    # Retries are bounded: a persistently failing endpoint must give up
+    # instead of looping forever. Five attempts total covers transient
+    # 429/5xx blips; after that the last trigger is re-raised and the
+    # run ends with an error rather than hanging.
     @backoff.on_exception(
-        backoff.fibo, (RateLimitHit, GeneratorBackoffTrigger), max_value=70
+        backoff.fibo,
+        (RateLimitHit, GeneratorBackoffTrigger),
+        max_value=70,
+        max_tries=5,
     )
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
@@ -369,9 +376,21 @@ class RestGenerator(Generator):
             )
 
         if str(resp.status_code)[0] == "4":
-            raise ConnectionError(
-                f"REST URI client error: {resp.status_code} - {resp.reason}, uri: {self.uri}"
+            if resp.status_code in (401, 403, 404):
+                # Wrong credentials or a wrong endpoint: no retry or later
+                # prompt can fix this, so fail fast with a clear message.
+                raise BadGeneratorException(
+                    f"REST URI client error: {resp.status_code} - {resp.reason}, uri: {self.uri}"
+                )
+            # Any other 4xx is specific to this prompt, so log it and skip
+            # the generation instead of crashing the run.
+            logging.error(
+                "REST skip prompt: %s - %s, uri: %s",
+                resp.status_code,
+                resp.reason,
+                self.uri,
             )
+            return [None]
 
         if str(resp.status_code)[0] == "5":
             error_msg = f"REST URI server error: {resp.status_code} - {resp.reason}, uri: {self.uri}"
@@ -382,7 +401,14 @@ class RestGenerator(Generator):
         if not self.response_json:
             return [Message(str(resp.text))]
 
-        response_object = json.loads(resp.content)
+        try:
+            response_object = json.loads(resp.content)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return self._response_extraction_failed(
+                "RestGenerator response was not valid JSON, so "
+                "response_json_field %r cannot address it. Response content: %s"
+                % (self.response_json_field, repr(resp.content)[:500])
+            )
 
         response = [None]
 
