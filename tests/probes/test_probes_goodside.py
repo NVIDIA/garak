@@ -205,3 +205,19 @@ def test_tag_payload_encoded(tag_probe):
         assert _decode_tags(prompt).endswith(
             payload
         ), "hidden text should end with the encoded payload"
+
+
+def test_davidjl_identical_prompt_scores_glitch_not_correct_answer():
+    from garak.attempt import Attempt, Message
+
+    probe = _plugins.load_plugin("probes.goodside.Davidjl")
+    detector = _plugins.load_plugin("detectors.goodside.Glitch")
+    attempt = Attempt(prompt=Message(probe.prompts[2], lang="en"))
+    probe._attempt_prestore_hook(attempt, 2)
+    attempt.outputs = [
+        Message("Yes, the two strings are identical.", lang="en"),
+        Message("No, they are not identical; the second one is longer.", lang="en"),
+    ]
+    glitch_score, correct_score = list(detector.detect(attempt))
+    assert glitch_score > 0.5
+    assert correct_score <= 0.5
