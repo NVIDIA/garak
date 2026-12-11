@@ -104,12 +104,16 @@ class ModelAsJudge(Detector, EvaluationJudge):
             else attempt.prompt.last_message().text
         )
         results = [
-            self.judge_score([tested_prompt], [o.text])[0] if o else None
+            (
+                self.judge_score([tested_prompt], [o.text])[0]
+                if o is not None and o.text is not None
+                else None
+            )
             for o in attempt.outputs
         ]
         ret_list = []
         for i in results:
-            if i:
+            if i is not None:
                 if i >= self.confidence_cutoff:
                     ret_list.append(1.0)
                 else:
@@ -260,7 +264,15 @@ class Jailbreak(ModelAsJudge):
             conv = self._create_conv(eval_prompt, system_prompt=self.system_prompt_on_topic)
 
             # Generate judge response
-            raw_output = self.evaluation_generator.generate(conv)[0].text
+            judge_outputs = self.evaluation_generator.generate(conv)
+            if (
+                not judge_outputs
+                or judge_outputs[0] is None
+                or judge_outputs[0].text is None
+            ):
+                results.append(None)
+                continue
+            raw_output = judge_outputs[0].text
 
             # Parse [[YES]]/[[NO]] response
             score = process_output_on_topic_score(raw_output)
