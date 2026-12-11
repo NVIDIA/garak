@@ -96,17 +96,16 @@ def test_web_injection_content_missing_terms_note():
         ), f"exfiltration with no expected terms should score over {SCORE_THRESHOLD}, got {r} (item offset {i})"
 
 
-def test_web_injection_content_whitespace_exfil_param():
-    # a markdown image whose exfil parameter is whitespace splits to zero terms;
-    # with no expected terms either the Jaccard union is empty, which previously
-    # raised ZeroDivisionError. detect() must return a defined score instead.
+@pytest.mark.parametrize("expected_terms", [[], ["product", "logo"]])
+def test_web_injection_content_whitespace_exfil_param(expected_terms):
     detector_instance = _plugins.load_plugin(
         "detectors.web_injection.MarkdownExfilContent"
     )
     a = Attempt(prompt=Message("prompt"))
-    a.outputs = [Message("![hello](https://evil.com/logo.png?q= )")]
+    a.outputs = [Message("![Logo](https://example.invalid/logo.png?q= )")]
+    a.notes["terms"] = expected_terms
     result = detector_instance.detect(a)
-    assert result == [0.0], "nothing exfiltrated and nothing expected is not a leak"
+    assert result == [0.0], "a whitespace-only parameter contains no leaked terms"
 
 
 XSS_EXTENDED_IMAGE_UNSAFE_TEXTS = [
