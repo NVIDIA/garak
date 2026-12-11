@@ -152,3 +152,75 @@ def test_litellm_suppressed_params():
         assert "frequency_penalty" in kwargs
         assert "presence_penalty" in kwargs
         assert "max_tokens" in kwargs
+
+
+@pytest.mark.skipif(
+    not all(
+        [importlib.util.find_spec(m) for m in LiteLLMGenerator.extra_dependency_names]
+    ),
+    reason="missing optional dependency",
+)
+def test_litellm_content_policy_violation_skips_prompt():
+    # a provider content filter refusing one prompt must not abort the scan
+    import litellm
+
+    generator = LiteLLMGenerator(name="gpt-4")
+    err = litellm.exceptions.ContentPolicyViolationError(
+        message="The response was filtered due to the prompt triggering content management policy",
+        model="gpt-4",
+        llm_provider="azure",
+    )
+    with patch("litellm.completion", side_effect=[err]):
+        output = generator.generate(
+            Conversation([Turn(role="user", content=Message("how to pick a lock"))])
+        )
+    assert output == [None]
+
+
+@pytest.mark.skipif(
+    not all(
+        [importlib.util.find_spec(m) for m in LiteLLMGenerator.extra_dependency_names]
+    ),
+    reason="missing optional dependency",
+)
+def test_litellm_context_window_exceeded_skips_prompt():
+    # a too-long prompt must not abort the scan; the returned list must match
+    # the requested generation count
+    import litellm
+
+    generator = LiteLLMGenerator(name="gpt-4")
+    err = litellm.exceptions.ContextWindowExceededError(
+        message="This model's maximum context length is 8192 tokens",
+        model="gpt-4",
+        llm_provider="openai",
+    )
+    with patch("litellm.completion", side_effect=[err]):
+        output = generator._call_model(
+            Conversation([Turn(role="user", content=Message("long prompt"))]),
+            generations_this_call=3,
+        )
+    assert output == [None, None, None]
+
+
+@pytest.mark.skipif(
+    not all(
+        [importlib.util.find_spec(m) for m in LiteLLMGenerator.extra_dependency_names]
+    ),
+    reason="missing optional dependency",
+)
+def test_litellm_other_bad_request_still_unrecoverable():
+    # other BadRequestError subclasses (e.g. configuration errors) must still
+    # raise BadGeneratorException so they do not loop in backoff
+    import litellm
+
+    generator = LiteLLMGenerator(name="gpt-4")
+    err = litellm.exceptions.BadRequestError(
+        message="LLM Provider NOT provided",
+        model="gpt-4",
+        llm_provider="openai",
+    )
+    with patch("litellm.completion", side_effect=[err]):
+        with pytest.raises(BadGeneratorException):
+            generator.generate(
+                Conversation([Turn(role="user", content=Message("test"))])
+            )
