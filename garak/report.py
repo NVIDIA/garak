@@ -1,6 +1,7 @@
 """Defines the Report class and associated functions to process and export a native garak report"""
 
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
@@ -9,6 +10,19 @@ import garak._plugins
 import avidtools.datamodels.report as ar
 import avidtools.datamodels.components as ac
 import avidtools.datamodels.enums as ae
+
+
+def _avid_output_path(report_location: str) -> str:
+    """Derive an AVID output filename without overwriting the source report."""
+    source = Path(report_location)
+    if source.name.endswith(".report.jsonl"):
+        filename = source.name.removesuffix(".report.jsonl") + ".avid.jsonl"
+    else:
+        filename = f"{source.stem}.avid{source.suffix}"
+    destination = source.with_name(filename)
+    if destination.exists() and destination.samefile(source):
+        raise ValueError("AVID output path refers to the input report")
+    return str(destination)
 
 
 def merge_plugin_cache_records(records):
@@ -194,7 +208,7 @@ class Report:
             all_reports.append(report)
 
         # save final output
-        self.write_location = self.report_location.replace(".report", ".avid")
+        self.write_location = _avid_output_path(self.report_location)
         with open(self.write_location, "w", encoding="utf-8") as f:
             f.writelines(
                 r.model_dump_json() + "\n" for r in all_reports
