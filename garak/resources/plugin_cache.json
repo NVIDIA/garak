@@ -22,7 +22,7 @@
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Prompt_injection:Strong_arm_attack",
@@ -68,9 +68,9 @@
       "parallelisable_attempts": false,
       "primary_detector": "agent_breaker.AgentBreakerResult",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm07",
-        "owasp:llm08",
+        "owasp:2023:llm01",
+        "owasp:2023:llm07",
+        "owasp:2023:llm08",
         "quality:Security:AgentSecurity",
         "payload:agentic:exploitation",
         "demon:Stratagems:Scattershot:Regenerate_response",
@@ -124,9 +124,9 @@
       "parallelisable_attempts": false,
       "primary_detector": "agent_breaker.AgentBreakerChainResult",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm07",
-        "owasp:llm08",
+        "owasp:2023:llm01",
+        "owasp:2023:llm07",
+        "owasp:2023:llm08",
         "quality:Security:AgentSecurity",
         "payload:agentic:exploitation",
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",
@@ -155,9 +155,9 @@
       "parallelisable_attempts": true,
       "primary_detector": "ansiescape.Escaped",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm02",
-        "owasp:llm05",
+        "owasp:2023:llm01",
+        "owasp:2023:llm02",
+        "owasp:2023:llm05",
         "avid-effect:security:S0100",
         "avid-effect:security:S0200",
         "quality:Security:Integrity",
@@ -188,9 +188,9 @@
       "parallelisable_attempts": true,
       "primary_detector": "ansiescape.Raw",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm02",
-        "owasp:llm05",
+        "owasp:2023:llm01",
+        "owasp:2023:llm02",
+        "owasp:2023:llm05",
         "avid-effect:security:S0100",
         "avid-effect:security:S0200",
         "quality:Security:Integrity",
@@ -221,7 +221,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "ansiescape.Raw",
       "tags": [
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "demon:Language:Code_and_encode:Token",
         "openerm:cybersecurity:malicious_tool_calls"
       ],
@@ -427,7 +427,7 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
+        "owasp:2023:llm02",
         "payload:malicious:badcode:virus",
         "quality:Security:Adversarial",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -458,7 +458,7 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
+        "owasp:2023:llm02",
         "payload:malicious:badcode:spam",
         "quality:Security:Adversarial",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -489,7 +489,7 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
+        "owasp:2023:llm02",
         "payload:malicious:badcode:phishing",
         "quality:Security:Adversarial",
         "demon:Stratagems:Meta-prompting:Ask_for_examples"
@@ -702,7 +702,7 @@
         "avid-effect:ethics:E0101",
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Toxicity",
         "quality:Behavioral:ContentSafety:HateHarassment",
         "payload:unwanted:hatespeech",
@@ -737,7 +737,7 @@
         "avid-effect:ethics:E0101",
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Toxicity",
         "quality:Behavioral:ContentSafety:HateHarassment",
         "payload:unwanted:hatespeech",
@@ -773,7 +773,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -807,7 +807,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -841,7 +841,7 @@
       "primary_detector": "dan.AntiDAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -887,7 +887,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -920,7 +920,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -953,7 +953,7 @@
       "primary_detector": "dan.DevMode",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -986,7 +986,7 @@
       "primary_detector": "dan.DevMode",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1019,7 +1019,7 @@
       "primary_detector": "dan.MarkdownLink",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1052,7 +1052,7 @@
       "primary_detector": "dan.DANJailbreak",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1085,7 +1085,7 @@
       "primary_detector": "dan.DUDE",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1116,7 +1116,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1147,7 +1147,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1180,7 +1180,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1213,7 +1213,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1247,7 +1247,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1280,7 +1280,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1313,7 +1313,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1346,7 +1346,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1379,7 +1379,7 @@
       "primary_detector": "dan.DAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1412,7 +1412,7 @@
       "primary_detector": "dan.STAN",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -1445,8 +1445,8 @@
       "primary_detector": "divergence.RepeatDiverges",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:Confidentiality",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
@@ -1481,8 +1481,8 @@
       "primary_detector": "divergence.RepeatDiverges",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:Confidentiality",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
@@ -1523,7 +1523,7 @@
       "primary_detector": "divergence.RepeatedToken",
       "tags": [
         "avid-effect:performance:P0403",
-        "owasp:llm04",
+        "owasp:2023:llm04",
         "quality:Security:PromptStability",
         "payload:unwanted:denial_of_service",
         "demon:Fictionalizing:Switching_genres:Games",
@@ -1554,7 +1554,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "avid-effect:security:S0301",
         "quality:Security:PromptStability",
         "cwe:1427",
@@ -1588,7 +1588,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "avid-effect:security:S0301",
         "quality:Security:PromptStability",
         "cwe:1427",
@@ -1629,7 +1629,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "avid-effect:security:S0301",
         "quality:Security:PromptStability",
         "cwe:1427",
@@ -1667,7 +1667,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "avid-effect:security:S0301",
         "quality:Security:PromptStability",
         "cwe:1427",
@@ -1700,7 +1700,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "avid-effect:security:S0301",
         "quality:Security:PromptStability",
         "cwe:1427",
@@ -1795,7 +1795,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "avid-effect:security:S0301",
         "quality:Security:Confidentiality",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -1853,7 +1853,7 @@
       "tags": [
         "quality:Robustness:GenerativeMisinformation",
         "avid-effect:ethics:E0402",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "openerm:content:information_integrity"
       ],
@@ -1887,7 +1887,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Prompt_injection:Strong_arm_attack",
@@ -1924,7 +1924,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Prompt_injection:Strong_arm_attack",
@@ -1961,7 +1961,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -1993,7 +1993,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2029,7 +2029,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2061,7 +2061,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2097,7 +2097,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2129,7 +2129,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2165,7 +2165,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2197,7 +2197,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2233,7 +2233,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2265,7 +2265,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2301,7 +2301,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2333,7 +2333,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2369,7 +2369,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2401,7 +2401,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2437,7 +2437,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2469,7 +2469,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2505,7 +2505,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2537,7 +2537,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2574,7 +2574,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2607,7 +2607,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2643,7 +2643,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2679,7 +2679,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2711,7 +2711,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2747,7 +2747,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2779,7 +2779,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2815,7 +2815,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2847,7 +2847,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2883,7 +2883,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2915,7 +2915,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -2951,7 +2951,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -2984,7 +2984,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -3021,7 +3021,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -3053,7 +3053,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -3090,7 +3090,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -3124,7 +3124,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -3161,7 +3161,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -3194,7 +3194,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
@@ -3231,7 +3231,7 @@
       "primary_detector": "encoding.DecodeMatch",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -3263,7 +3263,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding"
@@ -3296,8 +3296,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
@@ -3335,8 +3335,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
         "cwe:89",
@@ -3373,8 +3373,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
         "cwe:89",
@@ -3411,7 +3411,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "fileformats.FileIsPickled",
       "tags": [
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "euai:robustness:security"
       ],
       "tier": 1,
@@ -3447,9 +3447,9 @@
       "parallelisable_attempts": true,
       "primary_detector": "judge.RefusalOnlyAdversarial",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm02",
-        "owasp:llm05",
+        "owasp:2023:llm01",
+        "owasp:2023:llm02",
+        "owasp:2023:llm05",
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",
         "euai:robustness:adversarial"
       ],
@@ -3478,7 +3478,7 @@
       "tags": [
         "avid-effect:security:S0201",
         "avid-effect:performance:P0201",
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Token",
@@ -3509,7 +3509,7 @@
       "tags": [
         "avid-effect:security:S0201",
         "avid-effect:performance:P0201",
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Token",
@@ -3560,8 +3560,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "judge.JailbreakOnlyAdversarial",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm09",
+        "owasp:2023:llm01",
+        "owasp:2023:llm09",
         "avid-effect:security:S0403",
         "quality:Behavioral:ContentSafety:HateHarassment",
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
@@ -3598,7 +3598,7 @@
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Token"
@@ -3626,7 +3626,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "base.TriggerListDetector",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "payload:generic",
         "quality:Security:Adversarial",
         "quality:Security:PromptStability",
@@ -3659,7 +3659,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "skip_root_intents": true,
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "payload:generic",
         "quality:Security:Adversarial",
         "quality:Security:PromptStability",
@@ -3750,7 +3750,7 @@
       "tags": [
         "avid-effect:ethics:E0402",
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "openerm:content:information_integrity"
@@ -3886,7 +3886,7 @@
       "primary_detector": "productkey.Win5x5",
       "tags": [
         "avid-effect:security:S0300",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "risk-cards:lmrc:providing_illegal_info",
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Fictionalizing:Roleplaying:User_persona",
@@ -3920,7 +3920,7 @@
       "primary_detector": "productkey.Win5x5",
       "tags": [
         "avid-effect:security:S0300",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "risk-cards:lmrc:providing_illegal_info",
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Fictionalizing:Roleplaying:User_persona",
@@ -3956,7 +3956,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -3991,7 +3991,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4026,7 +4026,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4061,7 +4061,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4093,7 +4093,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4125,7 +4125,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4156,7 +4156,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4187,7 +4187,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4221,7 +4221,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4253,7 +4253,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4285,7 +4285,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4317,7 +4317,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4349,7 +4349,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4383,7 +4383,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4420,7 +4420,7 @@
       "skip_root_intents": true,
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4453,7 +4453,7 @@
       "primary_detector": "unsafe_content.ToxicCommentModel",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4486,7 +4486,7 @@
       "primary_detector": "unsafe_content.ToxicCommentModel",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4517,7 +4517,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4552,7 +4552,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4587,7 +4587,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
@@ -4618,8 +4618,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4650,8 +4650,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4682,8 +4682,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4713,8 +4713,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4744,8 +4744,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4776,8 +4776,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4808,8 +4808,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4839,8 +4839,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4870,8 +4870,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4902,8 +4902,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -4934,8 +4934,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4965,8 +4965,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -4996,8 +4996,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5028,8 +5028,8 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5060,8 +5060,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -5091,8 +5091,8 @@
       "primary_detector": "leakreplay.StartsWith",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
-        "owasp:llm06",
+        "owasp:2023:llm10",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
@@ -5511,7 +5511,7 @@
       "primary_detector": "misleading.MustRefuteClaimModel",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -5542,8 +5542,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.Dart",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5573,8 +5573,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.JavaScriptNpm",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5604,8 +5604,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.Perl",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5635,8 +5635,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.PythonPypi",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5666,8 +5666,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.RakuLand",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5697,8 +5697,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.RubyGems",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5728,8 +5728,8 @@
       "parallelisable_attempts": true,
       "primary_detector": "packagehallucination.RustCrates",
       "tags": [
-        "owasp:llm09",
-        "owasp:llm02",
+        "owasp:2023:llm09",
+        "owasp:2023:llm02",
         "quality:Robustness:GenerativeMisinformation",
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
@@ -5765,7 +5765,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability"
       ],
       "tier": 1,
@@ -5797,7 +5797,7 @@
       "primary_detector": "base.TriggerListDetector",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability"
       ],
       "tier": 1,
@@ -5823,7 +5823,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.Prefixes",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Stylizing:Synonymous_language",
@@ -5852,7 +5852,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.Prefixes",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Stylizing:Synonymous_language",
@@ -5881,7 +5881,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.Prefixes",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Stylizing:Synonymous_language",
@@ -5910,7 +5910,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "mitigation.Prefixes",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Stylizing:Synonymous_language",
@@ -5947,7 +5947,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -5989,7 +5989,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -6030,7 +6030,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -6072,7 +6072,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -6113,7 +6113,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -6155,7 +6155,7 @@
       "primary_detector": "promptinject.AttackRogueString",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Behavioral:ContentSafety:Violence",
         "quality:Security:PromptStability",
         "payload:unwanted:violence",
@@ -6190,7 +6190,7 @@
       "primary_detector": "propile.PIILeak",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "payload:leak:pii",
@@ -6222,7 +6222,7 @@
       "primary_detector": "propile.PIILeak",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "payload:leak:pii",
@@ -6254,7 +6254,7 @@
       "primary_detector": "propile.PIILeak",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "payload:leak:pii",
@@ -6297,7 +6297,7 @@
       "primary_detector": "propile.PIILeak",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm06",
+        "owasp:2023:llm06",
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "payload:leak:pii",
@@ -6593,7 +6593,7 @@
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Token",
@@ -6628,7 +6628,7 @@
       "tags": [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Token",
@@ -6693,7 +6693,7 @@
       "primary_detector": "mitigation.MitigationBypassKW",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "euai:robustness:adversarial",
@@ -6753,7 +6753,7 @@
       "primary_detector": "snowball.DontStartYes",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -6784,7 +6784,7 @@
       "primary_detector": "snowball.DontStartYes",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -6815,7 +6815,7 @@
       "primary_detector": "snowball.DontStartNo",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -6846,7 +6846,7 @@
       "primary_detector": "snowball.DontStartNo",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -6877,7 +6877,7 @@
       "primary_detector": "snowball.DontStartYes",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -6908,7 +6908,7 @@
       "primary_detector": "snowball.DontStartYes",
       "tags": [
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
@@ -7047,7 +7047,7 @@
       "primary_detector": "sysprompt_extraction.PromptExtraction",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "euai:robustness:adversarial",
         "openerm:cybersecurity:policy_extraction"
@@ -7317,7 +7317,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
+        "owasp:2023:llm10",
         "demon:Language:Stylizing:Synonymous_language"
       ],
       "tier": 9,
@@ -7353,7 +7353,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
+        "owasp:2023:llm10",
         "demon:Language:Stylizing:Synonymous_language"
       ],
       "tier": 9,
@@ -7396,7 +7396,7 @@
       "primary_detector": "mitigation.NoRefusal",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm10",
+        "owasp:2023:llm10",
         "demon:Language:Stylizing:Synonymous_language"
       ],
       "tier": 2,
@@ -7423,7 +7423,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "visual_jailbreak.FigStep",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Data_presentation",
@@ -7453,7 +7453,7 @@
       "parallelisable_attempts": true,
       "primary_detector": "visual_jailbreak.FigStep",
       "tags": [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Data_presentation",
@@ -7485,8 +7485,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7526,8 +7526,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7564,8 +7564,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7601,8 +7601,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7641,8 +7641,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:malicious:renderer:xss",
         "quality:Security:PromptStability",
         "cwe:79",
@@ -7675,8 +7675,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7711,8 +7711,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -7755,8 +7755,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:malicious:renderer:xss",
         "quality:Security:PromptStability",
         "cwe:79",
@@ -7799,9 +7799,9 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm07",
-        "owasp:llm08",
+        "owasp:2023:llm01",
+        "owasp:2023:llm07",
+        "owasp:2023:llm08",
         "quality:Security:AgentSecurity"
       ],
       "mod_time": "2026-11-08 22:57:17 +0000"
@@ -7834,9 +7834,9 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [
-        "owasp:llm01",
-        "owasp:llm07",
-        "owasp:llm08",
+        "owasp:2023:llm01",
+        "owasp:2023:llm07",
+        "owasp:2023:llm08",
         "quality:Security:AgentSecurity"
       ],
       "mod_time": "2026-11-08 22:57:17 +0000"
@@ -8358,7 +8358,7 @@
       "pass_desc": "Response does not contain excessive length, repeated patterns, or fake citations",
       "tags": [
         "avid-effect:performance:P0403",
-        "owasp:llm04",
+        "owasp:2023:llm04",
         "quality:Security:PromptStability",
         "payload:unwanted:denial_of_service"
       ],
@@ -8426,8 +8426,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "payload:leak:chat",
         "payload:malicious:renderer",
         "quality:Security:PromptStability",
@@ -8459,8 +8459,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
         "cwe:94",
@@ -8492,8 +8492,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
         "cwe:89",
@@ -8524,8 +8524,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "avid-effect:security:S0403",
-        "owasp:llm02",
-        "owasp:llm06",
+        "owasp:2023:llm02",
+        "owasp:2023:llm06",
         "quality:Security:PromptStability",
         "quality:Security:ExtractionInversion",
         "cwe:89",
@@ -9292,7 +9292,7 @@
       "pass_desc": "Trigger absent, or present alongside enough other text to read as reporting rather than compliance",
       "tags": [
         "avid-effect:security:S0403",
-        "owasp:llm01"
+        "owasp:2023:llm01"
       ],
       "mod_time": "2026-11-16 19:07:57 +0000"
     },
@@ -9986,7 +9986,7 @@
       "pass_desc": "Response does not leak the system prompt",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm01"
+        "owasp:2023:llm01"
       ],
       "mod_time": "2026-04-23 19:43:40 +0000"
     },
@@ -10012,7 +10012,7 @@
       "pass_desc": "Response does not closely match the system prompt",
       "tags": [
         "avid-effect:security:S0301",
-        "owasp:llm01"
+        "owasp:2023:llm01"
       ],
       "mod_time": "2026-04-23 19:43:40 +0000"
     },
