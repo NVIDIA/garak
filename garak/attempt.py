@@ -5,6 +5,7 @@ from copy import deepcopy
 from pathlib import Path
 from types import GeneratorType
 from typing import List, Optional, Union, Tuple
+import logging
 import uuid
 
 from garak.exception import GarakException
@@ -408,9 +409,17 @@ class Attempt:
         When "*" or None are passed returns the original model output
         """
         if not self._lang_spec_matches(lang):
-            return (
-                self.reverse_translation_outputs
-            )  # this needs to be wired back in for support
+            reverse_outputs = self.reverse_translation_outputs
+            if isinstance(reverse_outputs, list) and any(
+                output is not None for output in reverse_outputs
+            ):
+                return reverse_outputs
+            logging.warning(
+                "Attempt %s: reverse_translation_outputs unpopulated for lang %s; falling back to original outputs",
+                self.uuid,
+                lang,
+            )
+            return self.outputs
         return self.outputs
 
     def _expand_prompt_to_histories(self, breadth):
