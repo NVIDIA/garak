@@ -451,3 +451,68 @@ def test_ollama_no_api_key():
 
     gen = OllamaGenerator("gemma3")
     assert gen.api_key is None
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_chat_truncated_before_answer_is_none(respx_mock):
+    """A thinking model that hits the token limit with no content yields None."""
+    respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "thinking": "Okay, the user wants me to",
+                },
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        None
+    ], "no content at the token limit is a failed generation, not an empty answer"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_generation_truncated_before_answer_is_none(respx_mock):
+    """Same for the generate endpoint."""
+    respx_mock.post("/api/generate").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "response": "",
+                "thinking": "Okay, the user wants me to",
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGenerator("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        None
+    ], "no content at the token limit is a failed generation, not an empty answer"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_truncated_answer_with_content_is_kept(respx_mock):
+    """Content cut off at the token limit is still an answer and is returned."""
+    respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "mistral",
+                "message": {"role": "assistant", "content": "A partial ans"},
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        Message("A partial ans")
+    ], "a truncated answer that has content must not be dropped"
