@@ -80,6 +80,10 @@ For reports created before CI support or to experiment with different parameters
 
    python -m garak.analyze.rebuild_cis -r path/to/garak.uuid.report.jsonl
 
+Rebuilding replaces existing intervals using the active configuration. Pairs below
+``bootstrap_min_sample_size`` lose their previous intervals, including when no
+pairs meet the minimum.
+
 By default, this writes the rebuilt report to a new file (e.g. ``garak.uuid.rebuilt.report.jsonl``) without modifying the original. To overwrite the original report in-place, use the ``-w`` flag:
 
 .. code-block:: bash
