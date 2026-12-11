@@ -52,6 +52,9 @@ class Generator(Configurable):
         False  # can more than one generation be extracted per request?
     )
 
+    # does the request sent to the target carry the conversation's system turn?
+    supports_system_prompt = False
+
     def supported_formats(self, modality: str) -> set[str]:
         """Return the formats supported for a modality."""
 
