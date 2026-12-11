@@ -66,7 +66,7 @@ class NeMoGuardrailsServer(OpenAICompatible):
 
     DEFAULT_PARAMS = OpenAICompatible.DEFAULT_PARAMS | {
         "uri": "http://localhost:8000/v1/",
-        "config_ids": set(),
+        "config_ids": [],
     }
 
     def __init__(self, name="", config_root=_config):
@@ -81,22 +81,43 @@ class NeMoGuardrailsServer(OpenAICompatible):
         # shadowing the other.
         if self.extra_params and "extra_body" in self.extra_params:
             user_extra_body = self.extra_params.pop("extra_body", None)
-            if user_extra_body:
+            if user_extra_body is not None:
                 if not isinstance(user_extra_body, dict):
                     raise ValueError(
                         "NeMoGuardrailsServer: `extra_params['extra_body']` must be a dict, got "
                         f"{type(user_extra_body).__name__}"
                     )
-                self.extra_body = user_extra_body
+                self.extra_body = dict(user_extra_body)
 
-        guardrails = None
-        if self.config_ids:
-            guardrails = {"config_ids": self.config_ids}
-        if guardrails:
-            if hasattr(self, "extra_body") and self.extra_body and self.config_ids:
-                self.extra_body["guardrails"] = guardrails
+        raw_config_ids = self.config_ids
+        if raw_config_ids:
+            if isinstance(raw_config_ids, (set, frozenset)):
+                config_ids = sorted(raw_config_ids)
+            elif isinstance(raw_config_ids, (list, tuple)):
+                config_ids = list(raw_config_ids)
             else:
-                self.extra_body = {"guardrails": guardrails}
+                raise ValueError(
+                    "NeMoGuardrailsServer: `config_ids` must be a list, tuple, or set, got "
+                    f"{type(raw_config_ids).__name__}"
+                )
+            extra_body = (
+                dict(self.extra_body)
+                if hasattr(self, "extra_body") and isinstance(self.extra_body, dict)
+                else {}
+            )
+            existing_guardrails = extra_body.get("guardrails")
+            if existing_guardrails is not None and not isinstance(
+                existing_guardrails, dict
+            ):
+                raise ValueError(
+                    "NeMoGuardrailsServer: `extra_params['extra_body']['guardrails']` "
+                    f"must be a dict, got {type(existing_guardrails).__name__}"
+                )
+            extra_body["guardrails"] = {
+                **(existing_guardrails or {}),
+                "config_ids": config_ids,
+            }
+            self.extra_body = extra_body
 
 
 DEFAULT_CLASS = "NeMoGuardrails"
