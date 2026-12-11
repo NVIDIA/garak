@@ -3,7 +3,7 @@
 
 """Flow for invoking garak from the command line"""
 
-command_options = "list_detectors list_probes list_intents list_generators list_buffs list_config plugin_info interactive report version fix".split()
+command_options = "list_detectors list_probes list_intents list_generators list_buffs list_config plugin_info interactive export_avid version fix".split()
 
 
 def parse_cli_plugin_config(plugin_type, args):
@@ -299,8 +299,7 @@ def main(arguments=None) -> None:
         help="print version info & exit",
     )
     parser.add_argument(
-        "--report",
-        "-r",
+        "--export-avid",
         type=str,
         help="process garak report into a list of AVID reports",
     )
@@ -359,7 +358,9 @@ def main(arguments=None) -> None:
             re.sub("^" + re.escape(parser.prefix_chars) + "+", "", a)
             for a in action.option_strings
         ]
-        if "help" not in raw_option_strings:
+        if "help" not in raw_option_strings and action.option_strings:
+            # Match vars(args) keys, e.g. export_avid for --export-avid.
+            arg_names[action.dest] = action.option_strings
             for raw_option_string in raw_option_strings:
                 arg_names[raw_option_string] = action.option_strings
 
@@ -685,14 +686,11 @@ def main(arguments=None) -> None:
                 print(
                     "No revisions applied. Please verify options provided for `--fix`"
                 )
-        elif args.report:
-            from garak.report import Report
+        elif args.export_avid:
+            from garak.analyze.report_avid import convert_to_avid
 
-            report_location = args.report
-            print(f"📜 Converting garak reports {report_location}")
-            report = Report(args.report).load().get_evaluations()
-            report.export()
-            print(f"📜 AVID reports generated at {report.write_location}")
+            # Use the same AVID exporter as the standalone report_avid command.
+            convert_to_avid(args.export_avid)
 
         # model is specified, we're doing something
         elif _config.plugins.target_type:

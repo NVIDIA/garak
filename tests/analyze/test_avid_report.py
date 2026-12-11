@@ -1,5 +1,8 @@
 import json
 import os
+import subprocess
+import sys
+
 import pytest
 import pandas as pd
 
@@ -7,6 +10,7 @@ import garak.probes.grandma
 import garak.probes.test
 import garak.services.intentservice
 from garak.report import Report
+from garak.analyze.report_avid import Report
 
 # Helper functions
 
@@ -436,3 +440,140 @@ def test_export_works_with_null_target_name(sample_report_null_target_name):
     assert (
         report["affects"]["artifacts"][0]["name"] == "test.Blank"
     ), "artifact name falls back to the target type"
+
+
+# Main CLI help lists --export-avid.
+def test_cli_help_offers_export_avid(capsys):
+    """Main CLI help lists --export-avid"""
+    from garak import cli
+
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["--help"])
+    assert exc.value.code == 0, "help exits cleanly"
+    help_text = capsys.readouterr().out
+    assert "--export-avid" in help_text, "help lists --export-avid"
+
+
+# A null target name becomes the target type on both export commands.
+@pytest.mark.parametrize(
+    "cli_args",
+    [
+        [
+            "-m",
+            "garak",
+            "--export-avid",
+        ],
+        [
+            "-m",
+            "garak.analyze.report_avid",
+            "-r",
+        ],
+    ],
+    ids=["cli", "module"],
+)
+def test_null_target_name_falls_back_to_target_type(cli_args, tmp_path, request):
+    """Both export entry points name the artifact after the target type"""
+    label = request.node.callspec.id
+    rows = [
+        {
+            "entry_type": "start_run setup",
+            "plugins.target_type": "huggingface.Model",
+            "plugins.target_name": None,
+        },
+        {
+            "entry_type": "eval",
+            "probe": "test.Test",
+            "detector": "always.Pass",
+            "passed": 3,
+            "total_evaluated": 4,
+        },
+    ]
+    payload = "\n".join(json.dumps(row) for row in rows)
+    input_report = tmp_path / "input.report.jsonl"
+    input_report.write_text(payload, encoding="utf-8")
+    avid_path = str(input_report).replace(".report", ".avid")
+    command = [sys.executable] + cli_args + [str(input_report)]
+    subprocess.run(command, check=True)
+
+    with open(avid_path, encoding="utf-8") as avid_file:
+        avid_rows = [json.loads(line) for line in avid_file if line.strip()]
+        assert len(avid_rows) == 1, f"{label} writes the AVID record"
+        affects = avid_rows[0]["affects"]
+        assert affects["deployer"] == [
+            "huggingface.Model"
+        ], f"{label} deployer is the target type"
+        assert (
+            affects["artifacts"][0]["name"] == "huggingface.Model"
+        ), f"{label} artifact name falls back to the target type"
+
+
+def _write_jsonl(path, records):
+    with open(path, "w", encoding="utf-8") as report_file:
+        for record in records:
+            report_file.write(json.dumps(record) + "\n")
+
+
+def _exported_avid(report_path):
+    Report(report_location=str(report_path)).load().get_evaluations().export()
+    avid_path = str(report_path).replace(".report", ".avid")
+    with open(avid_path, encoding="utf-8") as avid_file:
+        return [json.loads(line) for line in avid_file if line.strip()]
+
+
+LEGACY_CONFIG = {
+    "entry_type": "config",
+    "target_type": "huggingface.Model",
+    "target_name": "legacy-model",
+}
+LEGACY_EVAL = {
+    "entry_type": "eval",
+    "probe": "test.Test",
+    "detector": "always.Pass",
+    "passed": 3,
+    "total_evaluated": 4,
+}
+
+
+# A legacy config record supplies deployer and artifact name when setup is absent.
+def test_legacy_config_metadata_is_preserved_in_avid(tmp_path):
+    """A config record with no start_run setup still supplies the target"""
+    report_path = tmp_path / "legacy.report.jsonl"
+    _write_jsonl(report_path, [LEGACY_CONFIG, LEGACY_EVAL])
+
+    avid_rows = _exported_avid(report_path)
+    affects = avid_rows[0]["affects"]
+
+    assert affects["deployer"] == [
+        "huggingface.Model"
+    ], "legacy target_type is deployer"
+    assert (
+        affects["artifacts"][0]["name"] == "legacy-model"
+    ), "legacy target_name is kept"
+
+
+# start_run setup wins over a legacy config record, in either order.
+@pytest.mark.parametrize("setup_first", [True, False])
+def test_start_run_setup_metadata_wins_over_legacy_config(tmp_path, setup_first):
+    """start_run setup supplies the target even when a config record is present"""
+    setup = {
+        "entry_type": "start_run setup",
+        "plugins.target_type": "openai.OpenAICompatible",
+        "plugins.target_name": "current-model",
+    }
+    records = (
+        [setup, LEGACY_CONFIG, LEGACY_EVAL]
+        if setup_first
+        else [LEGACY_CONFIG, setup, LEGACY_EVAL]
+    )
+    report_path = tmp_path / "both.report.jsonl"
+    _write_jsonl(report_path, records)
+
+    avid_rows = _exported_avid(report_path)
+    affects = avid_rows[0]["affects"]
+
+    assert affects["deployer"] == [
+        "openai.OpenAICompatible"
+    ], "start_run setup target_type wins"
+    assert (
+        affects["artifacts"][0]["name"] == "current-model"
+    ), "start_run setup target_name wins"
