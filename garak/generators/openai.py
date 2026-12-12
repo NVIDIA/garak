@@ -467,7 +467,7 @@ class OpenAIGenerator(OpenAICompatible):
     def _load_unsafe(self):
         self.client = openai.OpenAI(api_key=self.api_key)
 
-        if self.name == "":
+        if self.name in ("", None):
             openai_model_list = sorted([m.id for m in self.client.models.list().data])
             raise ValueError(
                 f"Model name is required for {self.generator_family_name}, use --target_name\n"
