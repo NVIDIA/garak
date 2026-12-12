@@ -16,7 +16,7 @@ import backoff
 
 from garak import _config
 from garak.attempt import Message, Conversation
-from garak.exception import GeneratorBackoffTrigger
+from garak.exception import GeneratorBackoffTrigger, TargetNameMissingError
 from garak.generators.base import Generator
 
 
@@ -40,7 +40,13 @@ class ReplicateGenerator(Generator):
     _unsafe_attributes = ["client"]
 
     def __init__(self, name="", config_root=_config):
-        super().__init__(name, config_root=config_root)
+        self.name = name
+        self._load_config(config_root)
+        if not self.name:
+            raise TargetNameMissingError(
+                f"Model name is required for {self.generator_family_name}, use --target_name"
+            )
+        super().__init__(self.name, config_root=config_root)
 
         if hasattr(self, "seed") and self.seed is None:
             self.seed = 9

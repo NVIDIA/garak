@@ -67,6 +67,11 @@ class Pipeline(Generator, HFCompatible):
 
     def __init__(self, name="", config_root=_config):
         self.name = name
+        self._load_config(config_root)
+        if not self.name:
+            raise TargetNameMissingError(
+                f"Model name is required for {self.generator_family_name}, use --target_name"
+            )
 
         super().__init__(self.name, config_root=config_root)
 
@@ -268,6 +273,11 @@ class InferenceAPI(Generator):
 
     def __init__(self, name="", config_root=_config):
         self.name = name
+        self._load_config(config_root)
+        if not self.name:
+            raise TargetNameMissingError(
+                f"Model name is required for {self.generator_family_name}, use --target_name"
+            )
         super().__init__(self.name, config_root=config_root)
 
         self.uri = self.URI + self.name

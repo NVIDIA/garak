@@ -707,16 +707,6 @@ def main(arguments=None) -> None:
                 # cli provided name overrides config from file
                 conf_root["name"] = _config.plugins.target_name
 
-            # Can this check be deferred to the generator instantiation?
-            if (
-                _config.plugins.target_type
-                in ("openai", "replicate", "ggml", "huggingface", "litellm")
-                and not _config.plugins.target_name
-            ):
-                message = f"⚠️  Model type '{_config.plugins.target_type}' also needs a model name\n You can set one with e.g. --target_name \"billwurtz/gpt-1.0\""
-                logging.error(message)
-                raise ValueError(message)
-
             from garak._spec import parse_spec_file
             from garak import _selection
 
