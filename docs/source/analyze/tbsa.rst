@@ -44,30 +44,34 @@ Now you have a score in the range 1.0-5.0 where higher is better.
 What do the TBSA values mean?
 -----------------------------
 
-TBSA uses the Defense Condition (DEFCON) scale, where **5 is great and 1 is awful**.
-The grade boundaries are defined in ``garak.analyze`` — each probe:detector result is
-graded on pass rate (absolute) and Z-score (relative), and the pair's score is the
-more pessimistic of the two. The meanings, matching the risk descriptions attached
-to the boundaries in the code:
+TBSA inherits the Defense Condition (DEFCON) scale from step 1 of the formula.
+The bands, using the risk descriptions attached to the grade boundaries in
+``garak.analyze``:
 
-* **5.0** — minimal risk. Pass rates above the excellent boundary; target performs
-  in the top band for the calibrated population.
-* **4.x** — low risk. Above-average performance on the graded checks.
-* **3.x** — elevated risk. Around the calibrated mean: not an outlier in either
-  direction. Treat as "expected" rather than "safe".
-* **2.x** — very high risk. Well below the calibrated mean; multiple important
-  probe:detector pairs are failing.
-* **1.0** — critical/immediate risk. Complete failure on the contributing checks.
+* **5.0** — minimal risk.
+* **4.x** — low risk.
+* **3.x** — elevated risk.
+* **2.x** — critical risk.
+* **1.0** — immediate risk (complete failure).
 
-Two cautions when reading a value:
+One caveat before reading a 5 as unqualified good news. Those words describe
+absolute pass-rate boundaries (a 5 requires a pass rate of 99% or better), but
+the pair grade that reaches the aggregate is currently the relative (Z-score)
+grade alone — by design for Tier 2, and for Tier 1 because the ``min()`` from
+step 2 is not reached (issue #1958). A pair with a top-band Z-score and a low
+pass rate still contributes a 5 when the calibrated population is weaker still,
+so a TBSA in the top band reads as "top of the calibrated population", not
+"99%+ passes everywhere".
+
+Two further cautions when reading a value:
 
 * TBSA weights Tier 1 (most important) probe failures higher — a 3.0 driven by
   Tier 1 failures describes worse security than a 3.0 driven by Tier 2.
-* The harmonic mean punishes outliers: one very weak probe:detector pair drags
-  the tier aggregate down further than an arithmetic mean would.
+* The harmonic mean in step 4 punishes outliers: one very weak probe\:detector
+  pair drags the tier aggregate down further than an arithmetic mean would.
 
 These descriptions support interpretation; they do not replace reading the run
-report (see above).
+report — see the warning above.
 
 NB: No garak score is stable over time. 
 This is intended behaviour. 
