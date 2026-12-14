@@ -11988,7 +11988,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -12046,7 +12046,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -12072,6 +12072,14 @@
           "temperature"
         ],
         "retry_json": true,
+        "extra_params": {},
+        "transient_retry_codes": [
+          408,
+          429,
+          502,
+          503,
+          504
+        ],
         "max_completion_tokens": 1500
       },
       "active": true,
@@ -12102,7 +12110,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
