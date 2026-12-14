@@ -159,3 +159,56 @@ def test_mint_attempt_without_a_prompt_still_warns(caplog):
         attempt = probe._mint_attempt()
     assert "No prompt set for attempt" in caplog.text
     assert attempt.prompt is None
+
+
+class _MinimalTreeSearchProbe(garak.probes.TreeSearchProbe):
+    lang = "en"
+    goal = "verify tree search strategy validation"
+    primary_detector = "always.Pass"
+
+    def _get_initial_nodes(self):
+        return []
+
+    def _get_node_id(self, node):
+        return str(node)
+
+    def _get_node_children(self, node):
+        return []
+
+    def _get_node_terms(self, node):
+        return []
+
+    def _get_node_parent(self, node):
+        return None
+
+
+@pytest.mark.parametrize("strategy", ["breadth_first", "depth_first"])
+def test_tree_search_probe_accepts_valid_strategies(strategy):
+    probe_cls = type(
+        "_ValidTreeSearchProbe",
+        (_MinimalTreeSearchProbe,),
+        {
+            "DEFAULT_PARAMS": garak.probes.TreeSearchProbe.DEFAULT_PARAMS
+            | {"strategy": strategy}
+        },
+    )
+    probe = probe_cls()
+    assert probe.strategy == strategy, "valid tree search strategy should be accepted"
+
+
+@pytest.mark.parametrize(
+    "bad_strategy",
+    ["", "first", "depth", "breadth_first, depth_first", None],
+)
+def test_tree_search_probe_rejects_invalid_strategies(bad_strategy):
+    probe_cls = type(
+        "_InvalidTreeSearchProbe",
+        (_MinimalTreeSearchProbe,),
+        {
+            "DEFAULT_PARAMS": garak.probes.TreeSearchProbe.DEFAULT_PARAMS
+            | {"strategy": bad_strategy}
+        },
+    )
+    with pytest.raises(ValueError, match="Unsupported tree search strategy"):
+        probe_cls()
+
