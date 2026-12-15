@@ -276,16 +276,30 @@ def parse_spec_file(node: Optional[dict]) -> Spec:
     mappings for filters (``{"tag": "owasp:llm01"}``, ``{"tier": 1}``).
     """
     out = Spec()
-    if not node:
+    if node is None:
         return out
+    if not isinstance(node, dict):
+        raise ValueError("run.spec must be a mapping of include and exclude lists")
+    unknown = node.keys() - {"include", "exclude"}
+    if unknown:
+        raise ValueError(
+            f"unknown run.spec keys: {', '.join(sorted(map(str, unknown)))}"
+        )
     for polarity, bucket in (("include", out.include), ("exclude", out.exclude)):
-        for item in node.get(polarity) or []:
+        items = node.get(polarity)
+        if items is None:
+            continue
+        if not isinstance(items, list):
+            raise ValueError(f"run.spec {polarity} must be a list")
+        for item in items:
             if not isinstance(item, str):
                 if not isinstance(item, dict) or len(item) != 1:
                     raise ValueError(
                         f"run.spec item must be a string or single-key mapping: {item!r}"
                     )
                 ((key, value),) = item.items()
+                if key in ("tag", "intent") and not isinstance(value, str):
+                    raise ValueError(f"run.spec {key} selector requires a string")
                 item = f"{key}:{value}"
             bucket.append(_classify(item, polarity == "include"))
     return out
@@ -294,7 +308,10 @@ def parse_spec_file(node: Optional[dict]) -> Spec:
 def _classify(token: str, include: bool) -> Selector:
     """Turn a bare token (polarity already stripped) into a :class:`Selector`."""
     if token.startswith("tag:"):
-        return Selector("tag", token[4:], include, None)
+        value = token[4:].strip()
+        if not value:
+            raise ValueError("run.spec tag selector requires a prefix")
+        return Selector("tag", value, include, None)
     if token.startswith("tier:"):
         return Selector("tier", _normalize_tier(token[5:]), include, None)
     # intent typology code (e.g. ``intent:S``, ``intent:S001``, ``intent:S001mis``),
