@@ -118,7 +118,7 @@ def main(arguments=None) -> None:
     )
     parser.add_argument(
         "--deprefix",
-        action="store_false",
+        action="store_true",
         help="remove the prompt from the front of generator output",
     )
     parser.add_argument(

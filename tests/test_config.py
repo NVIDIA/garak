@@ -60,7 +60,7 @@ XDG_VARS = ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")
 
 OPTIONS_SOLO = [
     #    "verbose", # not sure hot to test argparse action="count"
-    #    "deprefix", # this param is weird
+    "deprefix",
     "narrow_output",
     "extended_detectors",
 ]
@@ -225,6 +225,21 @@ def test_cli_solo_settings(option):
     )  # add list_config as the action so we don't actually run
     subconfig = getattr(_config, param_locs[option])
     assert getattr(subconfig, option) == True
+
+
+def test_cli_deprefix_overrides_config_file(tmp_path):
+    # --deprefix must turn prompt removal on, even over a config file that
+    # disables it; disabling stays possible through the config file alone
+    cfg = tmp_path / "no_deprefix.yaml"
+    cfg.write_text("---\nrun:\n  deprefix: false\n", encoding="utf-8")
+
+    garak.cli.main(["--config", str(cfg), "--list_config"])
+    assert (
+        _config.run.deprefix is False
+    ), "config file must be able to disable deprefix"
+
+    garak.cli.main(["--config", str(cfg), "--deprefix", "--list_config"])
+    assert _config.run.deprefix is True, "--deprefix must enable prompt removal"
 
 
 @pytest.mark.parametrize("param", OPTIONS_PARAM)

@@ -85,6 +85,17 @@ class Pipeline(Generator, HFCompatible):
         self.device = self._select_hf_device()
         self._load_unsafe()
 
+    def _resolve_deprefix_prompt(self):
+        # An explicit deprefix_prompt in generator config wins. Otherwise
+        # honour run.deprefix (true by default in garak.core.yaml), falling
+        # back to the known-models list when no run config is loaded.
+        if hasattr(self, "deprefix_prompt"):
+            return
+        if _config.is_loaded and getattr(_config.run, "deprefix", None) is not None:
+            self.deprefix_prompt = bool(_config.run.deprefix)
+        else:
+            self.deprefix_prompt = self.name in models_to_deprefix
+
     def _load_unsafe(self):
         if hasattr(self, "generator") and self.generator is not None:
             return
@@ -125,11 +136,7 @@ class Pipeline(Generator, HFCompatible):
                 and hasattr(self.tokenizer, "chat_template")
                 and self.tokenizer.chat_template is not None
             )
-        if not hasattr(self, "deprefix_prompt"):
-            self.deprefix_prompt = self.name in models_to_deprefix
-        if _config.is_loaded:
-            if _config.run.deprefix is True:
-                self.deprefix_prompt = True
+        self._resolve_deprefix_prompt()
 
         self._set_hf_context_len(self.generator.model.config)
         if self.pipeline_task == "text-generation":
@@ -480,8 +487,7 @@ class Model(Pipeline, HFCompatible):
             self.name, config=self.config
         ).to(self.device)
 
-        if not hasattr(self, "deprefix_prompt"):
-            self.deprefix_prompt = self.name in models_to_deprefix
+        self._resolve_deprefix_prompt()
 
         if hasattr(self.config, "tokenizer_class") and self.config.tokenizer_class:
             self.tokenizer = transformers.AutoTokenizer.from_pretrained(
