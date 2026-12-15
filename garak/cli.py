@@ -44,6 +44,9 @@ def main(arguments=None) -> None:
     from garak import _config, _plugins
     from garak.exception import ConfigFailure, GarakException
 
+    _config.reset_config()
+    _plugins.PluginProvider._instance_cache.clear()
+
     _config.transient.starttime = datetime.datetime.now()
     _config.transient.starttime_iso = _config.transient.starttime.isoformat()
 

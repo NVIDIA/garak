@@ -38,7 +38,9 @@ from garak import __version__ as version
 system_params = (
     "verbose narrow_output parallel_requests parallel_attempts skip_unknown".split()
 )
-run_params = "seed deprefix eval_threshold generations interactive system_prompt spec".split()
+run_params = (
+    "seed deprefix eval_threshold generations interactive system_prompt spec".split()
+)
 plugins_params = "target_type target_name extended_detectors".split()
 reporting_params = "taxonomy report_prefix confidence_interval_method bootstrap_num_iterations bootstrap_confidence_level bootstrap_min_sample_size".split()
 project_dir_name = "garak"
@@ -129,6 +131,39 @@ run.spec = None  # unified selection spec; None -> implicit probes.* at resolve 
 
 # placeholder
 # generator, probe, detector, buff = {}, {}, {}, {}
+
+
+def _set_module_defaults() -> None:
+    """Set the values that exist before any config file is loaded"""
+    for plugin_type in ("probes", "generators", "detectors", "buffs", "harnesses"):
+        setattr(plugins, plugin_type, nested_dict())
+    reporting.taxonomy = None
+    run.seed = None
+    run.soft_probe_prompt_cap = 64
+    run.target_lang = "en"
+    run.langproviders = []
+    run.spec = None
+
+
+def reset_config() -> None:
+    """Return the global config to its state at import, so a new run in the
+    same process does not inherit settings or open files from an earlier one"""
+    global config_files, is_loaded
+    for sub_config in (system, run, plugins, reporting):
+        sub_config.__dict__.clear()
+    _set_module_defaults()
+    for name in (
+        "report_filename",
+        "reportfile",
+        "hitlogfile",
+        "args",
+        "run_id",
+        "log_filename",
+    ):
+        setattr(transient, name, None)
+    buffmanager.buffs = []
+    config_files = []
+    is_loaded = False
 
 
 def _key_exists(d: dict, key: str) -> bool:
@@ -483,5 +518,5 @@ def parse_plugin_spec(
     if probe_tag_filter is not None and len(probe_tag_filter) > 1:
         names = {n for n in names if _selection._has_any_tag(n, [probe_tag_filter])}
     prefix = f"{category}."
-    unknown = [r[len(prefix):] if r.startswith(prefix) else r for r in rejected]
+    unknown = [r[len(prefix) :] if r.startswith(prefix) else r for r in rejected]
     return sorted(names), unknown
