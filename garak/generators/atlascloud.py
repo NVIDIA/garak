@@ -7,9 +7,9 @@ class AtlasCloudChat(OpenAICompatible):
     """Wrapper for Atlas Cloud-hosted LLM models.
 
     Expects ATLASCLOUD_API_KEY environment variable.
-    See https://atlascloud.ai/docs/api-keys for more info on how to set up an
+    See https://atlascloud.ai/docs/api-keys?utm_source=github&utm_medium=link&utm_campaign=garak for more info on how to set up an
     Atlas Cloud API key.
-    Uses the `OpenAI-compatible API <https://atlascloud.ai/docs>`_.
+    Uses the `OpenAI-compatible API <https://atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=garak>`_.
 
     Model names keep their vendor prefix, e.g.
     ``deepseek-ai/DeepSeek-V3.1-Terminus``. The model catalog is public, so
