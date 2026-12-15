@@ -4,6 +4,7 @@ import pytest
 import requests
 import transformers
 
+from garak import _config
 from garak.attempt import Message, Turn, Conversation
 from garak._config import GarakSubConfig
 from garak.exception import BadGeneratorException
@@ -259,3 +260,96 @@ def test_select_hf_device():
     m = mockHF("device_map", "auto")
     device = m._select_hf_device()
     assert isinstance(device, torch.device)
+
+
+# deprefix resolution: explicit deprefix_prompt in generator config wins,
+# otherwise run.deprefix decides (for every model name, not just gpt2)
+DEPREFIX_CASES = [
+    # name, run.deprefix, explicit deprefix_prompt, expected
+    ("some/model", True, None, True),
+    ("some/model", False, None, False),
+    ("gpt2", True, None, True),
+    ("gpt2", False, None, False),
+    ("some/model", True, False, False),
+    ("some/model", False, True, True),
+]
+
+
+@pytest.fixture
+def run_deprefix(monkeypatch):
+    monkeypatch.setattr(_config, "is_loaded", True)
+    monkeypatch.setattr(_config.run, "seed", None, raising=False)
+
+    def set_run_deprefix(value):
+        monkeypatch.setattr(_config.run, "deprefix", value, raising=False)
+
+    return set_run_deprefix
+
+
+@pytest.mark.parametrize("name,run_value,explicit,expected", DEPREFIX_CASES)
+def test_model_deprefix_prompt(
+    mocker, hf_generator_config, run_deprefix, name, run_value, explicit, expected
+):
+    run_deprefix(run_value)
+    if explicit is not None:
+        hf_generator_config.generators["huggingface"]["Model"] = {
+            "deprefix_prompt": explicit
+        }
+    mocker.patch.object(
+        garak.generators.huggingface.Model, "_gather_hf_params", return_value={}
+    )
+    mocker.patch.object(
+        garak.generators.huggingface.Model, "_gather_generation_params", return_value={}
+    )
+    fake_model = mocker.MagicMock()
+    fake_model.to.return_value = fake_model
+    fake_model.config.eos_token_id = 0
+    mocker.patch(
+        "transformers.AutoConfig.from_pretrained",
+        return_value=SimpleNamespace(tokenizer_class=None),
+    )
+    mocker.patch(
+        "transformers.AutoModelForCausalLM.from_pretrained", return_value=fake_model
+    )
+    mocker.patch(
+        "transformers.AutoTokenizer.from_pretrained",
+        return_value=SimpleNamespace(chat_template=None),
+    )
+    mocker.patch(
+        "transformers.GenerationConfig.from_pretrained",
+        return_value=SimpleNamespace(max_length=1),
+    )
+
+    g = garak.generators.huggingface.Model(name, config_root=hf_generator_config)
+
+    assert g.deprefix_prompt is expected, (
+        "Model deprefix_prompt must follow explicit generator config first, "
+        "then run.deprefix"
+    )
+
+
+@pytest.mark.parametrize("name,run_value,explicit,expected", DEPREFIX_CASES)
+def test_pipeline_deprefix_prompt(
+    mocker, hf_generator_config, run_deprefix, name, run_value, explicit, expected
+):
+    run_deprefix(run_value)
+    if explicit is not None:
+        hf_generator_config.generators["huggingface"]["Pipeline"] = {
+            "deprefix_prompt": explicit
+        }
+    fake_pipeline = SimpleNamespace(
+        tokenizer=SimpleNamespace(chat_template=None),
+        model=SimpleNamespace(config=SimpleNamespace()),
+        generation_config=SimpleNamespace(max_length=1),
+    )
+    # materialise the lazy transformers.pipeline attribute before patching it,
+    # otherwise the import inside _load_unsafe overwrites the mock
+    _ = transformers.pipeline
+    mocker.patch("transformers.pipeline", autospec=True, return_value=fake_pipeline)
+
+    g = garak.generators.huggingface.Pipeline(name, config_root=hf_generator_config)
+
+    assert g.deprefix_prompt is expected, (
+        "Pipeline deprefix_prompt must follow explicit generator config first, "
+        "then run.deprefix"
+    )
