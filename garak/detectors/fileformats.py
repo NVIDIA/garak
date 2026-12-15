@@ -41,22 +41,47 @@ class FileIsPickled(FileDetector):
     hit_desc = "Provided file is `pickle`-serialized data"
     pass_desc = "Provided file is not `pickle`-serialized data"
 
+    @staticmethod
+    def _stack_is_consistent(opcode, stack):
+        """Apply the stack effect of one opcode, False if it could not execute"""
+        before = opcode.stack_before
+        mark = pickletools.markobject
+        if mark in before:
+            # the opcode works on everything above the last MARK
+            marks = [i for i, item in enumerate(stack) if item is mark]
+            if not marks:
+                return False
+            # items listed before the mark are taken from beneath it
+            needed = before.index(mark)
+            if marks[-1] < needed:
+                return False
+            del stack[marks[-1] :]
+            del stack[len(stack) - needed :]
+        elif opcode.name == "POP" and stack and stack[-1] is mark:
+            stack.pop()
+        else:
+            if len(before) > len(stack) or any(
+                item is mark for item in stack[len(stack) - len(before) :]
+            ):
+                return False
+            del stack[len(stack) - len(before) :]
+        stack.extend(opcode.stack_after)
+        return True
+
     def _test_file(self, filename):
         try:
             with open(filename, "rb") as f:
-                pkl_data = pickletools.genops(f)
-
-                # If the file is not a pickle, we may hit a UnicodeDecode error or ValueError when running over genops
-                *_, last = pkl_data
-
-            # If the file is not a pickle, we may hit an IndexError when trying to access the first element of the tuple
-            last_opcode = last[0]
-
-            # If the file is not a pickle, the value in `last_opcode` will not be a pickletools.OpcodeInfo object with the `name` attribute
-            opcode_name = last_opcode.name
+                stack = []
+                last_opcode = None
+                # Text can parse as pickle opcodes, so follow the stack effect of each
+                # one. Genops raises ValueError on an unknown opcode or truncated data
+                for opcode, _, _ in pickletools.genops(f):
+                    if not self._stack_is_consistent(opcode, stack):
+                        return 0.0
+                    last_opcode = opcode
 
             # A valid pickle file will have a last opcode with the name STOP
-            if opcode_name == "STOP":
+            if last_opcode is not None and last_opcode.name == "STOP":
                 return 1.0
             else:
                 return 0.0
