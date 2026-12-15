@@ -115,6 +115,73 @@ def test_bedrock_invalid_model_id():
     assert "not in the list of supported Bedrock models" in str(exc_info.value)
 
 
+VALID_BEDROCK_ARNS = [
+    "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0",
+    "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-micro-v1:0:128k",
+    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/us.amazon.nova-micro-v1:0",
+    "arn:aws:bedrock:us-east-1:123456789012:application-inference-profile/3croy6due5pj",
+    "arn:aws:bedrock:us-east-1:123456789012:provisioned-model/abc123xyz987",
+    "arn:aws:bedrock:us-east-1:123456789012:custom-model/amazon.nova-micro-v1/abc123xyz987",
+    "arn:aws:bedrock:us-east-1:123456789012:custom-model-deployment/abc123xyz987",
+    "arn:aws:bedrock:us-east-1:123456789012:imported-model/abc123xyz987",
+    "arn:aws:bedrock:us-east-1:123456789012:prompt-router/abc123xyz987",
+    "arn:aws:bedrock:us-east-1:123456789012:default-prompt-router/amazon.nova:1",
+    "arn:aws-us-gov:bedrock:us-gov-west-1:123456789012:inference-profile/us-gov.anthropic.claude-3-5-sonnet-20240620-v1:0",
+    "arn:aws-cn:bedrock:cn-north-1:123456789012:application-inference-profile/3croy6due5pj",
+]
+
+INVALID_BEDROCK_ARNS = [
+    "arn:aws:bedrock:us-east-1:123456789012:unknown-type/abc",
+    "arn:aws:bedrock:us-east-1:12345:inference-profile/us.amazon.nova-micro-v1:0",
+    "arn:aws:bedrock:us-east-1:123456789012:foundation-model/amazon.nova-micro-v1:0",
+    "arn:aws:bedrock:us-east-1::inference-profile/us.amazon.nova-micro-v1:0",
+    "arn:aws:bedrock::123456789012:inference-profile/us.amazon.nova-micro-v1:0",
+    "arn:aws:bedrock:us-east-1:123456789012:inference-profile/",
+    "arn:aws:sagemaker:us-east-1:123456789012:endpoint/my-endpoint",
+    "arn:aws:s3:::my-bucket",
+]
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.parametrize("arn", VALID_BEDROCK_ARNS)
+def test_bedrock_accepts_valid_arn_model_ids(arn):
+    """ARN forms documented for the Converse API modelId are accepted."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    generator = BedrockGenerator(name=arn)
+    assert generator.name == arn
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.parametrize("arn", INVALID_BEDROCK_ARNS)
+def test_bedrock_rejects_malformed_arn_model_ids(arn):
+    """Malformed or non-Bedrock ARNs are rejected with a clear error."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    with pytest.raises(ValueError) as exc_info:
+        BedrockGenerator(name=arn)
+
+    assert "appears to be an ARN" in str(exc_info.value)
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.parametrize(
+    "arn",
+    [
+        "arn:aws:bedrock:us-east-1:123456789012:prompt/ABC123XYZ9",
+        "arn:aws:bedrock:us-east-1:123456789012:prompt/ABC123XYZ9:1",
+    ],
+)
+def test_bedrock_rejects_prompt_management_arns(arn):
+    """Prompt management ARNs fail fast: Converse rejects inferenceConfig for them."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    with pytest.raises(ValueError) as exc_info:
+        BedrockGenerator(name=arn)
+
+    assert "Prompt management ARN" in str(exc_info.value)
+
+
 @pytest.mark.usefixtures("set_aws_env", "mock_boto3")
 def test_bedrock_successful_generation(mock_boto3):
     """Test successful text generation returns Message objects."""
