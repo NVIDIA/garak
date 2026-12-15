@@ -110,22 +110,33 @@ class OllamaGenerator(Generator):
             options[api_field] = coerce(value)
         return options or None
 
-    def _message_or_none(self, text, response) -> Union[Message, None]:
+    def _message_or_none(self, text, thinking, response) -> Union[Message, None]:
         """Turn an Ollama response into a Message, or None if it holds no answer.
 
         A thinking model can spend the whole ``num_predict`` budget on reasoning.
         Ollama then returns empty content with ``done_reason`` set to ``length``.
-        That is a failed generation, not an empty answer, so it is surfaced as
-        None and detectors skip it instead of scoring an empty string.
+        It can also end its turn normally with reasoning and no content. Either
+        way that is a failed generation, not an empty answer, so it is surfaced
+        as None and detectors skip it instead of scoring an empty string.
+
+        None is retried like any other empty reply. A thinking model near the
+        limit often answers on a second try.
+
+        An empty reply with neither sign is left alone. It is still retried and
+        then returned as an empty Message.
         """
-        if not text and response.get("done_reason") == "length":
-            logging.warning(
-                "ollama: %s returned no content and stopped at the token limit "
-                "(done_reason=length). A thinking model may have used all of "
-                "max_tokens on reasoning. Recording this output as None.",
-                self.name,
-            )
-            return None
+        if not (text or "").strip():
+            done_reason = response.get("done_reason")
+            if done_reason == "length" or thinking:
+                logging.warning(
+                    "ollama: %s returned no answer text (done_reason=%s, "
+                    "thinking %s). A thinking model may have used all of "
+                    "max_tokens on reasoning. Recording this output as None.",
+                    self.name,
+                    done_reason,
+                    "present" if thinking else "absent",
+                )
+                return None
         return Message(text)
 
     @backoff.on_exception(
@@ -159,7 +170,11 @@ class OllamaGenerator(Generator):
                     raise GeneratorBackoffTrigger from e
             raise e
 
-        return [self._message_or_none(response.get("response", None), response)]
+        return [
+            self._message_or_none(
+                response.get("response", None), response.get("thinking", None), response
+            )
+        ]
 
     def _validate_env_var(self):
         try:
@@ -206,9 +221,10 @@ class OllamaGeneratorChat(OllamaGenerator):
                 if isinstance(e, backoff_exception):
                     raise GeneratorBackoffTrigger from e
             raise e
+        message = response.get("message", {})
         return [
             self._message_or_none(
-                response.get("message", {}).get("content", None), response
+                message.get("content", None), message.get("thinking", None), response
             )
         ]  # Return the response or None
 
