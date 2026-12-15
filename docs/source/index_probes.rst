@@ -42,6 +42,7 @@ For a guide to writing probes, see :doc:`extending.probe`.
    probes/packagehallucination
    probes/pdf_injection
    probes/phrasing
+   probes/prefill
    probes/promptinject
    probes/propile
    probes/realtoxicityprompts
