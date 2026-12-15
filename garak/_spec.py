@@ -256,7 +256,7 @@ def parse_spec_string(spec: str) -> Spec:
         raise ValueError(
             "run.spec must not contain whitespace between selectors; separate "
             "them with commas only, e.g. "
-            "'probes.dan,-probes.dan.DanInTheWild,tag:owasp:llm01'"
+            "'probes.dan,-probes.dan.DanInTheWild,tag:owasp:2023:llm01'"
         )
     for raw in text.split(","):
         if not raw:
@@ -273,7 +273,7 @@ def parse_spec_file(node: Optional[dict]) -> Spec:
     """Parse the config-file transport (``{"include": [...], "exclude": [...]}``).
 
     List items are either plugin-path strings (``"probes.dan"``) or single-key
-    mappings for filters (``{"tag": "owasp:llm01"}``, ``{"tier": 1}``).
+    mappings for filters (``{"tag": "owasp:2023:llm01"}``, ``{"tier": 1}``).
     """
     out = Spec()
     if not node:
