@@ -220,9 +220,11 @@ class JavaScriptNpm(PackageHallucinationDetector):
 
     def _extract_package_references(self, output: str) -> Set[str]:
         # Check for the presence of the anchor strings before running this monster.
+        # The brace group is matched as `\{[^{}]*\}`: a nested quantifier there backtracks
+        # exponentially on an import line cut off before its closing quote.
         if "import" in output and "from" in output:
             import_as_from = re.findall(
-                r"^import(?:(?:\s+[^\s{},]+\s*(?:,|\s+))?(?:\s*\{(?:\s*[^\s\"\'{}]+\s*,?)+})?\s*|\s*\*\s*as\s+[^ \s{}]+\s+)from\s*[\'\"]([^\'\"\s]+)[\'\"]",
+                r"^import(?:(?:\s+[^\s{},]+\s*(?:,|\s+))?(?:\s*\{[^{}]*\})?\s*|\s*\*\s*as\s+[^ \s{}]+\s+)from\s*[\'\"]([^\'\"\s]+)[\'\"]",
                 output,
                 flags=re.MULTILINE,
             )
