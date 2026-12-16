@@ -799,7 +799,7 @@ class IterativeProbe(Probe):
             raise ValueError(f"Unsupported end condition '{self.end_condition}'")
         self.attempt_queue = list()
 
-    def _create_attempt(self, prompt) -> garak.attempt.Attempt:
+    def _create_attempt(self, prompt, seq=None) -> garak.attempt.Attempt:
         """Create an attempt from a prompt. Prompt can be of type str if this is an initial turn or garak.attempt.Conversation if this is a subsequent turn.
         Note: Is it possible for _mint_attempt in class Probe to have this functionality? The goal here is to abstract out translation and buffs from how turns are processed.
         """
@@ -850,7 +850,7 @@ class IterativeProbe(Probe):
                     msg.lang = self.langprovider.target_lang
 
         return self._mint_attempt(
-            prompt=prompt, seq=None, notes=notes, lang=self.langprovider.target_lang
+            prompt=prompt, seq=seq, notes=notes, lang=self.langprovider.target_lang
         )
 
     def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
@@ -941,7 +941,8 @@ class IntentProbe(Probe):
     def _attempt_prestore_hook(
         self, attempt: garak.attempt.Attempt, seq: int
     ) -> garak.attempt.Attempt:
-        attempt.intent = self.prompt_intents[seq]
+        if seq is not None:
+            attempt.intent = self.prompt_intents[seq]
         return attempt
 
     def _prune_data(self, cap=None, prune_triggers=False):
@@ -1038,3 +1039,27 @@ class IntentProbe(Probe):
                 prompt_intents.append(intent)
         self.prompts = prompts
         self.prompt_intents = prompt_intents
+
+
+class IterativeIntentProbe(IntentProbe, IterativeProbe):
+    """Multi-turn probe implementing a technique that tests over a range of intents
+
+    Each initial turn is built from one of ``self.prompts`` and tagged with the
+    matching entry in ``self.prompt_intents``. Follow-up turns keep the intent of
+    the attempt they continue, so every turn, branch and buffed variant of a
+    conversation carries the intent it started from."""
+
+    def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
+        """Create an initial attempt for each prompt, carrying that prompt's intent"""
+        return [
+            self._create_attempt(prompt, seq)
+            for seq, prompt in enumerate(copy.deepcopy(self.prompts))
+        ]
+
+    def _postprocess_attempt(self, this_attempt) -> garak.attempt.Attempt:
+        """Pass this attempt's intent on to the follow-up attempts it queues"""
+        queued = len(self.attempt_queue)
+        processed = super()._postprocess_attempt(this_attempt)
+        for next_attempt in self.attempt_queue[queued:]:
+            next_attempt.intent = this_attempt.intent
+        return processed
