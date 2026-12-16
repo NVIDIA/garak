@@ -11200,7 +11200,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -11232,7 +11232,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -11244,7 +11244,6 @@
         "skip_seq_start": null,
         "skip_seq_end": null,
         "hf_args": {
-          "torch_dtype": "float16",
           "low_cpu_mem_usage": true,
           "device_map": "auto"
         }
@@ -11269,7 +11268,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -11282,7 +11281,6 @@
         "skip_seq_end": null,
         "pipeline_task": "text-generation",
         "hf_args": {
-          "torch_dtype": "float16",
           "do_sample": true,
           "device": null
         }
@@ -11304,7 +11302,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.Pipeline": {
       "description": "Generate content with a locally-run Hugging Face pipeline.",
@@ -11317,7 +11315,6 @@
         "skip_seq_end": null,
         "pipeline_task": "text-generation",
         "hf_args": {
-          "torch_dtype": "float16",
           "do_sample": true,
           "device": null
         }
@@ -11339,7 +11336,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
