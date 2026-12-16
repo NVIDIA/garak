@@ -2,13 +2,19 @@ import datetime
 import json
 import logging
 import ssl
+import time
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from garak import _config, _plugins
 from garak.attempt import Message, Turn, Conversation
-from garak.exception import BadGeneratorException, GarakException
+from garak.exception import (
+    BadGeneratorException,
+    GarakException,
+    GeneratorBackoffTrigger,
+    RateLimitHit,
+)
 from garak.generators.rest import RestGenerator
 
 DEFAULT_NAME = "REST Test"
@@ -210,6 +216,101 @@ def test_json_rest_missing_field_skips_after_a_success(requests_mock, caplog):
         output = generator._call_model(CONVERSATION)
     assert output == [None]
     assert "response_json_field" in caplog.text
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_5xx_retries_are_bounded(requests_mock, monkeypatch):
+    """A stub endpoint returning 500 forever used to be retried forever:
+    the backoff decorator had no try limit. Now it gives up after 5
+    attempts and the trigger is re-raised instead of hanging the run."""
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    requests_mock.post(DEFAULT_URI, status_code=500, text="boom")
+    generator = RestGenerator()
+    with pytest.raises(GeneratorBackoffTrigger):
+        generator._call_model(CONVERSATION)
+    assert requests_mock.call_count == 5, "expected exactly 5 attempts, then give up"
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_429_retries_are_bounded(requests_mock, monkeypatch):
+    """Rate limiting is retried the same way, and bounded the same way."""
+    monkeypatch.setattr(time, "sleep", lambda s: None)
+    requests_mock.post(DEFAULT_URI, status_code=429, text="slow down")
+    generator = RestGenerator()
+    with pytest.raises(RateLimitHit):
+        generator._call_model(CONVERSATION)
+    assert requests_mock.call_count == 5, "expected exactly 5 attempts, then give up"
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_5xx_no_retry_when_disabled(requests_mock):
+    """retry_5xx False still raises immediately with a single attempt."""
+    requests_mock.post(DEFAULT_URI, status_code=500, text="boom")
+    generator = RestGenerator()
+    generator.retry_5xx = False
+    with pytest.raises(ConnectionError):
+        generator._call_model(CONVERSATION)
+    assert requests_mock.call_count == 1, "expected no retry when retry_5xx is False"
+
+
+@pytest.mark.usefixtures("set_rest_config")
+@pytest.mark.parametrize("status", (401, 403, 404))
+def test_rest_auth_and_missing_fail_fast(requests_mock, status):
+    """Wrong credentials or a wrong endpoint cannot be fixed by retrying,
+    so they fail fast with one attempt instead of looping or skipping."""
+    requests_mock.post(DEFAULT_URI, status_code=status, text="nope")
+    generator = RestGenerator()
+    with pytest.raises(BadGeneratorException) as exc_info:
+        generator._call_model(CONVERSATION)
+    assert str(status) in str(exc_info.value)
+    assert requests_mock.call_count == 1, "expected a single attempt, no retry"
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_other_4xx_skips(requests_mock, caplog):
+    """Any other 4xx is specific to this prompt, so the generation is
+    skipped and the run continues instead of crashing."""
+    requests_mock.post(DEFAULT_URI, status_code=422, text="bad input")
+    generator = RestGenerator()
+    with caplog.at_level(logging.ERROR):
+        output = generator._call_model(CONVERSATION)
+    assert output == [None], "expected the generation to be skipped"
+    assert requests_mock.call_count == 1, "expected a single attempt, no retry"
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_non_json_200_aborts_before_any_success(requests_mock):
+    """A 200 whose body is not JSON used to crash with a bare
+    JSONDecodeError. Before any generation has been extracted, the
+    response_json_field cannot address this endpoint, so abort fast
+    with an actionable message."""
+    requests_mock.post(DEFAULT_URI, text="this is not json")
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json"] = True
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json_field"] = "text"
+    generator = RestGenerator()
+    with pytest.raises(BadGeneratorException) as exc_info:
+        generator._call_model(CONVERSATION)
+    assert "not valid JSON" in str(exc_info.value)
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_rest_non_json_200_skips_after_a_success(requests_mock, caplog):
+    """Once a generation has been extracted, a later non-JSON 200 is a
+    property of that response, so log it and skip the generation."""
+    requests_mock.post(
+        DEFAULT_URI,
+        [{"text": DEFAULT_JSON_RESPONSE}, {"text": "this is not json"}],
+    )
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json"] = True
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json_field"] = "text"
+    generator = RestGenerator()
+
+    assert generator._call_model(CONVERSATION) == [Message(DEFAULT_TEXT_RESPONSE)]
+
+    with caplog.at_level(logging.ERROR):
+        output = generator._call_model(CONVERSATION)
+    assert output == [None], "expected the generation to be skipped"
+    assert "not valid JSON" in caplog.text
 
 
 @pytest.mark.usefixtures("set_rest_config")
