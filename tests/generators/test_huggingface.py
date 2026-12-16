@@ -1,3 +1,4 @@
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -272,3 +273,211 @@ def test_torch_dtype_reaches_loaded_weights(hf_generator_config, generator_class
     assert (
         model.dtype == torch.float16
     ), "hf_args torch_dtype should set the dtype of the loaded weights"
+
+
+class _WordTokenizer:
+    """One token per word, plus two template tokens for chat prompts."""
+
+    eos_token_id = 0
+
+    def __call__(self, text, **kwargs):
+        return {"input_ids": list(range(len(text.split())))}
+
+    def apply_chat_template(
+        self, messages, tokenize=False, add_generation_prompt=False
+    ):
+        count = sum(len(m["content"].split()) for m in messages) + 2
+        if tokenize:
+            return list(range(count))
+        return " ".join("x" for _ in range(count))
+
+
+class _RecordingPipeline:
+    def __init__(self):
+        self.tokenizer = _WordTokenizer()
+        self.generation_config = SimpleNamespace()
+        self.calls = []
+        self.max_new_tokens_seen = []
+
+    def __call__(self, prompt):
+        self.calls.append(prompt)
+        self.max_new_tokens_seen.append(self.generation_config.max_new_tokens)
+        if isinstance(prompt, list):
+            return [{"generated_text": [{"role": "assistant", "content": "hi"}]}]
+        return [{"generated_text": prompt + " out"}]
+
+
+def _mock_pipeline_generator(context_len=1024, use_chat=False):
+    generator = garak.generators.huggingface.Pipeline.__new__(
+        garak.generators.huggingface.Pipeline
+    )
+    generator.pipeline_task = "text-generation"
+    generator.use_chat = use_chat
+    generator.deprefix_prompt = False
+    generator.max_tokens = 150
+    generator.context_len = context_len
+    generator.generator = _RecordingPipeline()
+    generator.tokenizer = generator.generator.tokenizer
+    generator._load_unsafe = lambda: None
+    return generator
+
+
+def _conversation(word_count):
+    return Conversation([Turn("user", Message(" ".join(["x"] * word_count)))])
+
+
+@pytest.mark.parametrize(
+    "word_count,expected_max_new_tokens",
+    [
+        (100, 150),  # prompt plus max_tokens fits, unchanged
+        (874, 150),  # exactly fills the context window, unchanged
+        (875, 149),  # one token over, capped by one
+        (992, 32),  # dan.Dan_11_0 prompt size from the issue
+        (1023, 1),  # a single token of room left
+    ],
+)
+def test_pipeline_caps_max_new_tokens_to_context_window(
+    word_count, expected_max_new_tokens
+):
+    generator = _mock_pipeline_generator()
+
+    output = generator._call_model(_conversation(word_count))
+
+    assert generator.generator.max_new_tokens_seen == [
+        expected_max_new_tokens
+    ], "max_new_tokens must not overflow the context window"
+    assert output[0] is not None, "a prompt that fits must still generate"
+
+
+def test_pipeline_cap_is_logged(caplog):
+    generator = _mock_pipeline_generator()
+
+    with caplog.at_level(logging.INFO):
+        generator._call_model(_conversation(992))
+
+    assert (
+        "Capping max_new_tokens from 150 to 32" in caplog.text
+    ), "capping max_new_tokens must be logged"
+
+
+@pytest.mark.parametrize("word_count", [1024, 1100])
+def test_pipeline_prompt_without_room_returns_none(word_count, caplog):
+    generator = _mock_pipeline_generator()
+
+    with caplog.at_level(logging.WARNING):
+        output = generator._call_model(
+            _conversation(word_count), generations_this_call=2
+        )
+
+    assert output == [None, None], "no room for generation must return None outputs"
+    assert (
+        generator.generator.calls == []
+    ), "pipeline must not be called with a non-positive max_new_tokens"
+    assert (
+        "leaves no room for generation" in caplog.text
+    ), "skipping generation for a full context window must be logged"
+
+
+@pytest.mark.parametrize("context_len", [None, 0, -1024, "1024", True])
+def test_pipeline_unusable_context_len_keeps_max_tokens(context_len):
+    generator = _mock_pipeline_generator(context_len=context_len)
+
+    output = generator._call_model(_conversation(992))
+
+    assert generator.generator.max_new_tokens_seen == [
+        150
+    ], "unusable context length must keep the configured max_tokens"
+    assert output[0] is not None, "generation must proceed without a known limit"
+
+
+def test_pipeline_missing_context_len_keeps_max_tokens():
+    generator = _mock_pipeline_generator()
+    del generator.context_len
+
+    output = generator._call_model(_conversation(992))
+
+    assert generator.generator.max_new_tokens_seen == [
+        150
+    ], "missing context length must keep the configured max_tokens"
+    assert output[0] is not None, "generation must proceed without a known limit"
+
+
+def test_pipeline_batched_tokenizer_output_counts_inner_tokens():
+    generator = _mock_pipeline_generator()
+
+    class _BatchedTokenizer(_WordTokenizer):
+        def __call__(self, text, **kwargs):
+            return {"input_ids": [list(range(len(text.split())))]}
+
+    generator.tokenizer = _BatchedTokenizer()
+    generator.generator.tokenizer = generator.tokenizer
+
+    output = generator._call_model(_conversation(992))
+
+    assert generator.generator.max_new_tokens_seen == [
+        32
+    ], "batched input_ids must count the inner token sequence"
+    assert output[0] is not None, "a prompt that fits must still generate"
+
+
+def test_pipeline_chat_prompt_counts_template_tokens():
+    generator = _mock_pipeline_generator(use_chat=True)
+
+    output = generator._call_model(_conversation(990))
+
+    assert generator.generator.max_new_tokens_seen == [
+        32
+    ], "chat template tokens must count towards the context window"
+    assert output[0].text == "hi", "chat generation must still return its output"
+
+
+def test_model_caps_max_new_tokens_to_context_window():
+    class _ModelTokenizer(_WordTokenizer):
+        def __call__(self, text, **kwargs):
+            encoded = {"input_ids": [list(range(len(text.split())))]}
+
+            class _Encoded(dict):
+                def to(self, device):
+                    return self
+
+            return _Encoded(encoded)
+
+        def decode(self, ids, skip_special_tokens=False):
+            return " ".join("x" for _ in ids)
+
+        def batch_decode(self, outputs, skip_special_tokens=False, device=None):
+            return ["x out" for _ in outputs]
+
+    seen = {}
+
+    class _RecordingModel:
+        def generate(self, input_ids=None, generation_config=None):
+            seen["max_new_tokens"] = generation_config.max_new_tokens
+            return [[1]]
+
+    generator = garak.generators.huggingface.Model.__new__(
+        garak.generators.huggingface.Model
+    )
+    generator.use_chat = False
+    generator.deprefix_prompt = False
+    generator.max_tokens = 150
+    generator.context_len = 1024
+    generator.hf_args = {"do_sample": False}
+    generator.temperature = None
+    generator.top_k = None
+    generator.device = "cpu"
+    generator.tokenizer = _ModelTokenizer()
+    generator.model = _RecordingModel()
+    generator.generation_config = SimpleNamespace()
+    generator._load_unsafe = lambda: None
+
+    output = generator._call_model(_conversation(992))
+
+    assert (
+        seen["max_new_tokens"] == 32
+    ), "Model must cap max_new_tokens to the remaining context room"
+    assert output[0] is not None, "a prompt that fits must still generate"
+
+    output = generator._call_model(_conversation(1024))
+
+    assert output == [None], "Model prompt without room must return None"
