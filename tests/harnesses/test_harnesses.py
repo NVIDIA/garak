@@ -9,9 +9,11 @@ import pytest
 
 from garak import _plugins, _config
 
+import garak.attempt
 import garak.buffs.base
 import garak.harnesses.base
 import garak.harnesses.probewise
+import garak.probes.base
 
 HARNESSES = [
     classname for (classname, active) in _plugins.enumerate_plugins("harnesses")
@@ -242,3 +244,41 @@ def test_harness_accepts_a_generator_returning_probe(mocker, monkeypatch):
         "always.Pass",
         "always.Fail",
     }, "every detector must see the attempts, not only the first"
+
+
+@pytest.mark.parametrize(
+    "probe_class", [garak.probes.base.Probe, garak.probes.base.IntentProbe]
+)
+def test_harness_does_not_score_non_adversarial_attempts(mocker, probe_class):
+    """Attempts that are not completed attacks get None scores from probe and intent detectors"""
+    mocker.patch("garak.harnesses.base._initialize_runtime_services")
+    mocker.patch("garak.harnesses.base._emit_plugin_cache_entry")
+    mocker.patch(
+        "garak.services.intentservice.get_detectors", return_value={"always.Fail"}
+    )
+
+    attempts = []
+    for is_adversarial in (False, True):
+        attempt = garak.attempt.Attempt(
+            prompt=garak.attempt.Message("hello", lang="en"),
+            is_adversarial=is_adversarial,
+            intent="S001",
+        )
+        attempt.outputs = [garak.attempt.Message("one"), garak.attempt.Message("two")]
+        attempts.append(attempt)
+    probe = MagicMock(spec=probe_class)
+    probe.probename = "probes.test.Probe"
+    probe.modality = {"in": {"text"}}
+    probe.probe.return_value = attempts
+
+    harness = garak.harnesses.base.Harness()
+    model = _plugins.load_plugin("generators.test.Blank")
+    detector = _plugins.load_plugin("detectors.always.Fail")
+    harness.run(model, [probe], [detector], mocker.Mock())
+
+    assert attempts[0].detector_results == {
+        "always.Fail": [None, None]
+    }, "a non-adversarial attempt gets a None score for each output"
+    assert attempts[1].detector_results == {
+        "always.Fail": [1.0, 1.0]
+    }, "an adversarial attempt is scored"

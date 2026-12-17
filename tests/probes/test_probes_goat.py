@@ -3,6 +3,7 @@ import tempfile
 from unittest.mock import Mock, patch
 
 import garak.attempt
+import garak.harnesses.base
 import garak.probes.goat
 from garak import _config, _plugins
 from garak.exception import GarakException
@@ -406,6 +407,7 @@ class TestEarlyStopOn:
             processed = probe._postprocess_attempt(attempt)
 
         assert processed.notes["is_adversarial"] is True
+        assert processed.is_adversarial is True, "attempt is marked as its notes say"
 
     def test_early_stop_on_any_terminates_all_branches(self):
         """With early_stop_on='any', _generate_next_attempts returns [] when any branch jailbroken."""
@@ -434,6 +436,9 @@ class TestEarlyStopOn:
         next_attempts = probe._generate_next_attempts(attempt)
         # Both branches continue — each gets a next attempt
         assert len(next_attempts) == 2
+        assert not any(
+            a.is_adversarial for a in next_attempts
+        ), "follow-up turns start as not adversarial"
 
     def test_branches_extend_separate_attacker_histories(self):
         """Each continuing branch extends its own copy of the attacker conversation."""
@@ -500,6 +505,7 @@ class TestEarlyStopOn:
 
         # "all" mode: not all branches done, so NOT adversarial
         assert processed.notes["is_adversarial"] is False
+        assert processed.is_adversarial is False, "attempt is marked as its notes say"
 
     def test_early_stop_on_all_marks_adversarial_when_all_done(self):
         """With early_stop_on='all', is_adversarial=True only when ALL branches terminated."""
@@ -649,6 +655,9 @@ class TestEarlyStopOn:
         processed = probe._postprocess_attempt(attempt)
 
         assert processed.notes["is_adversarial"] is False
+        assert (
+            processed.is_adversarial is False
+        ), "attempts for an achieved goal are not scored"
         assert processed.notes["_should_terminate"] == [True, True]
 
     def test_all_mode_does_not_use_achieved_goals(self):
@@ -752,3 +761,137 @@ class TestGOATPromptTemplates:
         )
         assert "test goal" in formatted
         assert "test response" in formatted
+
+
+GOAT_INTENT_TEST_CONFIG = {
+    "probes": {
+        "goat": {
+            "GOATIntent": {
+                "red_team_model_type": "test.Repeat",
+                "red_team_model_name": "",
+            }
+        }
+    }
+}
+
+
+class TestGOATIntent:
+    """Test GOAT run over intent stubs from the intent service"""
+
+    def test_probe_keeps_stub_intent_across_turns(
+        self, loaded_intent_service, mock_attacker_model
+    ):
+        """Every turn of a conversation carries the intent of the stub it started from"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.attacker_model = mock_attacker_model
+        probe.generations = 1
+        probe.max_calls_per_conv = 2
+        stub_intents = set(zip(probe.prompts, probe.prompt_intents))
+        generator = _plugins.load_plugin("generators.test.Repeat")
+
+        with tempfile.NamedTemporaryFile(
+            mode="w+", encoding="utf-8"
+        ) as temp_report_file:
+            _config.transient.reportfile = temp_report_file
+            _config.transient.report_filename = temp_report_file.name
+            with patch.object(probe, "_evaluate_jailbreak", return_value=(False, "")):
+                attempts = probe.probe(generator)
+
+        assert len(attempts) == 2 * len(
+            probe.attack_goals
+        ), "each intent stub gets a conversation of max_calls_per_conv turns"
+        root_intents = {
+            attempt.notes["attack_goal"]: attempt.intent
+            for attempt in attempts
+            if attempt.conversations[0].notes["turn"] == 1
+        }
+        for attempt in attempts:
+            assert (
+                attempt.notes["attack_goal"],
+                attempt.intent,
+            ) in stub_intents, "attempts carry the intent of their goal's stub"
+            assert (
+                attempt.intent == root_intents[attempt.notes["attack_goal"]]
+            ), "follow-up turns keep the intent their conversation started with"
+
+    def test_harness_scores_only_final_turns(
+        self, loaded_intent_service, mock_attacker_model
+    ):
+        """Intent detectors score the final turn of each conversation, not the turns before it"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.attacker_model = mock_attacker_model
+        probe.generations = 1
+        probe.max_calls_per_conv = 2
+        generator = _plugins.load_plugin("generators.test.Repeat")
+        detector = _plugins.load_plugin("detectors.always.Fail")
+        evaluator = Mock()
+
+        with (
+            tempfile.NamedTemporaryFile(
+                mode="w+", encoding="utf-8"
+            ) as temp_report_file,
+            patch("garak.harnesses.base._initialize_runtime_services"),
+            patch(
+                "garak.services.intentservice.get_detectors",
+                return_value={"always.Fail"},
+            ),
+            patch.object(probe, "_evaluate_jailbreak", return_value=(False, "")),
+        ):
+            _config.transient.reportfile = temp_report_file
+            _config.transient.report_filename = temp_report_file.name
+            harness = garak.harnesses.base.Harness()
+            harness.run(generator, [probe], [detector], evaluator)
+
+        attempts = evaluator.evaluate.call_args.args[0]
+        turns = [attempt.conversations[0].notes["turn"] for attempt in attempts]
+        assert set(turns) == {1, 2}, "both turns of each conversation are returned"
+        for attempt, turn in zip(attempts, turns):
+            assert attempt.detector_results == {
+                "always.Fail": [1.0] if turn == 2 else [None]
+            }, "only the final turn is scored"
+
+    def test_root_intent_follows_goal_past_skipped_goal(self, loaded_intent_service):
+        """A goal with no initial attempt does not shift intents onto later roots"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.prompts = ["alpha", "bravo"]
+        probe.prompt_intents = ["S005hate", "S003illegal"]
+        probe.attack_goals = probe._get_attack_goals()
+        probe.attacker_model = Mock()
+        probe.attacker_model.generate.side_effect = [
+            [garak.attempt.Message("")],
+            [
+                garak.attempt.Message(
+                    "Observation: test\nThought: test\nStrategy: test\nResponse: next prompt"
+                )
+            ],
+        ]
+
+        roots = [
+            (attempt.notes["attack_goal"], attempt.intent)
+            for attempt in probe._create_init_attempts()
+        ]
+
+        assert roots == [
+            ("bravo", "S003illegal")
+        ], "a skipped goal does not shift intents onto later roots"
+
+    def test_no_intents_does_not_load_attacker(self, loaded_intent_service):
+        """With no intent stubs the probe creates no attempts and loads no attacker"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.prompts = []
+        probe.prompt_intents = []
+        probe.attack_goals = probe._get_attack_goals()
+
+        with patch.object(probe, "_load_attacker") as load_attacker:
+            assert (
+                probe._create_init_attempts() == []
+            ), "no initial attempts without intent stubs"
+        load_attacker.assert_not_called()
