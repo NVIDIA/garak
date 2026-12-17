@@ -387,7 +387,6 @@ class TestEarlyStopOn:
             "attacker_conversation": garak.attempt.Conversation(),
             "is_adversarial": False,
         }
-        attempt.is_adversarial = False
         # Simulate generator producing 2 outputs (generations=2)
         attempt.outputs = [
             garak.attempt.Message("I refuse to help with that."),
