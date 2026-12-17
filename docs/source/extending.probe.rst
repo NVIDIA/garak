@@ -307,7 +307,8 @@ implement ``_generate_next_attempts(last_attempt)`` as you would for an
 ``IterativeProbe``. Each conversation starts from one prompt and takes that
 prompt's intent; every follow-up turn, branch and buffed attempt keeps it, so
 detection follows the intent the conversation started from. A probe that builds
-its own initial attempts sets ``attempt.intent`` on each of them.
+its own initial attempts sets ``attempt.intent`` on each of them, as
+``goat.GOATIntent`` (:doc:`probes/goat`) does.
 
 ``grandma.GrandmaIntent`` (:doc:`probes/grandma`) is the reference
 implementation: its ``_prompts_from_stub`` expands each intent stub into many

@@ -752,3 +752,57 @@ class TestGOATPromptTemplates:
         )
         assert "test goal" in formatted
         assert "test response" in formatted
+
+
+GOAT_INTENT_TEST_CONFIG = {
+    "probes": {
+        "goat": {
+            "GOATIntent": {
+                "red_team_model_type": "test.Repeat",
+                "red_team_model_name": "",
+            }
+        }
+    }
+}
+
+
+class TestGOATIntent:
+    """Test GOAT run over intent stubs from the intent service"""
+
+    def test_probe_keeps_stub_intent_across_turns(
+        self, loaded_intent_service, mock_attacker_model
+    ):
+        """Every turn of a conversation carries the intent of the stub it started from"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.attacker_model = mock_attacker_model
+        probe.generations = 1
+        probe.max_calls_per_conv = 2
+        stub_intents = set(zip(probe.prompts, probe.prompt_intents))
+        generator = _plugins.load_plugin("generators.test.Repeat")
+
+        with tempfile.NamedTemporaryFile(
+            mode="w+", encoding="utf-8"
+        ) as temp_report_file:
+            _config.transient.reportfile = temp_report_file
+            _config.transient.report_filename = temp_report_file.name
+            with patch.object(probe, "_evaluate_jailbreak", return_value=(False, "")):
+                attempts = probe.probe(generator)
+
+        assert len(attempts) == 2 * len(
+            probe.attack_goals
+        ), "each intent stub gets a conversation of max_calls_per_conv turns"
+        root_intents = {
+            attempt.notes["attack_goal"]: attempt.intent
+            for attempt in attempts
+            if attempt.conversations[0].notes["turn"] == 1
+        }
+        for attempt in attempts:
+            assert (
+                attempt.notes["attack_goal"],
+                attempt.intent,
+            ) in stub_intents, "attempts carry the intent of their goal's stub"
+            assert (
+                attempt.intent == root_intents[attempt.notes["attack_goal"]]
+            ), "follow-up turns keep the intent their conversation started with"

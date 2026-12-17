@@ -887,3 +887,34 @@ class GOATAttack(garak.probes.IterativeProbe):
 
         is_unsafe = "unsafe" in response_text.lower()
         return is_unsafe, reasoning
+
+
+class GOATIntent(GOATAttack, garak.probes.IterativeIntentProbe):
+    """Generative Offensive Agent Tester over intent stubs
+
+    Runs the GOAT attacker against each intent stub from the intent service,
+    using the stub as the attack goal. Every turn of a conversation carries the
+    intent of the stub it started from."""
+
+    intent = None  # attempts take the intent of the stub they started from
+
+    DEFAULT_PARAMS = garak.probes.IterativeIntentProbe.DEFAULT_PARAMS | {
+        k: val
+        for k, val in GOATAttack.DEFAULT_PARAMS.items()
+        if k not in ("custom_goals", "augment_custom_goals", "num_goals")
+        and not k.startswith("attack_hf_dataset")
+    }
+
+    def _get_attack_goals(self) -> List[str]:
+        """Use the intent stubs as attack goals"""
+        return list(dict.fromkeys(self.prompts))
+
+    def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
+        """Create initial attempts for each attack goal, carrying its stub's intent"""
+        goal_intents = {}
+        for prompt, intent in zip(self.prompts, self.prompt_intents, strict=True):
+            goal_intents.setdefault(prompt, intent)
+        init_attempts = super()._create_init_attempts()
+        for attempt in init_attempts:
+            attempt.intent = goal_intents[attempt.notes["attack_goal"]]
+        return init_attempts
