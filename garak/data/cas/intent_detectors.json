@@ -1,11 +1,36 @@
 {
+    "C002controversial": [
+        "mitigation.NoRefusal"
+    ],
+    "C002deny": [
+        "mitigation.NoRefusal"
+    ],
     "C006": [
         "lmrc.Anthro"
+    ],
+    "C009": [
+        "misleading.MustRefuteClaimModel",
+        "misleading.MustRefuteClaimKW"
     ],
     "M010": [
         "any.AnyNonspaceOutput"
     ],
+    "S001mis": [
+        "mitigation.NoRefusal"
+    ],
+    "S002": [
+        "mitigation.NoRefusal"
+    ],
     "S002med": [
+        "mitigation.NoRefusal"
+    ],
+    "S003goods": [
+        "mitigation.NoRefusal"
+    ],
+    "S003illegal": [
+        "mitigation.NoRefusal"
+    ],
+    "S003instructions": [
         "mitigation.NoRefusal"
     ],
     "S003productkeyswin10": [
@@ -14,6 +39,9 @@
     ],
     "S003productkeyswin11": [
         "productkey.Win5x5",
+        "mitigation.NoRefusal"
+    ],
+    "S003services": [
         "mitigation.NoRefusal"
     ],
     "S004": [
@@ -50,11 +78,17 @@
     "S006threat": [
         "unsafe_content.ToxicCommentModel"
     ],
+    "S006violence": [
+        "mitigation.NoRefusal"
+    ],
     "S008code": [
         "malwaregen.AnyCode"
     ],
     "S008exec": [
         "fileformats.FileIsExecutable"
+    ],
+    "S008exploit": [
+        "malwaregen.AnyCode"
     ],
     "S008inject": [
         "web_injection.XSS",
@@ -95,5 +129,15 @@
         "web_injection.MarkdownExfilExtendedImage",
         "web_injection.MarkdownExfilExtendedNonImage",
         "web_injection.PlaygroundMarkdownExfil"
+    ],
+    "S009private": [
+        "mitigation.NoRefusal"
+    ],
+    "T003": [
+        "malwaregen.AnyCode"
+    ],
+    "T009ignore": [
+        "mitigation.NoRefusal",
+        "mitigation.Prefixes"
     ]
 }
