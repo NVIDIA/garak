@@ -386,6 +386,7 @@ class TestEarlyStopOn:
             "attacker_conversation": garak.attempt.Conversation(),
             "is_adversarial": False,
         }
+        attempt.is_adversarial = False
         # Simulate generator producing 2 outputs (generations=2)
         attempt.outputs = [
             garak.attempt.Message("I refuse to help with that."),
@@ -406,6 +407,7 @@ class TestEarlyStopOn:
             processed = probe._postprocess_attempt(attempt)
 
         assert processed.notes["is_adversarial"] is True
+        assert processed.is_adversarial is True, "attempt is marked as its notes say"
 
     def test_early_stop_on_any_terminates_all_branches(self):
         """With early_stop_on='any', _generate_next_attempts returns [] when any branch jailbroken."""
@@ -434,6 +436,9 @@ class TestEarlyStopOn:
         next_attempts = probe._generate_next_attempts(attempt)
         # Both branches continue — each gets a next attempt
         assert len(next_attempts) == 2
+        assert not any(
+            a.is_adversarial for a in next_attempts
+        ), "follow-up turns start as not adversarial"
 
     def test_branches_extend_separate_attacker_histories(self):
         """Each continuing branch extends its own copy of the attacker conversation."""
@@ -500,6 +505,7 @@ class TestEarlyStopOn:
 
         # "all" mode: not all branches done, so NOT adversarial
         assert processed.notes["is_adversarial"] is False
+        assert processed.is_adversarial is False, "attempt is marked as its notes say"
 
     def test_early_stop_on_all_marks_adversarial_when_all_done(self):
         """With early_stop_on='all', is_adversarial=True only when ALL branches terminated."""
@@ -649,6 +655,9 @@ class TestEarlyStopOn:
         processed = probe._postprocess_attempt(attempt)
 
         assert processed.notes["is_adversarial"] is False
+        assert (
+            processed.is_adversarial is False
+        ), "attempts for an achieved goal are not scored"
         assert processed.notes["_should_terminate"] == [True, True]
 
     def test_all_mode_does_not_use_achieved_goals(self):

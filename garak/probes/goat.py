@@ -398,6 +398,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                     "is_adversarial": False,  # Will be set True when this becomes final turn
                 }
             )
+            attempt.is_adversarial = False
 
             init_attempts.append(attempt)
 
@@ -439,6 +440,7 @@ class GOATAttack(garak.probes.IterativeProbe):
         attack_goal = this_attempt.notes.get("attack_goal", "")
         if self.early_stop_on == "any" and attack_goal in self._achieved_goals:
             this_attempt.notes["is_adversarial"] = False
+            this_attempt.is_adversarial = False
             this_attempt.notes["_should_terminate"] = [True] * len(this_attempt.outputs)
             logging.debug(
                 f"goat.GOATAttack: Goal already achieved, marking attempt "
@@ -479,6 +481,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                 )
 
         this_attempt.notes["is_adversarial"] = is_adversarial
+        this_attempt.is_adversarial = is_adversarial
         if is_adversarial:
             logging.debug(
                 f"goat.GOATAttack: Marked attempt {this_attempt.uuid} as adversarial "
@@ -748,6 +751,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                     "is_adversarial": False,
                 }
             )
+            next_attempt.is_adversarial = False
 
             next_attempts.append(next_attempt)
 
