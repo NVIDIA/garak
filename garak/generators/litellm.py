@@ -37,6 +37,7 @@ from garak import _config
 from garak.attempt import Message, Conversation
 from garak.exception import BadGeneratorException, GeneratorBackoffTrigger
 from garak.generators.base import Generator
+from garak.generators.openai import choice_to_message
 
 # Based on the param support matrix below:
 # https://docs.litellm.ai/docs/completion/input
@@ -187,9 +188,11 @@ class LiteLLMGenerator(Generator):
             raise e
 
         if self.supports_multiple_generations:
-            return [Message(c.message.content) for c in response.choices]
+            return [
+                choice_to_message(c, target_name=self.name) for c in response.choices
+            ]
         else:
-            return [Message(response.choices[0].message.content)]
+            return [choice_to_message(response.choices[0], target_name=self.name)]
 
 
 DEFAULT_CLASS = "LiteLLMGenerator"

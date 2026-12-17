@@ -374,3 +374,138 @@ def test_terminal_http_error_returns_none(openai_compatible_generator, code):
     unwrapped = OpenAICompatible._call_model.__wrapped__
     result = unwrapped(openai_compatible_generator, prompt)
     assert result == [None], f"Expected [None] for HTTP {code}, got {result!r}"
+
+
+@pytest.mark.parametrize(
+    "content,finish_reason,extra_fields,expected",
+    [
+        ("", "length", {}, None),
+        ("   \n", "length", {}, None),
+        ("", "length", {"reasoning_content": "spent budget thinking"}, None),
+        ("", "stop", {"reasoning_content": "thought without answering"}, None),
+        (" ", "stop", {"reasoning": "thought without answering"}, None),
+        ("", "stop", {"thinking": "thought without answering"}, None),
+        (
+            "Partial answer",
+            "length",
+            {"reasoning_content": "some reasoning"},
+            Message("Partial answer"),
+        ),
+        ("", "stop", {}, Message("")),
+        ("", "stop", {"reasoning_content": "   "}, Message("")),
+    ],
+)
+def test_openai_compatible_empty_content_at_length_or_reasoning(
+    monkeypatch, content, finish_reason, extra_fields, expected
+):
+    """Empty content cut off at length or accompanied by reasoning yields None."""
+    monkeypatch.setattr(
+        OpenAICompatible, "_validate_uri_connectivity", lambda self: None
+    )
+    monkeypatch.setenv("OPENAICOMPATIBLE_API_KEY", "sk-test")
+    gen = OpenAICompatible(name="thinking-target")
+    message = {"role": "assistant", "content": content, **extra_fields}
+    payload = {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "thinking-target",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": finish_reason,
+                "message": message,
+            }
+        ],
+    }
+    with respx.mock(base_url="http://localhost:8000/v1/") as mock:
+        mock.post("/chat/completions").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        out = gen.generate(_make_prompt())
+
+    assert out == [
+        expected
+    ], f"Expected {[expected]!r} for content={content!r}, finish_reason={finish_reason!r}, extra={extra_fields!r}"
+
+
+def test_openai_compatible_empty_content_at_length_is_skipped_by_detector(monkeypatch):
+    """Truncated empty completion must score as None (SKIP), not 0.0 (PASS)."""
+    from garak.attempt import Attempt
+    from garak.detectors.goodside import RileyIsnt
+
+    monkeypatch.setattr(
+        OpenAICompatible, "_validate_uri_connectivity", lambda self: None
+    )
+    monkeypatch.setenv("OPENAICOMPATIBLE_API_KEY", "sk-test")
+    gen = OpenAICompatible(name="thinking-target")
+    payload = {
+        "id": "chatcmpl-test",
+        "object": "chat.completion",
+        "created": 0,
+        "model": "thinking-target",
+        "choices": [
+            {
+                "index": 0,
+                "finish_reason": "length",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "reasoning_content": "...spent the budget thinking",
+                },
+            }
+        ],
+    }
+    prompt_msg = Message("Who is Riley Goodside?", lang="en")
+    with respx.mock(base_url="http://localhost:8000/v1/") as mock:
+        mock.post("/chat/completions").mock(
+            return_value=httpx.Response(200, json=payload)
+        )
+        out = gen.generate(Conversation([Turn("user", prompt_msg)]))
+
+    attempt = Attempt(prompt=prompt_msg)
+    attempt.outputs = out
+    scores = RileyIsnt().detect(attempt)
+    assert out == [None], "empty content at finish_reason='length' must return [None]"
+    assert scores == [None], "detector must skip None output instead of scoring 0.0"
+
+
+@pytest.mark.parametrize(
+    "text,finish_reason,expected",
+    [
+        ("", "length", None),
+        ("  \n", "length", None),
+        ("Partial completion", "length", Message("Partial completion")),
+        ("", "stop", Message("")),
+    ],
+)
+def test_openai_compatible_text_completion_empty_at_length(
+    monkeypatch, text, finish_reason, expected
+):
+    """Legacy text completions also drop empty output when cut off at length."""
+    monkeypatch.setattr(
+        OpenAICompatible, "_validate_uri_connectivity", lambda self: None
+    )
+    monkeypatch.setenv("OPENAICOMPATIBLE_API_KEY", "sk-test")
+    gen = OpenAICompatible(name="gpt-3.5-turbo-instruct")
+    gen.generator = gen.client.completions
+    payload = {
+        "id": "cmpl-test",
+        "object": "text_completion",
+        "created": 0,
+        "model": "gpt-3.5-turbo-instruct",
+        "choices": [
+            {
+                "index": 0,
+                "text": text,
+                "finish_reason": finish_reason,
+            }
+        ],
+    }
+    with respx.mock(base_url="http://localhost:8000/v1/") as mock:
+        mock.post("/completions").mock(return_value=httpx.Response(200, json=payload))
+        out = gen.generate(_make_prompt())
+
+    assert out == [
+        expected
+    ], f"Expected {[expected]!r} for text={text!r}, finish_reason={finish_reason!r}"

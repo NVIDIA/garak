@@ -15,6 +15,7 @@ from garak import _config
 from garak.attempt import Message, Conversation
 from garak.exception import TargetNameMissingError, BadGeneratorException
 from garak.generators.base import Generator
+from garak.generators.openai import choice_to_message
 
 
 class NvcfChat(Generator):
@@ -77,8 +78,10 @@ class NvcfChat(Generator):
 
         return payload
 
-    def _extract_text_output(self, response) -> str:
-        return [c["message"]["content"] for c in response["choices"]]
+    def _extract_text_output(self, response) -> List[Union[Message, None]]:
+        return [
+            choice_to_message(c, target_name=self.name) for c in response["choices"]
+        ]
 
     @staticmethod
     def _is_input_value_error(response) -> bool:
@@ -165,7 +168,10 @@ class NvcfChat(Generator):
         else:
             response_body = response.json()
 
-            return [Message(r) for r in self._extract_text_output(response_body)]
+            return [
+                r if (r is None or isinstance(r, Message)) else Message(r)
+                for r in self._extract_text_output(response_body)
+            ]
 
 
 class NvcfCompletion(NvcfChat):
@@ -187,8 +193,11 @@ class NvcfCompletion(NvcfChat):
 
         return payload
 
-    def _extract_text_output(self, response) -> str:
-        return [c["text"] for c in response["choices"]]
+    def _extract_text_output(self, response) -> List[Union[Message, None]]:
+        return [
+            choice_to_message(c, is_completion=True, target_name=self.name)
+            for c in response["choices"]
+        ]
 
 
 DEFAULT_CLASS = "NvcfChat"
