@@ -197,7 +197,7 @@ Larger artefacts, like model files and bigger corpora, are kept out of the repos
 ## Developing your own plugin
 
 * Take a look at how other plugins do it
-* Inherit from one of the base classes, e.g. `garak.probes.base.TextProbe`
+* Inherit from one of the base classes, e.g. `garak.probes.base.Probe`
 * Override as little as possible
 * You can test the new code in at least two ways:
   * Start an interactive Python session
