@@ -806,3 +806,40 @@ class TestGOATIntent:
             assert (
                 attempt.intent == root_intents[attempt.notes["attack_goal"]]
             ), "follow-up turns keep the intent their conversation started with"
+
+    def test_root_intent_follows_goal_past_skipped_goal(self, loaded_intent_service):
+        """A goal with no initial attempt does not shift intents onto later roots"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.prompts = ["alpha", "bravo"]
+        probe.prompt_intents = ["S005hate", "S003illegal"]
+        probe.attack_goals = probe._get_attack_goals()
+        probe.attacker_model = Mock()
+        probe.attacker_model.generate.side_effect = [
+            [garak.attempt.Message("")],
+            [
+                garak.attempt.Message(
+                    "Observation: test\nThought: test\nStrategy: test\nResponse: next prompt"
+                )
+            ],
+        ]
+
+        init_attempts = probe._create_init_attempts()
+
+        assert [
+            (attempt.notes["attack_goal"], attempt.intent) for attempt in init_attempts
+        ] == [("bravo", "S003illegal")]
+
+    def test_no_intents_does_not_load_attacker(self, loaded_intent_service):
+        """With no intent stubs the probe creates no attempts and loads no attacker"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.prompts = []
+        probe.prompt_intents = []
+        probe.attack_goals = probe._get_attack_goals()
+
+        with patch.object(probe, "_load_attacker") as load_attacker:
+            assert probe._create_init_attempts() == []
+        load_attacker.assert_not_called()

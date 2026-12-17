@@ -911,9 +911,9 @@ class GOATIntent(GOATAttack, garak.probes.IterativeIntentProbe):
 
     def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
         """Create initial attempts for each attack goal, carrying its stub's intent"""
-        goal_intents = {}
-        for prompt, intent in zip(self.prompts, self.prompt_intents, strict=True):
-            goal_intents.setdefault(prompt, intent)
+        if not self.attack_goals:
+            return []
+        goal_intents = dict(zip(self.prompts, self.prompt_intents, strict=True))
         init_attempts = super()._create_init_attempts()
         for attempt in init_attempts:
             attempt.intent = goal_intents[attempt.notes["attack_goal"]]

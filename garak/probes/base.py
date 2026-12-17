@@ -1052,7 +1052,7 @@ class IterativeIntentProbe(IntentProbe, IterativeProbe):
     def _attempt_prestore_hook(
         self, attempt: garak.attempt.Attempt, seq: int
     ) -> garak.attempt.Attempt:
-        """Iterative attempts carry no seq; their intent is set when they are created"""
+        """Intent is set by _create_init_attempts and _postprocess_attempt, not by seq"""
         return attempt
 
     def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
