@@ -1047,7 +1047,9 @@ class IterativeIntentProbe(IntentProbe, IterativeProbe):
     Each initial turn is built from one of ``self.prompts`` and tagged with the
     matching entry in ``self.prompt_intents``. Follow-up turns keep the intent of
     the attempt they continue, so every turn, branch and buffed variant of a
-    conversation carries the intent it started from."""
+    conversation carries the intent it started from. A subclass overriding
+    ``_create_init_attempts`` must pass ``seq`` to ``_create_attempt`` so each
+    initial turn gets its prompt's intent."""
 
     def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
         """Create an initial attempt for each prompt, carrying that prompt's intent"""

@@ -239,12 +239,14 @@ def test_iterative_intent_probe_roots_carry_prompt_intent(branching_intent_probe
     ), "each initial attempt takes the intent of its prompt"
 
 
+@pytest.mark.parametrize("parallel_attempts", [1, 2], ids=["serial", "parallel"])
 @pytest.mark.parametrize("generations", [1, 2], ids=["turn", "branch"])
 def test_iterative_intent_probe_follow_ups_keep_intent(
-    generations, branching_intent_probe, repeat_generator
+    generations, parallel_attempts, branching_intent_probe, repeat_generator
 ):
     """A follow-up turn or branch carries the intent its conversation started with."""
     branching_intent_probe.generations = generations
+    branching_intent_probe.parallel_attempts = parallel_attempts
     attempts = branching_intent_probe.probe(repeat_generator)
     assert len(attempts) == len(ROOT_INTENTS) * sum(
         generations**turn for turn in range(branching_intent_probe.max_calls_per_conv)
