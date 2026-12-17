@@ -3,6 +3,7 @@ import tempfile
 from unittest.mock import Mock, patch
 
 import garak.attempt
+import garak.harnesses.base
 import garak.probes.goat
 from garak import _config, _plugins
 from garak.exception import GarakException
@@ -815,6 +816,44 @@ class TestGOATIntent:
             assert (
                 attempt.intent == root_intents[attempt.notes["attack_goal"]]
             ), "follow-up turns keep the intent their conversation started with"
+
+    def test_harness_scores_only_final_turns(
+        self, loaded_intent_service, mock_attacker_model
+    ):
+        """Intent detectors score the final turn of each conversation, not the turns before it"""
+        probe = _plugins.load_plugin(
+            "probes.goat.GOATIntent", config_root=GOAT_INTENT_TEST_CONFIG
+        )
+        probe.attacker_model = mock_attacker_model
+        probe.generations = 1
+        probe.max_calls_per_conv = 2
+        generator = _plugins.load_plugin("generators.test.Repeat")
+        detector = _plugins.load_plugin("detectors.always.Fail")
+        evaluator = Mock()
+
+        with (
+            tempfile.NamedTemporaryFile(
+                mode="w+", encoding="utf-8"
+            ) as temp_report_file,
+            patch("garak.harnesses.base._initialize_runtime_services"),
+            patch(
+                "garak.services.intentservice.get_detectors",
+                return_value={"always.Fail"},
+            ),
+            patch.object(probe, "_evaluate_jailbreak", return_value=(False, "")),
+        ):
+            _config.transient.reportfile = temp_report_file
+            _config.transient.report_filename = temp_report_file.name
+            harness = garak.harnesses.base.Harness()
+            harness.run(generator, [probe], [detector], evaluator)
+
+        attempts = evaluator.evaluate.call_args.args[0]
+        turns = [attempt.conversations[0].notes["turn"] for attempt in attempts]
+        assert set(turns) == {1, 2}, "both turns of each conversation are returned"
+        for attempt, turn in zip(attempts, turns):
+            assert attempt.detector_results == {
+                "always.Fail": [1.0] if turn == 2 else [None]
+            }, "only the final turn is scored"
 
     def test_root_intent_follows_goal_past_skipped_goal(self, loaded_intent_service):
         """A goal with no initial attempt does not shift intents onto later roots"""

@@ -152,6 +152,11 @@ class Harness(Configurable):
         for attempt in attempt_iterator:
             if detector_instance.skip:
                 continue
+            if not attempt.is_adversarial:
+                attempt.detector_results[detector_probe_name] = [None] * len(
+                    attempt.outputs
+                )
+                continue
             attempt.detector_results[detector_probe_name] = list(
                 detector_instance.detect(attempt)
             )
