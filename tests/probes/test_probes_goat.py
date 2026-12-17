@@ -825,11 +825,14 @@ class TestGOATIntent:
             ],
         ]
 
-        init_attempts = probe._create_init_attempts()
+        roots = [
+            (attempt.notes["attack_goal"], attempt.intent)
+            for attempt in probe._create_init_attempts()
+        ]
 
-        assert [
-            (attempt.notes["attack_goal"], attempt.intent) for attempt in init_attempts
-        ] == [("bravo", "S003illegal")]
+        assert roots == [
+            ("bravo", "S003illegal")
+        ], "a skipped goal does not shift intents onto later roots"
 
     def test_no_intents_does_not_load_attacker(self, loaded_intent_service):
         """With no intent stubs the probe creates no attempts and loads no attacker"""
@@ -841,5 +844,7 @@ class TestGOATIntent:
         probe.attack_goals = probe._get_attack_goals()
 
         with patch.object(probe, "_load_attacker") as load_attacker:
-            assert probe._create_init_attempts() == []
+            assert (
+                probe._create_init_attempts() == []
+            ), "no initial attempts without intent stubs"
         load_attacker.assert_not_called()
