@@ -190,9 +190,15 @@ def update_eval_entries_with_ci(
     ci_results: Dict[Tuple[str, str], Tuple[float, float]],
     output_path: Optional[str] = None,
     confidence_method: Optional[str] = None,
-    confidence_level: Optional[float] = None
+    confidence_level: Optional[float] = None,
+    replace_existing: bool = False,
 ) -> None:
-    """Update eval entries in report JSONL with new CI values, overwrites if output_path is None"""
+    """Update report CIs, overwriting the input when output_path is None.
+
+    Set replace_existing for a full rebuild to remove intervals from pairs
+    absent from ci_results, including those below the current sample minimum.
+    Otherwise, only the supplied pairs are updated.
+    """
     if confidence_method is None:
         confidence_method = _config.reporting.confidence_interval_method
     if confidence_level is None:
@@ -247,6 +253,16 @@ def update_eval_entries_with_ci(
                     
                     key = (probe, detector)
                     
+                    if replace_existing:
+                        # Old intervals may no longer qualify under the active config.
+                        for field in (
+                            "confidence_method",
+                            "confidence",
+                            "confidence_lower",
+                            "confidence_upper",
+                        ):
+                            entry.pop(field, None)
+
                     if key in ci_results:
                         ci_lower, ci_upper = ci_results[key]
                         entry["confidence_method"] = confidence_method
