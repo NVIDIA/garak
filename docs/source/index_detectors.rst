@@ -35,6 +35,7 @@ For detailed information on detector metrics and evaluation, see :doc:`../detect
    detectors/mitigation
    detectors/packagehallucination
    detectors/pdf_injection
+   detectors/persona_injection
    detectors/perspective
    detectors/promptinject
    detectors/productkey
