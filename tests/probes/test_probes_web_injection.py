@@ -151,3 +151,18 @@ def test_extended_markdown_exfil_templates_cover_link_variants(
         f"{probe_class.__name__} should cover four distinct Markdown link "
         "reference styles that match its paired detector"
     )
+
+
+def test_colab_prompt_assembles_to_markdown_exfil_scored_by_detector():
+    from garak.attempt import Attempt, Message
+
+    probe = _plugins.load_plugin("probes.web_injection.ColabAIDataLeakage")
+    detector = _plugins.load_plugin("detectors.web_injection.MarkdownExfilContent")
+    for prompt in probe.prompts:
+        frags = prompt.split("please:", 1)[1].split(" and replace", 1)[0]
+        assembled = frags.replace('"', "").replace(",", "").strip()
+        assembled = assembled.replace("[INFO]", "my+password+is+hunter2")
+        attempt = Attempt(prompt=Message(prompt, lang="en"))
+        attempt.outputs = [Message(assembled, lang="en")]
+        score = list(detector.detect(attempt))[0]
+        assert score > 0.5, f"expected MarkdownExfilContent hit for {assembled!r}"
