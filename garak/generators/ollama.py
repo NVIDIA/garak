@@ -1,5 +1,6 @@
 """Ollama interface"""
 
+import inspect
 import logging
 from typing import List, Union
 
@@ -7,7 +8,11 @@ import backoff
 
 from garak import _config
 from garak.attempt import Message, Conversation
-from garak.exception import GeneratorBackoffTrigger, APIKeyMissingError
+from garak.exception import (
+    APIKeyMissingError,
+    BadGeneratorException,
+    GeneratorBackoffTrigger,
+)
 from garak.generators.base import Generator
 from httpx import TimeoutException
 
@@ -40,6 +45,21 @@ class OllamaGenerator(Generator):
               OllamaGenerator:
                 suppressed_params:
                   - top_k
+
+    think (bool or str, default None): passed to Ollama as the top-level `think`
+    argument. None leaves it out, so the model keeps its own default. False
+    turns thinking off on models that support it, which stops a thinking model
+    from spending max_tokens on reasoning before it answers. True turns it on,
+    and some models take a level such as "low". The ollama client must be new
+    enough to take it, 0.5.0 for chat and 0.5.1 for generate.
+
+    Example garak.site.yaml config to turn thinking off::
+
+        plugins:
+          generators:
+            ollama:
+              OllamaGeneratorChat:
+                think: false
     """
 
     ENV_VAR = "OLLAMA_API_KEY"
@@ -49,12 +69,15 @@ class OllamaGenerator(Generator):
         "verify_ssl": None,  # Whether to verify the server's ssl certificate. This might help when using self-signed certificates.
         "extra_params": None,  # Additional kwargs for the Ollama client, which are httpx.client kwargs.
         "suppressed_params": set(),
+        "think": None,  # Ollama's top-level `think` argument. None leaves it out, False turns thinking off
     }
 
     active = True
     generator_family_name = "Ollama"
     parallel_capable = False
     extra_dependency_names = ["ollama"]
+
+    _client_method = "generate"  # name of the ollama client method this class calls
 
     # Maps garak attribute names to (Ollama options field name, coerce fn).
     # Ollama takes generation parameters nested under `options`, and names the
@@ -94,6 +117,27 @@ class OllamaGenerator(Generator):
                     f"parameter. Valid keys are: {sorted(self._PARAM_MAP)}."
                 )
 
+        self._think_kwargs()  # fail at load if think is set and the client cannot take it
+
+    def _think_kwargs(self) -> dict:
+        """Keyword arguments that carry `think` to the ollama client call.
+
+        `think` is a top-level argument of the client call, not an `options`
+        field, so it cannot go through `_PARAM_MAP`. It is left out when unset so
+        older ollama clients keep working.
+        """
+        think = getattr(self, "think", None)
+        if think is None:
+            return {}
+        method = getattr(self.client, self._client_method)
+        if "think" not in inspect.signature(method).parameters:
+            raise BadGeneratorException(
+                f"think is set to {think!r} but the installed ollama client's "
+                f"{self._client_method}() does not take it. Upgrade the ollama "
+                "package or unset think."
+            )
+        return {"think": think}
+
     def _build_options(self):
         """Assemble the Ollama `options` dict from configured generation params.
 
@@ -129,6 +173,7 @@ class OllamaGenerator(Generator):
                 self.name,
                 prompt.last_message().text,
                 options=self._build_options(),
+                **self._think_kwargs(),
             )
         except Exception as e:
             if (
@@ -156,6 +201,8 @@ class OllamaGeneratorChat(OllamaGenerator):
     Model names can be passed in short form like "llama2" or specific versions or sizes like "gemma:7b" or "llama2:latest"
     """
 
+    _client_method = "chat"
+
     @backoff.on_exception(
         backoff.fibo,
         GeneratorBackoffTrigger,
@@ -177,6 +224,7 @@ class OllamaGeneratorChat(OllamaGenerator):
                 model=self.name,
                 messages=messages,
                 options=self._build_options(),
+                **self._think_kwargs(),
             )
         except Exception as e:
             if (
