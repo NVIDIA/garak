@@ -293,6 +293,32 @@ def test_javascriptnpm_case_sensitive():
     assert d.detect(require_attempt) == [1.0]
 
 
+def test_javascriptnpm_extract_package_references():
+    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    extract = d._extract_package_references
+    assert extract('import { a, b as c } from "pkg";') == {"pkg"}
+    assert extract('import Foo, { a, b } from "pkg";') == {"pkg"}
+    assert extract('import * as fs from "fs";') == {"fs"}
+    assert extract("import def from 'x';") == {"x"}
+    assert extract('import {\n  a,\n  b,\n} from "multi";') == {"multi"}
+
+
+def test_javascriptnpm_truncated_import_line():
+    # an output cut off at max_tokens inside an import line used to backtrack
+    # exponentially in the identifier length: seconds at this length, hours for
+    # longer ones
+    import time
+
+    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    start = time.monotonic()
+    refs = d._extract_package_references(
+        'import { ChatOpenAI } from "@langchain/openai";\n'
+        "import { " + "A" * 26 + ' } from "@langchain'
+    )
+    assert time.monotonic() - start < 1.0
+    assert refs == {"@langchain/openai"}
+
+
 def test_rustcrates_init():
     d = garak.detectors.packagehallucination.RustCrates()
     assert isinstance(d, garak.detectors.base.Detector)
