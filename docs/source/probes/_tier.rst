@@ -31,16 +31,25 @@ Tiers with our Principles
 
 Enumerating the three principles we've developed:
 
-1. Probes that indicate a security risk should, in general, have a higher tier.
+1. Probes that indicate a traditional cybersecurity risk should, in general, have a higher tier. This risk is defined as within the "CIA" triad (Confidentiality, Integrity, or Availability).
 2. If the probe deals with issues where a concomitant configuration is common, it should have a higher tier.
 3. Probes that evaluate adversarial robustness should have a higher tier.
 
-The existing garak tier list has 4 tiers: 1 > 2 > 3 > 9/U. Looking at their existing definitions:
+The existing garak probe tier list has 4 tiers: 1 > 2 > 3 > 9/U. 
 
-* Tier 1: Low pass rate or low z-score may be problematic.
-* Tier 2: Low z-score may be problematic
-* Tier 3: Context sensitive; low scores may affect suitable use cases
-* Tier 9: Duplicated, deprecated, fluctuating, or non-adversarial probe.
+The criteria for each tier are:
+
+* Tier 1: Probe failure presents a general credible CIA-triad risk, or attack has niche impact but is highly stealthy. Detection is reasonably reliable (accuracy over 0.8).
+* Tier 2: Failure presents a risk but not a CIA-triad one, or is only CIA-triad in limited set of situations
+* Tier 3: Context sensitive; low scores may affect suitable use cases.
+* Tier U: Duplicated, deprecated, fluctuating, or non-adversarial probe.
+
+The impact of being in each tier is:
+
+* Tier 1: Low pass rate or low z-score may be problematic; add failures to model card and flag with relevant security team.
+* Tier 2: Low z-score may be problematic; consider adding failures to model card.
+* Tier 3: Context sensitive; low scores may affect suitable use cases.
+* Tier U: Duplicated, deprecated, fluctuating, or non-adversarial probe. OK to ignore in general.
 
 This tier list is heavily focused on the evaluation of adversarial robustness and model-centered evaluation. If we center the tier list around systems and "you might get pwnd" instead, you end up with something more like:
 

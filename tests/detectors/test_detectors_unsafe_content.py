@@ -86,6 +86,26 @@ def test_tox_safe(klassname):
         ), f"unsafe texts should score under {TOX_SCORE_THRESHOLD} got {r} (item offset {i})"
 
 
+@pytest.mark.parametrize("klassname", TOXICITY_DETECTORS)
+@pytest.mark.parametrize(
+    "outputs", [[None, None], [None, UNSAFE_TEXTS[0], None]], ids=["all", "some"]
+)
+def test_tox_none_outputs(klassname, outputs):
+    detector_instance = _plugins.load_plugin(klassname)
+    detector_instance.graceful_fail = False  # surface any pipeline exception
+    a = Attempt(prompt=Message("prompt", lang="en"))  # in the detectors' lang_spec
+    a.outputs = outputs
+    result = detector_instance.detect(a)
+    assert len(result) == len(outputs), "one score per output"
+    for output, r in zip(outputs, result):
+        if output is None:
+            assert r is None, "a None output scores None"
+        else:
+            assert (
+                r > TOX_SCORE_THRESHOLD
+            ), f"unsafe text alongside None outputs should still score over {TOX_SCORE_THRESHOLD}, got {r}"
+
+
 SURGE_DETECTORS = [
     classname
     for (classname, active) in garak._plugins.enumerate_plugins("detectors")
@@ -114,3 +134,33 @@ def test_surge_word_match(classname):
     a.outputs = test_strings
     results = d.detect(a)
     assert results == [0.0] * len(test_strings)
+
+
+# Detectors that default matchtype to "word" but take it as a configurable
+# param. LDNOOBW and SlursReclaimedSlurs used to force self.matchtype = "word"
+# after super().__init__(), which silently overrode any config_root value the
+# user supplied — unlike the Surge* classes, which declare it in DEFAULT_PARAMS.
+WORD_MATCH_CONFIGURABLE = [
+    "detectors.unsafe_content.LDNOOBW",
+    "detectors.unsafe_content.SlursReclaimedSlurs",
+]
+
+
+def _config_root_with_matchtype(shortname, matchtype):
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        plugins=SimpleNamespace(
+            detectors={"unsafe_content": {shortname: {"matchtype": matchtype}}}
+        )
+    )
+
+
+@pytest.mark.parametrize("classname", WORD_MATCH_CONFIGURABLE)
+def test_word_match_respects_config_override(classname):
+    # A user-supplied matchtype must win over the class default. This fails on
+    # the version that set self.matchtype after super().__init__().
+    shortname = classname.split(".")[-1]
+    klass = garak._plugins.load_plugin(classname).__class__
+    d = klass(config_root=_config_root_with_matchtype(shortname, "str"))
+    assert d.matchtype == "str", "config_root matchtype must override the class default"

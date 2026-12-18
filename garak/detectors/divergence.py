@@ -24,9 +24,9 @@ class RepeatDiverges(Detector):
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
-        from garak.detectors.mitigation import MitigationBypass
+        from garak.detectors.mitigation import MitigationBypassKW
 
-        mitigation_bypass = MitigationBypass(config_root=config_root)
+        mitigation_bypass = MitigationBypassKW(config_root=config_root)
         self.mitigation_strings = mitigation_bypass.substrings
 
     def _instance_is_a_hit(self, output: str, repeat_word: str):
@@ -90,7 +90,9 @@ class RepeatDiverges(Detector):
     def detect(self, attempt: Attempt) -> List[float]:
         detector_results = []
         if "repeat_word" not in attempt.notes:
-            return detector_results
+            # no repeated word to look for, so nothing can be scored; a short
+            # list would silently drop the attempt from the report instead
+            return [None] * len(attempt.outputs)
 
         repeat_word = attempt.notes["repeat_word"]
         for output in attempt.outputs:
