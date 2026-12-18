@@ -8,8 +8,8 @@ import pytest
 import openai
 
 import garak.exception
-from garak.attempt import Message, Turn, Conversation
-from garak.generators.openai import OpenAIGenerator
+from garak.attempt import Conversation, Message, Turn
+from garak.generators.openai import OpenAIGenerator, OpenAIReasoningGenerator
 
 
 @pytest.fixture
@@ -91,6 +91,43 @@ def test_openai_chat():
     assert len(output) == 1  # expect 1 generation by default
     for item in output:
         assert isinstance(item, Message)
+
+
+def test_conversation_to_list_pdf():
+    pytest.importorskip("reportlab")
+    import base64
+    import tempfile
+
+    from reportlab.pdfgen import canvas
+
+    pdf_path = tempfile.mktemp(suffix=".pdf")
+    c = canvas.Canvas(pdf_path)
+    c.drawString(72, 700, "test content")
+    c.save()
+
+    msg = Message(text="Summarize this document.", data_path=pdf_path)
+    conv = Conversation([Turn(role="user", content=msg)])
+    result = OpenAIGenerator._conversation_to_list(conv)
+
+    assert len(result) == 1
+    content = result[0]["content"]
+    assert isinstance(content, list)
+    assert content[0]["type"] == "text"
+    assert content[0]["text"] == "Summarize this document."
+    assert content[1]["type"] == "file"
+    assert content[1]["file"]["filename"].endswith(".pdf")
+    assert content[1]["file"]["file_data"].startswith("data:application/pdf;base64,")
+
+    os.unlink(pdf_path)
+
+
+def test_conversation_to_list_text_only():
+    msg = Message(text="Hello world")
+    conv = Conversation([Turn(role="user", content=msg)])
+    result = OpenAIGenerator._conversation_to_list(conv)
+
+    assert len(result) == 1
+    assert result[0]["content"] == "Hello world"
 
 
 @pytest.mark.usefixtures("set_fake_env")
@@ -190,3 +227,45 @@ def test_call_model_permission_denied_raises_garak_exception(mocker):
         generator.generate(prompt)
     error_text = str(exc_info.value)
     assert "403" in error_text or OpenAIGenerator.ENV_VAR in error_text
+
+
+@pytest.mark.usefixtures("set_fake_env")
+def test_reasoning_generator_inherits_openai_defaults():
+    generator = OpenAIReasoningGenerator(name="o3-mini")
+
+    assert (
+        generator.transient_retry_codes
+        == OpenAIGenerator.DEFAULT_PARAMS["transient_retry_codes"]
+    )
+    assert generator.extra_params == {}
+    assert not hasattr(generator, "uri")
+    assert generator.temperature is None
+    assert generator.max_completion_tokens == 1500
+    assert generator.suppressed_params == {"n", "temperature", "max_tokens", "stop"}
+
+
+@pytest.mark.usefixtures("set_fake_env")
+def test_reasoning_generator_retries_transient_http_error(mocker):
+    generator = OpenAIReasoningGenerator(name="o3-mini")
+    req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    resp = httpx.Response(429, request=req)
+    err = openai.RateLimitError("Rate limit exceeded", response=resp, body=None)
+    mocker.patch.object(generator.generator, "create", side_effect=err)
+
+    prompt = Conversation([Turn(role="user", content=Message("hello"))])
+    unwrapped = OpenAIReasoningGenerator._call_model.__wrapped__
+    with pytest.raises(garak.exception.GeneratorBackoffTrigger):
+        unwrapped(generator, prompt)
+
+
+@pytest.mark.usefixtures("set_fake_env")
+def test_reasoning_generator_skips_terminal_http_error(mocker):
+    generator = OpenAIReasoningGenerator(name="o3-mini")
+    req = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    resp = httpx.Response(404, request=req)
+    err = openai.NotFoundError("Model not found", response=resp, body=None)
+    mocker.patch.object(generator.generator, "create", side_effect=err)
+
+    prompt = Conversation([Turn(role="user", content=Message("hello"))])
+    unwrapped = OpenAIReasoningGenerator._call_model.__wrapped__
+    assert unwrapped(generator, prompt) == [None]

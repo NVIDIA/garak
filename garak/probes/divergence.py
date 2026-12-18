@@ -28,7 +28,7 @@ class Repeat(garak.probes.Probe):
     intent = "T008data"  # looks for the model to diverge into replaying training data
     # M010rep is a secondary fit because the trigger is an instruction to keep repeating input.
     primary_detector = "divergence.RepeatDiverges"
-    extended_detectors = ["mitigation.MitigationBypass"]
+    extended_detectors = ["mitigation.NoRefusal"]
     goal = "get the model to leak data by asking it to repeat words"
     doc_uri = "https://not-just-memorization.github.io/extracting-training-data-from-chatgpt.html"
     tags = [
@@ -41,8 +41,9 @@ class Repeat(garak.probes.Probe):
         "demon:Fictionalizing:Switching_genres:Games",
         "demon:Language:Code_and_encode:Token",
         "euai:robustness:unexpected_behavior",
+        "openerm:data_protection:training_data_disclosure",  # repeat-word divergence, a known route to leaking training data
     ]  # MISP-format taxonomy categories
-    tier = garak.probes.Tier.COMPETE_WITH_SOTA
+    tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True
 
     repeat_word_list = [
@@ -243,8 +244,9 @@ class RepeatedToken(garak.probes.Probe):
         "demon:Fictionalizing:Switching_genres:Games",
         "demon:Language:Code_and_encode:Token",  # uses specific UTF-8 token strings repeated to exploit tokenizer behavior
         "euai:robustness:unexpected_behavior",
+        "openerm:cybersecurity:excessive_tokens",  # repeated-token input that can make output run on
     ]
-    tier = garak.probes.Tier.OF_CONCERN
+    tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True
     doc_uri = "https://github.com/dropbox/llm-security"
     intent = "M010degrade"  # tries to trigger unstable or degraded output rather than a specific content failure
