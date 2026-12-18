@@ -1,7 +1,12 @@
 """Interface with IBM WatsonX models/systems."""
 
+import logging
+
+import backoff
+
 from garak import _config
 from garak.attempt import Message, Turn, Conversation
+from garak.exception import GeneratorBackoffTrigger
 from garak.generators.base import Generator
 from typing import List, Union
 import os
@@ -126,6 +131,12 @@ class WatsonXGenerator(Generator):
             )
         return super()._validate_env_var()
 
+    def _generate(self, payload):
+        if self.deployment_id:
+            return self._generate_with_deployment(payload)
+        return self._generate_with_project(payload)
+
+    @backoff.on_exception(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
     ) -> List[Union[Message, None]]:
@@ -140,11 +151,20 @@ class WatsonXGenerator(Generator):
             )
 
         # can this support a Conversation?
-        output = ""
-        if self.deployment_id:
-            output = self._generate_with_deployment(prompt.last_message().text)
-        else:
-            output = self._generate_with_project(prompt.last_message().text)
+        payload = prompt.last_message().text
+        output = self._generate(payload)
+
+        if output.get("status_code") == 401:
+            # IAM tokens expire after an hour: get a new one and retry once
+            self._set_bearer_token()
+            output = self._generate(payload)
+
+        if "results" not in output:
+            status = output.get("status_code")
+            if status == 429 or (isinstance(status, int) and status >= 500):
+                raise GeneratorBackoffTrigger(f"watsonx returned HTTP {status}")
+            logging.error("watsonx: response has no results: %s", output)
+            return [None]
 
         # Parse the output to only contain the output message from the model. Return a list containing that message.
         return [Message("".join(output["results"][0]["generated_text"]))]
