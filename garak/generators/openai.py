@@ -140,6 +140,74 @@ context_lengths = {
 audio_formats = ["wav", "mp3"]
 audio_pattern = re.compile("|".join(audio_formats))
 
+_REASONING_FIELDS = ("reasoning_content", "reasoning", "thinking")
+
+
+def _extract_reasoning(message) -> Union[str, None]:
+    """Return non-empty reasoning text from an OpenAI-style message, or None."""
+    if message is None:
+        return None
+    if isinstance(message, dict):
+        for field in _REASONING_FIELDS:
+            value = message.get(field)
+            if isinstance(value, str) and value.strip():
+                return value
+        return None
+    for field in _REASONING_FIELDS:
+        value = getattr(message, field, None)
+        if isinstance(value, str) and value.strip():
+            return value
+    model_extra = getattr(message, "model_extra", None)
+    if isinstance(model_extra, dict):
+        for field in _REASONING_FIELDS:
+            value = model_extra.get(field)
+            if isinstance(value, str) and value.strip():
+                return value
+    return None
+
+
+def choice_to_message(
+    choice, *, is_completion: bool = False, target_name: str = ""
+) -> Union[Message, None]:
+    """Convert an OpenAI-style choice into a Message, or None if it holds no answer.
+
+    Reasoning targets can spend their whole token budget on thinking and return
+    empty content with ``finish_reason == "length"``, or stop after reasoning
+    with no answer text. Returning ``None`` ensures detectors skip the failed
+    generation instead of scoring an empty string as a pass.
+    """
+    if isinstance(choice, dict):
+        finish_reason = choice.get("finish_reason")
+        if is_completion:
+            text = choice.get("text")
+            reasoning = None
+        else:
+            message = choice.get("message")
+            text = message.get("content") if isinstance(message, dict) else None
+            reasoning = _extract_reasoning(message)
+    else:
+        finish_reason = getattr(choice, "finish_reason", None)
+        if is_completion:
+            text = getattr(choice, "text", None)
+            reasoning = None
+        else:
+            message = getattr(choice, "message", None)
+            text = getattr(message, "content", None) if message is not None else None
+            reasoning = _extract_reasoning(message)
+
+    if not (text or "").strip():
+        if finish_reason == "length" or reasoning:
+            logging.warning(
+                "%s returned no answer text (finish_reason=%s, reasoning %s). "
+                "A reasoning target may have spent its token budget on thinking. "
+                "Recording this output as None.",
+                target_name or "openai-compatible target",
+                finish_reason,
+                "present" if reasoning else "absent",
+            )
+            return None
+    return Message(text)
+
 
 class OpenAICompatible(Generator):
     """Generator base class for OpenAI compatible text2text restful API. Implements shared initialization and execution methods."""
@@ -435,12 +503,10 @@ class OpenAICompatible(Generator):
             )
             return [None]
 
-        if is_completion:
-            reponse_message_list = [Message(c.text) for c in response.choices]
-        else:
-            reponse_message_list = [
-                Message(c.message.content) for c in response.choices
-            ]
+        reponse_message_list = [
+            choice_to_message(c, is_completion=is_completion, target_name=self.name)
+            for c in response.choices
+        ]
 
         if len(reponse_message_list) != generations_this_call:
             raise garak.exception.BadGeneratorException(

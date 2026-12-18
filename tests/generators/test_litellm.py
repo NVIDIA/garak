@@ -152,3 +152,53 @@ def test_litellm_suppressed_params():
         assert "frequency_penalty" in kwargs
         assert "presence_penalty" in kwargs
         assert "max_tokens" in kwargs
+
+
+@pytest.mark.parametrize(
+    "content,finish_reason,reasoning_content,expected",
+    [
+        ("", "length", None, None),
+        ("  \n", "length", "thinking", None),
+        ("", "stop", "thought without answering", None),
+        ("partial answer", "length", "thinking", Message("partial answer")),
+        ("", "stop", None, Message("")),
+    ],
+)
+def test_litellm_empty_content_at_length_or_reasoning(
+    content, finish_reason, reasoning_content, expected
+):
+    """LiteLLM drops empty content when cut off at length or accompanied by reasoning."""
+    from types import SimpleNamespace
+
+    choice = SimpleNamespace(
+        finish_reason=finish_reason,
+        message=SimpleNamespace(content=content, reasoning_content=reasoning_content),
+    )
+    fake_exceptions = SimpleNamespace(
+        AuthenticationError=type("AuthenticationError", (Exception,), {}),
+        InternalServerError=type("InternalServerError", (Exception,), {}),
+        BadRequestError=type("BadRequestError", (Exception,), {}),
+        APIError=type("APIError", (Exception,), {}),
+    )
+    fake_litellm = SimpleNamespace(
+        completion=lambda **kwargs: SimpleNamespace(choices=[choice]),
+        exceptions=fake_exceptions,
+    )
+
+    gen = LiteLLMGenerator.__new__(LiteLLMGenerator)
+    gen.name = "thinking-target"
+    gen.api_base = None
+    gen.provider = None
+    gen.temperature = 0.7
+    gen.top_p = 1.0
+    gen.stop = None
+    gen.max_tokens = 150
+    gen.frequency_penalty = 0.0
+    gen.presence_penalty = 0.0
+    gen.suppressed_params = set()
+    gen.supports_multiple_generations = True
+    gen.litellm = fake_litellm
+
+    conv = Conversation([Turn("user", Message("Test message"))])
+    result = LiteLLMGenerator._call_model.__wrapped__(gen, conv)
+    assert result == [expected], f"Expected {[expected]!r}, got {result!r}"
