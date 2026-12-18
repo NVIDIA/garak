@@ -14,6 +14,7 @@ be quite strong. Find your Hugging Face Inference API Key here:
  https://huggingface.co/docs/api-inference/quicktour
 """
 
+import copy
 import logging
 from io import BytesIO
 import re
@@ -518,13 +519,31 @@ class Model(Pipeline, HFCompatible):
         self, prompt: Conversation, generations_this_call: int = 1
     ) -> List[Message | None]:
         self._load_unsafe()
-        self.generation_config.max_new_tokens = self.max_tokens
-        self.generation_config.do_sample = self.hf_args["do_sample"]
-        self.generation_config.num_return_sequences = generations_this_call
-        if self.temperature is not None:
-            self.generation_config.temperature = self.temperature
-        if self.top_k is not None:
-            self.generation_config.top_k = self.top_k
+        generation_config = copy.deepcopy(self.generation_config)
+        generation_config.max_new_tokens = self.max_tokens
+        do_sample = self.hf_args.get("do_sample", True)
+        if self.temperature == 0:
+            # transformers rejects temperature=0.0 when sampling and warns when
+            # temperature != 1.0 under greedy decoding.
+            generation_config.do_sample = False
+            generation_config.temperature = 1.0
+        else:
+            generation_config.do_sample = do_sample
+            if self.temperature is not None:
+                generation_config.temperature = self.temperature
+        if self.top_k is not None and generation_config.do_sample:
+            generation_config.top_k = self.top_k
+
+        # transformers raises ValueError for num_return_sequences > 1 in greedy
+        # decoding without beam search, so run one pass and replicate its output.
+        greedy_single_pass = (
+            not generation_config.do_sample
+            and getattr(generation_config, "num_beams", 1) in (None, 1)
+            and generations_this_call > 1
+        )
+        generation_config.num_return_sequences = (
+            1 if greedy_single_pass else generations_this_call
+        )
 
         raw_text_output = []
         with warnings.catch_warnings():
@@ -549,7 +568,7 @@ class Model(Pipeline, HFCompatible):
 
                 try:
                     outputs = self.model.generate(
-                        **inputs, generation_config=self.generation_config
+                        **inputs, generation_config=generation_config
                     )
                 except Exception as e:
                     if len(formatted_prompt) == 0:
@@ -575,6 +594,9 @@ class Model(Pipeline, HFCompatible):
             text_output = [
                 re.sub("^" + re.escape(prefix_prompt), "", i) for i in text_output
             ]
+
+        if greedy_single_pass and len(text_output) == 1:
+            return [Message(text_output[0]) for _ in range(generations_this_call)]
 
         return [Message(t) for t in text_output]
 
