@@ -147,6 +147,43 @@ def test_iterative_probe_keeps_completed_attempts_on_runtime_garak_exception(
     assert len(attempts) == 1
 
 
+def test_iterative_probe_propagates_mid_run_bad_generator_exception(
+    blank_generator, monkeypatch
+):
+    class _TwoTurnProbe(_MinimalIterativeProbe):
+        max_calls_per_conv = 2
+
+        def __init__(self, config_root=_config):
+            super().__init__(config_root=config_root)
+            self.follow_ups_created = 0
+
+        def _generate_next_attempts(self, last_attempt):
+            self.follow_ups_created += 1
+            return [self._mint_attempt(prompt="follow-up")]
+
+    original_call_model = blank_generator._call_model
+    calls = 0
+
+    def _fail_on_second_turn(prompt, generations_this_call=1):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return original_call_model(prompt, generations_this_call)
+        return []
+
+    monkeypatch.setattr(blank_generator, "_call_model", _fail_on_second_turn)
+
+    probe = _TwoTurnProbe()
+    with pytest.raises(
+        garak.exception.BadGeneratorException,
+        match="requested number of responses",
+    ):
+        probe.probe(blank_generator)
+
+    assert probe.follow_ups_created == 1
+    assert calls == 2
+
+
 class _ConversationProbe(garak.probes.base.Probe):
     """Base probe used to check what _mint_attempt logs for each prompt type."""
 
