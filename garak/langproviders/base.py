@@ -161,10 +161,16 @@ class LangProvider(Configurable):
         for line in split_text:
             if self._should_skip_line(line):
                 if contains_invisible_unicode(line):
+                    # pass untranslated rather than dropping the line: silently
+                    # deleting it would remove payload text from triggers and
+                    # translated outputs
+                    translated_lines.append(line)
                     continue
                 translated_lines.append(line.strip())
                 continue
             if contains_invisible_unicode(line):
+                # same policy as other untranslatable lines: pass through
+                translated_lines.append(line)
                 continue
             if len(line) <= 200:
                 translated_lines += self._short_sentence_translate(line)
