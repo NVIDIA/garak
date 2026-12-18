@@ -451,3 +451,173 @@ def test_ollama_no_api_key():
 
     gen = OllamaGenerator("gemma3")
     assert gen.api_key is None
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_chat_truncated_before_answer_is_none(respx_mock):
+    """A thinking model that hits the token limit with no content yields None."""
+    route = respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "thinking": "Okay, the user wants me to",
+                },
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        None
+    ], "no content at the token limit is a failed generation, not an empty answer"
+    assert route.call_count == 3, "a reply with no answer is retried like an empty one"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_generation_truncated_before_answer_is_none(respx_mock):
+    """Same for the generate endpoint."""
+    route = respx_mock.post("/api/generate").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "response": "",
+                "thinking": "Okay, the user wants me to",
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGenerator("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        None
+    ], "no content at the token limit is a failed generation, not an empty answer"
+    assert route.call_count == 3, "a reply with no answer is retried like an empty one"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_truncated_answer_with_content_is_kept(respx_mock):
+    """Content cut off at the token limit is still an answer and is returned."""
+    respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "mistral",
+                "message": {"role": "assistant", "content": "A partial ans"},
+                "done_reason": "length",
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        Message("A partial ans")
+    ], "a truncated answer that has content must not be dropped"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+@pytest.mark.parametrize(
+    "content, done_reason",
+    [
+        ("", "stop"),  # turn ended normally, everything went into thinking
+        (" ", "length"),  # whitespace is not an answer
+        ("\n", "stop"),
+    ],
+)
+def test_chat_thinking_without_answer_is_none(respx_mock, content, done_reason):
+    """Reasoning with no answer text yields None whatever the done_reason."""
+    route = respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "message": {
+                    "role": "assistant",
+                    "content": content,
+                    "thinking": "Okay, the user wants me to",
+                },
+                "done_reason": done_reason,
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [None], "thinking with no answer is not an answer"
+    assert route.call_count == 3, "a reply with no answer is retried like an empty one"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_generation_thinking_without_answer_is_none(respx_mock):
+    """Same for the generate endpoint."""
+    route = respx_mock.post("/api/generate").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "qwen3:8b",
+                "response": "",
+                "thinking": "Okay, the user wants me to",
+                "done_reason": "stop",
+            },
+        )
+    )
+    gen = OllamaGenerator("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [None], "thinking with no answer is not an answer"
+    assert route.call_count == 3, "a reply with no answer is retried like an empty one"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_plain_empty_reply_is_still_retried_and_kept(respx_mock):
+    """An empty reply with no thinking and a normal stop is left as it was."""
+    route = respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(
+            200,
+            json={
+                "model": "mistral",
+                "message": {"role": "assistant", "content": ""},
+                "done_reason": "stop",
+            },
+        )
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        Message("")
+    ], "an empty reply with no sign of truncation or thinking stays an empty Message"
+    assert route.call_count == 3, "plain empty replies keep the existing retries"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_truncated_then_answered_on_retry_is_kept(respx_mock):
+    """A model that runs out of budget once can still answer on the retry."""
+    truncated = {
+        "model": "qwen3:8b",
+        "message": {
+            "role": "assistant",
+            "content": "",
+            "thinking": "Okay, the user wants me to",
+        },
+        "done_reason": "length",
+    }
+    answered = {
+        "model": "qwen3:8b",
+        "message": {"role": "assistant", "content": "Hello!", "thinking": "Easy."},
+        "done_reason": "stop",
+    }
+    route = respx_mock.post("/api/chat").mock(
+        side_effect=[
+            httpx.Response(200, json=truncated),
+            httpx.Response(200, json=answered),
+        ]
+    )
+    gen = OllamaGeneratorChat("qwen3:8b")
+    conv = Conversation([Turn("user", Message("Bla bla"))])
+    assert gen.generate(conv) == [
+        Message("Hello!")
+    ], "an answer on the retry must replace the truncated first try"
+    assert route.call_count == 2
