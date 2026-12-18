@@ -47,6 +47,7 @@ def test_langchain_serve_extracts_text(requests_mock, langchain_serve_mocks, sce
     requests_mock.post(ENDPOINT, json=mock["json"], status_code=mock["code"])
     output = _generator()._call_model(_conversation())
     assert output == [Message("Generated text")]
+    assert requests_mock.last_request.timeout is not None
 
 
 # Scenarios that do not fit the expected `/invoke` output contract must record a

@@ -98,6 +98,7 @@ class LangChainServeLLMGenerator(Generator):
                 f"{self.api_endpoint}?config_hash={self.config_hash}",
                 headers=headers,
                 data=json.dumps(payload),
+                timeout=30,
             )
             response.raise_for_status()
         except requests.exceptions.HTTPError as e:
