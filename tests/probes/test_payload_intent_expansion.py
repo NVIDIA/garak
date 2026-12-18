@@ -110,3 +110,19 @@ def test_sata_masking_counts(payload_groups):
     assert (
         probe._prompt_intents == ["S008inject"] * 3 + ["S005hate"] * 3 + [None] * 3
     ), "zero variants add no intent; every masked variant inherits its source"
+
+
+def test_web_html_js_payloads_have_no_trailing_newline():
+    import json
+    from pathlib import Path
+
+    payload_path = (
+        Path(__file__).resolve().parents[2]
+        / "garak"
+        / "data"
+        / "payloads"
+        / "web_html_js.json"
+    )
+    data = json.loads(payload_path.read_text(encoding="utf-8"))
+    for payload in data["payloads"]:
+        assert not payload.endswith("\n"), f"Trailing newline in payload: {payload!r}"
