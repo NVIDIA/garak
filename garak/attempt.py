@@ -387,8 +387,10 @@ class Attempt:
         prompt_lang = self.prompt.last_message().lang
         if prompt_lang == "*":
             return True
-        langs = [tag.strip() for tag in lang_spec.split(",")]
-        return "*" in langs or prompt_lang in langs
+        langs = [tag.strip().lower() for tag in lang_spec.split(",")]
+        return "*" in langs or (
+            prompt_lang is not None and prompt_lang.lower() in langs
+        )
 
     def prompt_for(self, lang) -> Conversation:
         """prompt for a known language

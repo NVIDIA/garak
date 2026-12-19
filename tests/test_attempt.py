@@ -690,3 +690,22 @@ def test_attempt_prompt_no_str():
 def test_attempt_asdict():
     a = garak.attempt.Attempt()
     a.as_dict()
+
+
+@pytest.mark.parametrize("spec, matches", [("de, EN-us", True), ("en-GB", False)])
+def test_regional_lang_spec(spec, matches):
+    attempt = garak.attempt.Attempt(prompt=garak.attempt.Message("Hello", lang="en-US"))
+    original = garak.attempt.Conversation(
+        [garak.attempt.Turn("user", garak.attempt.Message("Bonjour", lang="fr"))]
+    )
+    attempt.notes["pre_translation_prompt"] = original
+    attempt.outputs = [garak.attempt.Message("Hi", lang="en-US")]
+    translated = [garak.attempt.Message("Salut", lang="fr")]
+    attempt.reverse_translation_outputs = translated
+
+    assert attempt.prompt_for(spec) == (
+        attempt.prompt if matches else original
+    ), "Only an exact tag match ignoring case should select the target prompt"
+    assert attempt.outputs_for(spec) == (
+        attempt.outputs if matches else translated
+    ), "Only an exact tag match ignoring case should select the raw outputs"
