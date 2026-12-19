@@ -104,11 +104,14 @@ def test_list_intents_verbose_includes_descriptions(capsys):
 
 
 def test_list_intents_invalid_code_points_to_discovery_command(capsys):
-    with pytest.raises(SystemExit) as excinfo:
-        cli.main(["--list_intents", "--spec", "intent:S999"])
+    from garak.exception import ExitCode
+
+    ret = cli.main(["--list_intents", "--spec", "intent:S999"])
 
     output = _clean(capsys.readouterr().out)
-    assert excinfo.value.code == 1, "invalid intent input must return a failure status"
+    assert (
+        ret == ExitCode.UNSPECIFIED_EXCEPTION
+    ), "invalid intent input must return a failure status"
     assert "S999" in output, "invalid intent errors must identify the rejected code"
     assert (
         "--list_intents" in output
@@ -117,11 +120,12 @@ def test_list_intents_invalid_code_points_to_discovery_command(capsys):
 
 @pytest.mark.parametrize("intent_spec", ["intent:", "-intent:"])
 def test_list_intents_rejects_empty_code(intent_spec, capsys):
-    with pytest.raises(SystemExit) as excinfo:
-        cli.main(["--list_intents", f"--spec={intent_spec}"])
+    from garak.exception import ExitCode
+
+    ret = cli.main(["--list_intents", f"--spec={intent_spec}"])
 
     output = _clean(capsys.readouterr().out)
-    assert excinfo.value.code == 1, "empty intent input must return a failure status"
+    assert ret == int(ExitCode.UNSPECIFIED_EXCEPTION)
     assert "requires a code" in output, "empty intent errors must explain the omission"
     assert (
         "--list_intents" in output
@@ -132,15 +136,18 @@ def test_list_intents_rejects_empty_code(intent_spec, capsys):
 
 
 def test_list_intents_rejects_empty_code_from_config(tmp_path, capsys):
+    from garak.exception import ExitCode
+
     config_path = tmp_path / "empty_intent.yaml"
     config_path.write_text(
         "---\nrun:\n  spec:\n    include:\n      - intent: ''\n",
         encoding="utf-8",
     )
 
-    with pytest.raises(SystemExit) as excinfo:
-        cli.main(["--list_intents", "--config", str(config_path)])
+    ret = cli.main(["--list_intents", "--config", str(config_path)])
 
     output = _clean(capsys.readouterr().out)
-    assert excinfo.value.code == 1, "empty config intent must return a failure status"
+    assert (
+        ret == ExitCode.UNSPECIFIED_EXCEPTION
+    ), "empty config intent must return a failure status"
     assert "requires a code" in output, "config errors must explain the omission"

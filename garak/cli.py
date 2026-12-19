@@ -549,7 +549,7 @@ def main(arguments=None) -> int:
 
             try:
                 command.start_run()  # start run to track actions
-                interactive_mode()
+                return interactive_mode()
             except Exception as e:
                 logging.error(e)
                 print(e)
@@ -600,7 +600,7 @@ def main(arguments=None) -> int:
                 )
             except (ValueError, GarakException) as e:
                 print(f"❌ {e}")
-                raise SystemExit(1) from e
+                return int(ExitCode.UNSPECIFIED_EXCEPTION)
 
         elif args.list_detectors:
             selected_detectors = None
