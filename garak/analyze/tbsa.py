@@ -267,6 +267,13 @@ def main(argv=None) -> None:
     report_path = args.report_path
     if not report_path:
         parser.error("a report path is required (-r/--report_path)")
+    if args.json_output and garak.analyze.output_refers_to_input(
+        args.json_output, report_path
+    ):
+        parser.error(
+            f"JSON output path {args.json_output} refers to the input report; "
+            "choose a different output path"
+        )
 
     if not args.quiet:
         print(
