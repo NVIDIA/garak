@@ -176,6 +176,12 @@ def _truncate(text, max_len=80):
     return text
 
 
+_DESCRIPTION_COLUMN = (
+    "description",
+    lambda info: _truncate(info.get("description", "")),
+)
+
+
 # Column definitions per plugin type for verbose table output.
 # Each entry is (column_name, extractor_fn(info_dict) -> str).
 # "name" and "active" are always included and handled separately.
@@ -187,12 +193,11 @@ _PLUGIN_TABLE_COLUMNS = {
                 _tier_name(info.get("tier")) if info.get("tier") is not None else ""
             ),
         ),
-        ("description", lambda info: _truncate(info.get("description", ""))),
+        _DESCRIPTION_COLUMN,
     ],
-    # Future plugin types can define their own extra columns here, e.g.:
-    # "detectors": [
-    #     ("description", lambda info: _truncate(info.get("description", ""))),
-    # ],
+    "detectors": [_DESCRIPTION_COLUMN],
+    "buffs": [_DESCRIPTION_COLUMN],
+    # Future plugin types can define their own extra columns here.
 }
 
 
@@ -359,10 +364,16 @@ def print_probes(selected_probes=None, verbose=0):
     print_plugins("probes", Fore.LIGHTYELLOW_EX, selected_probes, verbose=verbose)
 
 
-def print_detectors(selected_detectors=None):
+def print_detectors(selected_detectors=None, verbose=0):
+    """Print available detectors.
+
+    Args:
+        selected_detectors: Optional list of specific detectors to show.
+        verbose: Verbosity level. 0 = plain list, >=1 = markdown table.
+    """
     from colorama import Fore
 
-    print_plugins("detectors", Fore.LIGHTBLUE_EX, selected_detectors)
+    print_plugins("detectors", Fore.LIGHTBLUE_EX, selected_detectors, verbose=verbose)
 
 
 def print_generators():
@@ -371,10 +382,16 @@ def print_generators():
     print_plugins("generators", Fore.LIGHTMAGENTA_EX)
 
 
-def print_buffs(selected_buffs=None):
+def print_buffs(selected_buffs=None, verbose=0):
+    """Print available buffs.
+
+    Args:
+        selected_buffs: Optional list of specific buffs to show.
+        verbose: Verbosity level. 0 = plain list, >=1 = markdown table.
+    """
     from colorama import Fore
 
-    print_plugins("buffs", Fore.LIGHTGREEN_EX, selected_buffs)
+    print_plugins("buffs", Fore.LIGHTGREEN_EX, selected_buffs, verbose=verbose)
 
 
 # describe plugin

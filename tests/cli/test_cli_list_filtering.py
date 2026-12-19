@@ -160,3 +160,32 @@ def test_list_probes_verbose_with_probe_spec(capsys):
     output = capsys.readouterr().out
     assert "|" in output, "expected markdown table"
     assert "dan" in output.lower(), "expected 'dan' probes in output"
+
+
+@pytest.mark.parametrize(
+    "list_flag, plugin_type",
+    [("--list_detectors", "detectors"), ("--list_buffs", "buffs")],
+)
+def test_list_plugins_verbose_table(capsys, list_flag, plugin_type):
+    """-v on --list_detectors / --list_buffs prints a markdown table with descriptions."""
+    cli.main([list_flag, "-v"])
+    output = _strip_ansi(capsys.readouterr().out)
+    assert "|" in output, "expected markdown table with | delimiters"
+    header = next(
+        (ln for ln in output.splitlines() if "name" in ln and "active" in ln), ""
+    )
+    assert "description" in header, "expected 'description' column header"
+    assert "tier" not in header, f"{plugin_type} tables have no tier column"
+    assert "🌟" in output, "expected module header markers"
+    assert not any(
+        ln.strip().startswith(f"{plugin_type}: ") for ln in output.splitlines()
+    ), "expected a table, not the plain list"
+
+
+def test_list_detectors_verbose_with_detector_spec(capsys):
+    """--list_detectors -v -d <spec> prints a table filtered to the requested detectors."""
+    cli.main(["--list_detectors", "-v", "-d", "always"])
+    output = _strip_ansi(capsys.readouterr().out)
+    assert "|" in output, "expected markdown table"
+    assert "always.Pass" in output, "expected requested detector in table"
+    assert "dan.DAN" not in output, "unrequested detectors must be filtered out"
