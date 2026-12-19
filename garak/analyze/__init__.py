@@ -2,6 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from enum import Enum
+from pathlib import Path
+
+
+def output_refers_to_input(output_path, input_path) -> bool:
+    """Whether writing to ``output_path`` would replace the file at ``input_path``
+
+    True for the same path, and for a symlink or hard link to the input file.
+    """
+    output = Path(output_path)
+    return output.exists() and output.samefile(input_path)
 
 
 class ABSOLUTE_DEFCON_BOUNDS(float, Enum):  # for 0..1
