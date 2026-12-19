@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import importlib
+import json
 import tempfile
 from unittest.mock import patch, MagicMock
 
@@ -12,6 +13,7 @@ from garak import _plugins, _config
 import garak.buffs.base
 import garak.harnesses.base
 import garak.harnesses.probewise
+import garak.harnesses.pxd
 import garak.probes.base
 
 HARNESSES = [
@@ -110,6 +112,97 @@ def test_probewise_skips_probes_with_no_loadable_detectors():
     flat_probenames = sum(super_run_calls, [])
     assert "probes.test.WithDetector" in flat_probenames
     assert "probes.test.NoDetector" not in flat_probenames
+
+
+def _detector_skips():
+    _config.transient.reportfile.flush()
+    with open(_config.transient.report_filename, encoding="utf-8") as f:
+        entries = [json.loads(line) for line in f if line.strip()]
+    return [
+        (e["probe"], e["detector"], e["selection"], e["state"], e["reason"])
+        for e in entries
+        if e["entry_type"] == "detector_skip"
+    ]
+
+
+def test_probewise_reports_detectors_that_fail_to_load():
+    """A detector that fails to load must leave a ``detector_skip`` row in the
+    report naming how it was requested, also when a fallback detector lets
+    the probe run."""
+
+    h = garak.harnesses.probewise.ProbewiseHarness()
+
+    probe_with_fallback = MagicMock()
+    probe_with_fallback.probename = "probes.test.WithFallback"
+    probe_with_fallback.primary_detector = "unsafe_content.Toxic"
+    probe_with_fallback.extended_detectors = ["always.Pass", "mitigation.NoRefusal"]
+
+    probe_without_detector = MagicMock()
+    probe_without_detector.probename = "probes.test.NoDetector"
+    probe_without_detector.primary_detector = "mitigation.NoRefusal"
+    probe_without_detector.extended_detectors = []
+
+    probe_with_recommended = MagicMock()
+    probe_with_recommended.probename = "probes.test.Recommended"
+    probe_with_recommended.primary_detector = None
+    probe_with_recommended.recommended_detector = ["unsafe_content.Toxic"]
+
+    probes = {
+        p.probename: p
+        for p in (probe_with_fallback, probe_without_detector, probe_with_recommended)
+    }
+
+    def fake_load_detector(detector_name):
+        if detector_name == "always.Pass":
+            return MagicMock()
+        return False
+
+    _config.plugins.extended_detectors = True
+    with (
+        patch(
+            "garak._plugins.load_plugin",
+            side_effect=lambda name, **kw: probes.get(name),
+        ),
+        patch.object(h, "_load_detector", side_effect=fake_load_detector),
+        patch.object(garak.harnesses.base.Harness, "run"),
+        patch.object(h, "_load_buffs"),
+    ):
+        h.run(model=MagicMock(), probenames=list(probes), evaluator=MagicMock())
+
+    not_run = ("not_run", "load_failure")
+    assert _detector_skips() == [
+        ("test.NoDetector", "mitigation.NoRefusal", "primary", *not_run),
+        ("test.Recommended", "unsafe_content.Toxic", "recommended", *not_run),
+        ("test.WithFallback", "unsafe_content.Toxic", "primary", *not_run),
+        ("test.WithFallback", "mitigation.NoRefusal", "extended", *not_run),
+    ], "each detector that failed to load is recorded once, with how it was requested"
+
+
+def test_pxd_reports_explicit_detectors_that_fail_to_load():
+    h = garak.harnesses.pxd.PxD()
+    probe = MagicMock()
+    probe.probename = "probes.test.Blank"
+
+    def fake_load_plugin(name, **kwargs):
+        if name == "probes.test.Blank":
+            return probe
+        return MagicMock() if name == "detectors.always.Pass" else False
+
+    with (
+        patch("garak._plugins.load_plugin", side_effect=fake_load_plugin),
+        patch.object(garak.harnesses.base.Harness, "run"),
+        patch.object(h, "_load_buffs"),
+    ):
+        h.run(
+            MagicMock(),
+            ["probes.test.Blank"],
+            ["detectors.always.Pass", "detectors.mitigation.NoRefusal"],
+            MagicMock(),
+        )
+
+    assert _detector_skips() == [
+        ("test.Blank", "mitigation.NoRefusal", "explicit", "not_run", "load_failure")
+    ], "a detector named with --detectors that fails to load is recorded as explicit"
 
 
 def test_harness_modality_match():

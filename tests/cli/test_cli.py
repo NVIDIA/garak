@@ -5,7 +5,8 @@ import re
 import pytest
 import os
 
-from garak import __app__, __description__, __version__, cli, _config
+from garak import __app__, __description__, __version__, cli, _config, _plugins
+import garak.detectors.always
 from garak.exception import ExitCode
 
 ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -128,6 +129,37 @@ def test_run_all_active_detectors(capsys):
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
     assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+
+
+def test_run_with_unloadable_detector_ends_incomplete(capsys, monkeypatch):
+    # a requested detector that cannot load marks the run incomplete on the
+    # console, and the final "run complete" line keeps its format
+    def _unloadable(self, config_root=None):
+        raise OSError("detector model unavailable")
+
+    monkeypatch.setattr(_plugins.PluginProvider, "_instance_cache", {})
+    monkeypatch.setattr(garak.detectors.always.Fail, "__init__", _unloadable)
+    cli.main(
+        [
+            "-m",
+            "test",
+            "-p",
+            "test.Blank",
+            "-d",
+            "always.Pass,always.Fail",
+            "-g",
+            "1",
+            "--narrow_output",
+        ]
+    )
+    lines = ANSI_ESCAPE.sub("", capsys.readouterr().out).strip().split("\n")
+    assert lines[-2] == (
+        "⚠️  run incomplete: detectors 1 scored, 0 unscored, 1 not run; "
+        "see detector_skip entries in the report"
+    ), "a detector that failed to load is announced before completion"
+    assert re.match(
+        "^✔️  garak run complete in [0-9]+\\.[0-9]+s$", lines[-1]
+    ), "the final line keeps its format"
 
 
 def test_plugin_option_file_missing_reports_path():

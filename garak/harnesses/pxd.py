@@ -14,7 +14,7 @@ in all situations.
 import logging
 from colorama import Fore, Style
 
-from garak.harnesses.base import Harness
+from garak.harnesses.base import Harness, _emit_detector_skip_entry
 
 import garak._plugins as _plugins
 
@@ -57,5 +57,6 @@ class PxD(Harness):
                     msg = f" detector load failed: {detector_name}, skipping >>"
                     print(msg)
                     logging.error(msg)
+                    _emit_detector_skip_entry(probename, detector_name, "explicit")
             super().run(model, [probe], detectors, evaluator, announce_probe=False)
             # del probe, h, detectors

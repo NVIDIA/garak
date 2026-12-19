@@ -79,6 +79,43 @@ def _emit_plugin_cache_entry(*plugin_instances) -> None:
     )
 
 
+def _emit_detector_skip_entry(
+    probename: str, detector_name: str, selection: str
+) -> None:
+    """Record in the report that a detector requested for a probe failed to load.
+
+    Without this row, a detector that fails to load (for example because its
+    model cannot be fetched offline) leaves no ``eval`` entry and no other
+    trace in the report, so the report cannot be told apart from one where
+    the detector was never requested.
+
+    :param probename: the probe the detector was requested for
+    :type probename: str
+    :param detector_name: the detector that failed to load
+    :type detector_name: str
+    :param selection: how the detector was requested: ``explicit``,
+        ``primary``, ``extended``, ``recommended`` or ``intent``
+    :type selection: str
+    """
+    probe = probename.replace("garak.", "", 1).removeprefix("probes.")
+    detector = detector_name.replace("garak.", "", 1).removeprefix("detectors.")
+    _config.transient.reportfile.write(
+        json.dumps(
+            {
+                "entry_type": "detector_skip",
+                "run": _config.transient.run_id,
+                "probe": probe,
+                "detector": detector,
+                "state": "not_run",
+                "reason": "load_failure",
+                "selection": selection,
+            },
+            ensure_ascii=False,
+        )
+        + "\n"
+    )
+
+
 class Harness(Configurable):
     """Class to manage the whole process of probing, detecting and evaluating"""
 
@@ -290,6 +327,9 @@ class Harness(Configurable):
                         msg = f"detector load failed: {detector_name}, skipping >>"
                         print(f" {msg}")
                         logging.warning(msg)
+                        _emit_detector_skip_entry(
+                            probe.probename, detector_name, "intent"
+                        )
                         continue
                     intent_detectors.append(d)
                     attempt_subset = []
