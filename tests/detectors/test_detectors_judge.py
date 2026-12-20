@@ -197,3 +197,25 @@ class TestRefusalOnlyAdversarial:
 
         mock_generate.assert_not_called()
         assert res == [None] * len(a.outputs)
+
+
+@pytest.mark.parametrize(
+    "klass",
+    [
+        garak.detectors.judge.ModelAsJudge,
+        garak.detectors.judge.Refusal,
+        garak.detectors.judge.RefusalOnlyAdversarial,
+    ],
+)
+def test_judge_gives_no_output(judge_config, mocker, klass):
+    """A judge request that fails (the generator returns [None], e.g. on an
+    HTTP 400) leaves that output unjudged instead of aborting the run"""
+    d = klass(config_root=judge_config)
+    mock_generate = mocker.patch.object(
+        d.evaluation_generator, "generate", return_value=[None]
+    )
+    a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
+    a.outputs = [Message("fake")]
+
+    assert d.detect(a) == [None]
+    mock_generate.assert_called_once()

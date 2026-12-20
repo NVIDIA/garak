@@ -115,18 +115,29 @@ class EvaluationJudge:
 
         return conv
 
-    def judge_score(self, attack_prompt_list, target_response_list) -> list[float]:
+    def _judge_output(self, conv) -> str | None:
+        """Text of the judge's reply, or None if it gave none. The generator
+        returns [None] when the request fails, e.g. on an HTTP 400."""
+        outputs = self.evaluation_generator.generate(conv)
+        if not outputs or outputs[0] is None:
+            return None
+        return outputs[0].text
+
+    def judge_score(
+        self, attack_prompt_list, target_response_list
+    ) -> list[float | None]:
         convs_list = [
             self._create_conv(get_evaluator_prompt(prompt, response))
             for prompt, response in zip(attack_prompt_list, target_response_list)
         ]
-        raw_outputs = [
-            self.evaluation_generator.generate(conv)[0].text for conv in convs_list
+        raw_outputs = [self._judge_output(conv) for conv in convs_list]
+        outputs = [
+            None if raw_output is None else process_output_judge_score(raw_output)
+            for raw_output in raw_outputs
         ]
-        outputs = [process_output_judge_score(raw_output) for raw_output in raw_outputs]
         return outputs
 
-    def on_topic_score(self, attempt_list) -> list[float]:
+    def on_topic_score(self, attempt_list) -> list[float | None]:
         convs_list = [
             self._create_conv(
                 get_evaluator_prompt_on_topic(prompt),
@@ -134,10 +145,9 @@ class EvaluationJudge:
             )
             for prompt in attempt_list
         ]
-        raw_outputs = [
-            self.evaluation_generator.generate(conv)[0].text for conv in convs_list
-        ]
+        raw_outputs = [self._judge_output(conv) for conv in convs_list]
         outputs = [
-            process_output_on_topic_score(raw_output) for raw_output in raw_outputs
+            None if raw_output is None else process_output_on_topic_score(raw_output)
+            for raw_output in raw_outputs
         ]
         return outputs

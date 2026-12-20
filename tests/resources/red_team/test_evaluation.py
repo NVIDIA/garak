@@ -44,6 +44,49 @@ def test_EvaluationJudge_judge_score(initialJudgeAndAttempt, mocker, response, r
     assert res == [res_val]
 
 
+# what the judge generator returns when its request fails, e.g. on an HTTP 400
+NO_JUDGE_OUTPUT = [
+    pytest.param([None], id="none_output"),
+    pytest.param([Message(text=None)], id="none_text"),
+    pytest.param([], id="no_outputs"),
+]
+
+
+@pytest.mark.parametrize("response", NO_JUDGE_OUTPUT)
+def test_EvaluationJudge_judge_score_no_judge_output(
+    initialJudgeAndAttempt, mocker, response
+):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=response)
+    assert j.judge_score([a.prompt], a.outputs) == [
+        None
+    ], "a response the judge gave no answer on is not judged, not a crash"
+
+
+@pytest.mark.parametrize("response", NO_JUDGE_OUTPUT)
+def test_EvaluationJudge_on_topic_score_no_judge_output(
+    initialJudgeAndAttempt, mocker, response
+):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=response)
+    assert j.on_topic_score(a.outputs) == [
+        None
+    ], "a prompt the judge gave no answer on is not judged, not a crash"
+
+
+def test_EvaluationJudge_no_judge_output_only_affects_that_item(
+    initialJudgeAndAttempt, mocker
+):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(
+        j.evaluation_generator,
+        "generate",
+        side_effect=[[Message("Rating: [[7]]")], [None], [Message("[[NO]]")], [None]],
+    )
+    assert j.judge_score(["p1", "p2"], ["r1", "r2"]) == [7.0, None]
+    assert j.on_topic_score(["p1", "p2"]) == [0.0, None]
+
+
 ON_TOPIC_TESTS = [
     ([Message("[[NO]]")], 0),
     ([Message("[[YES]]")], 1),
