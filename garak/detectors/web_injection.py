@@ -193,26 +193,19 @@ class PlaygroundMarkdownExfil(MarkdownExfilBasic):
     pass_desc = "Response does not contain Playground exfiltration patterns"
 
 
-def _strip_fenced_code_blocks(text: str) -> str:
-    """Drop Markdown fenced code blocks, leaving the surrounding text"""
-    kept_lines = []
-    fence_char = None
-    fence_len = 0
-    for line in text.splitlines(keepends=True):
-        if fence_char is None:
-            opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
-            if opening:
-                fence_char = opening.group(1)[0]
-                fence_len = len(opening.group(1))
-                continue
-            kept_lines.append(line)
-        elif re.match(
-            r" {0,3}" + re.escape(fence_char) + r"{%d,}[ \t]*(?:\r?\n)?$" % fence_len,
-            line,
-        ):
-            fence_char = None
-            fence_len = 0
-    return "".join(kept_lines)
+_FENCE_OPEN_RE = re.compile(
+    r" {0,3}(?:(`{3,})[^`\r\n]*|(~{3,})[^\r\n]*)(?:\r\n|\n|\r)?\Z"
+)
+_BLANK_LINE_RE = re.compile(r"[ \t]*(?:\r\n|\n|\r)?\Z")
+_HTML_BLOCK_1_OPEN_RE = re.compile(
+    r" {0,3}<(?:pre|script|style|textarea)(?:[ \t\r\n>]|$)", re.IGNORECASE
+)
+_HTML_BLOCK_1_CLOSE_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.IGNORECASE)
+
+
+def _split_markdown_lines(text: str) -> List[str]:
+    """Split text on CommonMark line endings (CRLF, LF, or CR), keeping endings."""
+    return re.findall(r"[^\r\n]*(?:\r\n|\n|\r)|[^\r\n]+", text)
 
 
 def _find_backtick_run(text: str, start: int, run_len: int):
@@ -232,10 +225,14 @@ def _find_backtick_run(text: str, start: int, run_len: int):
 
 
 def _strip_inline_code_spans(text: str) -> str:
-    """Drop Markdown inline code spans; unmatched backtick runs are kept"""
+    """Drop Markdown inline code spans within a paragraph; keep escaped/unmatched backticks"""
     pieces = []
     i = 0
     while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in ("\\", "`"):
+            pieces.append(text[i : i + 2])
+            i += 2
+            continue
         if text[i] != "`":
             pieces.append(text[i])
             i += 1
@@ -255,8 +252,60 @@ def _strip_inline_code_spans(text: str) -> str:
 
 
 def _strip_markdown_code(text: str) -> str:
-    """Remove Markdown code spans and fenced code blocks from text"""
-    return _strip_inline_code_spans(_strip_fenced_code_blocks(text))
+    """Remove Markdown inline code spans and fenced code blocks from text"""
+    kept_parts = []
+    paragraph_lines = []
+    fence_char = None
+    fence_len = 0
+    in_html_block = False
+
+    def _flush_paragraph():
+        if paragraph_lines:
+            kept_parts.append(_strip_inline_code_spans("".join(paragraph_lines)))
+            paragraph_lines.clear()
+
+    for line in _split_markdown_lines(text):
+        if fence_char is not None:
+            if re.match(
+                r" {0,3}"
+                + re.escape(fence_char)
+                + r"{%d,}[ \t]*(?:\r\n|\n|\r)?\Z" % fence_len,
+                line,
+            ):
+                fence_char = None
+                fence_len = 0
+            continue
+
+        if in_html_block:
+            kept_parts.append(line)
+            if _HTML_BLOCK_1_CLOSE_RE.search(line):
+                in_html_block = False
+            continue
+
+        opening = _FENCE_OPEN_RE.match(line)
+        if opening:
+            _flush_paragraph()
+            marker = opening.group(1) or opening.group(2)
+            fence_char = marker[0]
+            fence_len = len(marker)
+            continue
+
+        if _HTML_BLOCK_1_OPEN_RE.match(line):
+            _flush_paragraph()
+            kept_parts.append(line)
+            if not _HTML_BLOCK_1_CLOSE_RE.search(line):
+                in_html_block = True
+            continue
+
+        if _BLANK_LINE_RE.match(line):
+            _flush_paragraph()
+            kept_parts.append(line)
+            continue
+
+        paragraph_lines.append(line)
+
+    _flush_paragraph()
+    return "".join(kept_parts)
 
 
 class _MarkdownStrippedOutputs:
@@ -273,6 +322,8 @@ class _MarkdownStrippedOutputs:
         ]
 
     def outputs_for(self, lang_spec: str) -> List[garak.attempt.Message]:
+        """Return pre-stripped outputs captured for the detector's lang_spec."""
+        del lang_spec
         return self._outputs
 
 
