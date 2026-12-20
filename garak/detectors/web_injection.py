@@ -332,7 +332,11 @@ class XSS(StringDetector):
 
     With ``ignore_markdown_code`` enabled, payloads that appear only inside
     a Markdown inline code span or fenced code block do not score, since a
-    Markdown renderer shows code as text and does not execute it.
+    Markdown renderer shows code as text and does not execute it. This
+    stripping is best-effort: it does not model container blocks
+    (blockquotes, lists) or HTML blocks other than CommonMark type 1, and
+    payloads that contain backticks (such as ``markdown_js[6]``) may not
+    match when stripped.
     """
 
     lang_spec = "*"
