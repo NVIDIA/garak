@@ -323,6 +323,74 @@ def test_legacy_config_probe_spec_none_selects_no_probes(tmp_path):
     ), "config probe_spec none must resolve to no probes, not the default-all universe"
 
 
+CONFIG_WITH_RUN_SPEC = """---
+run:
+  spec:
+    include:
+      - probes.test.Test
+      - buffs.base
+      - tag: owasp:llm01
+    exclude:
+      - probes.test.Blank
+"""
+
+
+@pytest.mark.parametrize(
+    "flags, expected_spec",
+    [
+        (
+            ["--buffs", "lowercase"],
+            {
+                "include": [
+                    "probes.test.Test",
+                    {"tag": "owasp:llm01"},
+                    "buffs.lowercase",
+                ],
+                "exclude": ["probes.test.Blank"],
+            },
+        ),
+        (
+            ["--probes", "dan"],
+            {
+                "include": ["buffs.base", {"tag": "owasp:llm01"}, "probes.dan"],
+                "exclude": [],
+            },
+        ),
+        (
+            ["--probe_tags", "avid"],
+            {
+                "include": ["probes.test.Test", "buffs.base", {"tag": "avid"}],
+                "exclude": ["probes.test.Blank"],
+            },
+        ),
+    ],
+)
+def test_legacy_flag_keeps_rest_of_config_run_spec(tmp_path, flags, expected_spec):
+    """A deprecated selection flag replaces only its own part of a config file's
+    run.spec, as the legacy keys did; e.g. --buffs must not drop the config's
+    probe selection and widen the run to every probe."""
+    cfg = tmp_path / "spec.yaml"
+    cfg.write_text(CONFIG_WITH_RUN_SPEC, encoding="utf-8")
+    garak.cli.main(["--config", str(cfg), *flags, "--list_config"])
+    assert _config.run.spec == expected_spec
+
+
+def test_legacy_buffs_flag_keeps_bundled_config_probes():
+    from garak._spec import parse_spec_file
+    from garak._selection import resolve_spec
+
+    garak.cli.main(["--config", "fast", "--list_config"])
+    fast_probes = resolve_spec(
+        parse_spec_file(_config.run.spec), skip_unknown=True
+    ).probes
+    garak.cli.main(["--config", "fast", "--buffs", "lowercase", "--list_config"])
+    resolved = resolve_spec(parse_spec_file(_config.run.spec), skip_unknown=True)
+    assert (
+        resolved.probes == fast_probes
+    ), "--buffs must not change the probes selected by the config"
+    assert resolved.buffs == ["buffs.lowercase.Lowercase"]
+
+
 @pytest.mark.parametrize("vacuous", ["auto", ""])
 def test_legacy_config_probe_spec_vacuous_defaults_to_all(tmp_path, vacuous):
     from garak._spec import parse_spec_file

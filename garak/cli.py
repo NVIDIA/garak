@@ -419,7 +419,11 @@ def main(arguments=None) -> None:
         _config.plugins.detector_spec = args.detectors
 
     # unified run.spec: --spec wins; deprecated --probes/--probe_tags/--buffs map onto it
-    from garak._spec import parse_spec_string, legacy_selection_spec
+    from garak._spec import (
+        parse_spec_string,
+        legacy_selection_spec,
+        merge_legacy_selection,
+    )
 
     _legacy_selection_flags = [
         f for f in ("probes", "probe_tags", "buffs") if f in args
@@ -449,7 +453,10 @@ def main(arguments=None) -> None:
             print(f"❌ invalid selection: {e}")
             exit(1)
         if spec is not None:
-            _config.run.spec = spec
+            # each flag replaces only its own part of a config file's run.spec
+            _config.run.spec = merge_legacy_selection(
+                _config.run.spec, spec, _legacy_selection_flags
+            )
 
     # base config complete
 

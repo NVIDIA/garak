@@ -266,7 +266,10 @@ wildcard, so quote those specs (or use the ``all`` alias instead).
 The deprecated ``--probes`` / ``--probe_tags`` / ``--buffs`` flags (and the
 ``plugins.probe_spec`` / ``plugins.buff_spec`` / ``run.probe_tags`` config keys)
 are mapped onto ``run.spec`` with a deprecation notice; ``--spec`` wins if
-both are given. A legacy ``none`` value (e.g. ``--probes none`` or
+both are given. Each deprecated flag replaces only its own part of a
+``run.spec`` loaded from a config file: ``--buffs`` keeps the config's probe
+selection, ``--probes`` keeps its buffs and tag filters, and ``--probe_tags``
+keeps its probe and buff selectors. A legacy ``none`` value (e.g. ``--probes none`` or
 ``probe_spec: none``) maps to the explicit empty selection ``probes.none``;
 vacuous values (empty, ``auto``, or omitted) are treated as unspecified and
 default to all active probes.
