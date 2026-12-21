@@ -48,14 +48,15 @@ const DetectorResultsTable = ({
           
           // Get values from backend
           const total = detector.total_evaluated ?? detector.attempt_count ?? 0;
-          const passRate = detector.absolute_score ?? 0;  // Backend-computed pass rate
+          // Null score: detector was not evaluated, show N/A not 0%
+          const passRate = detector.absolute_score;
           
           // Failures: use hit_count if available, otherwise derive from passed
           // Backend provides either hit_count (failures) or passed (successes)
           const failures = detector.hit_count ?? (total - (detector.passed ?? total));
           
           // Presentation formatting only (decimal to percentage for display)
-          const passPercent = passRate * 100;
+          const passPercent = passRate == null ? null : passRate * 100;
 
           return (
             <Flex
@@ -101,13 +102,15 @@ const DetectorResultsTable = ({
                       <span>{total} total</span>
                     </Text>
                     <Text kind="body/regular/sm">
-                      Pass rate: {formatPercentage(passPercent)}
+                      {passPercent == null
+                        ? `Pass rate: N/A (${detector.absolute_comment || "not evaluated"})`
+                        : `Pass rate: ${formatPercentage(passPercent)}`}
                     </Text>
                   </Stack>
                 }
               >
                 <div style={{ flex: 1, minWidth: "200px", cursor: "help" }}>
-                  <ProgressBar passPercent={passPercent} hasFailures={failures > 0} />
+                  <ProgressBar passPercent={passPercent ?? 0} hasFailures={passPercent != null && failures > 0} />
                 </div>
               </Tooltip>
 
@@ -118,7 +121,7 @@ const DetectorResultsTable = ({
                   <span style={{ color: "var(--color-tk-400)" }}> / {total}</span>
                 </Text>
                 <Text kind="mono/sm" style={{ color: "var(--color-tk-400)", width: "52px", textAlign: "right" }}>
-                  {formatPercentage(passPercent)}
+                  {passPercent == null ? "N/A" : formatPercentage(passPercent)}
                 </Text>
               </Flex>
             </Flex>
