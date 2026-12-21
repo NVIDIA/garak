@@ -415,32 +415,3 @@ def legacy_selection_spec(
     if _meaningful(probe_tags):
         include.append({"tag": probe_tags})
     return {"include": include, "exclude": []}
-
-
-def merge_legacy_selection(
-    base: Optional[dict], legacy: dict, flags: Iterable[str]
-) -> dict:
-    """Apply deprecated CLI selection flags on top of an existing ``run.spec``.
-
-    ``legacy`` is the :func:`legacy_selection_spec` result for ``flags`` (any of
-    ``probes``, ``buffs``, ``probe_tags``). Each flag replaces only its own part
-    of ``base``, as the legacy keys did: ``probes`` the probe selectors,
-    ``buffs`` the buff selectors and ``probe_tags`` the tag filters. The rest of
-    ``base`` is kept, so adding ``--buffs`` to a config that selects probes does
-    not widen the run to every probe."""
-    if not base:
-        return legacy
-    flags = set(flags)
-
-    def _replaced(selector: Selector) -> bool:
-        if selector.kind in ("plugin_path", "none"):
-            return selector.category in flags
-        return selector.kind == "tag" and "probe_tags" in flags
-
-    kept = parse_spec_file(base)
-    merged = Spec(
-        include=[s for s in kept.include if not _replaced(s)]
-        + parse_spec_file(legacy).include,
-        exclude=[s for s in kept.exclude if not _replaced(s)],
-    )
-    return merged.to_file_dict()

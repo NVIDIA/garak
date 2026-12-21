@@ -75,6 +75,7 @@ class TransientConfig(GarakSubConfig):
     cache_dir = xdg_cache_home() / project_dir_name
     starttime = None
     starttime_iso = None
+    run_spec_in_config = False  # a loaded config file set run.spec directly
 
     # initialize the user home and cache paths if they do not exist
     config_dir.mkdir(mode=0o740, parents=True, exist_ok=True)
@@ -247,6 +248,7 @@ def _map_legacy_selection(config: dict) -> None:
 
     plugins = config.setdefault("plugins", {})
     run = config.setdefault("run", {})
+    transient.run_spec_in_config = bool(run.get("spec"))
     probe_spec = plugins.pop("probe_spec", None)
     buff_spec = plugins.pop("buff_spec", None)
     probe_tags = run.pop("probe_tags", None)
