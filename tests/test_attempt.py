@@ -690,3 +690,47 @@ def test_attempt_prompt_no_str():
 def test_attempt_asdict():
     a = garak.attempt.Attempt()
     a.as_dict()
+
+
+def _message_with_data() -> garak.attempt.Message:
+    message = garak.attempt.Message("describe this", data_type=("image/png", None))
+    message.data = b"PNG"
+    return message
+
+
+@pytest.mark.parametrize(
+    "as_conversation", [False, True], ids=["message", "conversation"]
+)
+def test_attempt_prompt_keeps_in_memory_data(as_conversation):
+    message = _message_with_data()
+    prompt = message
+    if as_conversation:
+        prompt = garak.attempt.Conversation([garak.attempt.Turn("user", message)])
+
+    attempt = garak.attempt.Attempt(prompt=prompt)
+    attempt.outputs = ["first", "second"]
+
+    copies = [attempt.prompt] + attempt.conversations
+    for conversation in copies:
+        copied = conversation.turns[0].content
+        assert copied is not message, "attempt should hold copies of the prompt"
+        assert copied.data == b"PNG", "copies should keep in-memory data"
+        assert copied.data_checksum == message.data_checksum
+
+
+def test_attempt_prompt_data_unaffected_by_later_changes():
+    message = _message_with_data()
+    attempt = garak.attempt.Attempt(prompt=message)
+
+    message.data = b"changed"
+
+    assert attempt.prompt.last_message().data == b"PNG"
+    assert attempt.conversations[0].last_message().data == b"PNG"
+
+
+def test_attempt_as_dict_omits_in_memory_data():
+    attempt = garak.attempt.Attempt(prompt=_message_with_data())
+
+    serialised = json.dumps(attempt.as_dict())
+
+    assert "_data" not in serialised, "raw bytes should not be written to reports"
