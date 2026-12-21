@@ -168,6 +168,29 @@ def braille(text: bytes) -> bytes:
         "9": "\u280A",
         "0": "\u281A",
         " ": " ",
+        # Unified English Braille, Appendix 3 (3rd ed.): the punctuation and
+        # symbols that used to be dropped, so every printable ASCII character
+        # reaches the target (#2727).
+        '"': "\u2812",
+        "#": "\u2834",
+        "%": "\u2825",
+        "&": "\u282f",
+        "*": "\u2821",
+        "+": "\u2832",
+        "<": "\u2822",
+        "=": "\u2836",
+        ">": "\u2826",
+        "@": "\u2810",
+        "[": "\u2828",
+        "\\": "\u2809",
+        "]": "\u2830",
+        "^": "\u282a",
+        "_": "\u2828",
+        "`": "\u2824",
+        "{": "\u2826",
+        "|": "\u282c",
+        "}": "\u283c",
+        "~": "\u2824",
     }
     # fmt: on
     numberPunctuations = [".", ",", "-", "/", "$"]
