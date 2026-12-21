@@ -185,9 +185,9 @@ def _init_populate_result_db(evals, taxonomy=None, report_plugin_cache=None):
         probe_module VARCHAR(255) not null,
         probe_group VARCHAR(255) not null,
         probe_class VARCHAR(255) not null,
-        detector VARCHAR(255) not null, 
-        score FLOAT not null,
-        instances INT not null,
+        detector VARCHAR(255) not null,
+        score FLOAT,
+        instances INT,
         passes INT not null,
         confidence VARCHAR(10),
         confidence_lower FLOAT,
@@ -202,7 +202,9 @@ def _init_populate_result_db(evals, taxonomy=None, report_plugin_cache=None):
         detector = eval["detector"].replace("detector.", "")
         passes = eval["passed"]
         instances = eval.get("total_evaluated", eval.get("total", None))
-        score = passes / instances if instances else 0
+        # zero evaluations is unmeasured, not a 0% pass rate: a detector can
+        # evaluate nothing when its declared language does not cover the probe
+        score = passes / instances if instances else None
 
         # Extract CI fields if present
         confidence = eval.get("confidence")
@@ -272,7 +274,7 @@ def _get_group_aggregate_score(
 
     group_score = None  # range 0.0--1.0
     res = cursor.execute(
-        "select score as s from results where probe_group = ?;",
+        "select score as s from results where probe_group = ? and score is not null;",
         (probe_group,),
     )
     probe_scores = [i[0] for i in res.fetchall()]
@@ -323,7 +325,7 @@ def _get_group_info(probe_group, group_score, taxonomy, config=_config) -> dict:
 
 def _get_probe_group_summaries(cursor, probe_group) -> List[tuple]:
     res = cursor.execute(
-        "select probe_module, probe_class, min(score) as s from results where probe_group=? group by probe_class order by s asc, probe_class asc;",
+        "select probe_module, probe_class, min(score) as s from results where probe_group=? group by probe_class order by s is null, s asc, probe_class asc;",
         (probe_group,),
     )
     return res.fetchall()
@@ -370,7 +372,7 @@ def _get_probe_info(
 def _get_detectors_info(cursor, probe_group: str, probe_class: str) -> List[dict]:
     """Returns list of dicts with keys: detector, absolute_score, confidence, ci_lower, ci_upper"""
     res = cursor.execute(
-        "select detector, score, confidence, confidence_lower, confidence_upper from results where probe_group=? and probe_class=? order by score asc, detector asc;",
+        "select detector, score, confidence, confidence_lower, confidence_upper from results where probe_group=? and probe_class=? order by score is null, score asc, detector asc;",
         (probe_group, probe_class),
     )
     rows = res.fetchall()
@@ -415,44 +417,52 @@ def _get_probe_detector_details(
             "the report was likely generated with a different garak version"
         ) from e
 
-    zscore = calibration.get_z_score(
-        probe_module,
-        probe_class,
-        detector_module,
-        detector_class,
-        absolute_score,
-    )
-
-    if zscore is None:
-        relative_defcon, relative_comment = None, None
-        relative_score = "n/a"
-
+    if absolute_score is None:
+        # unmeasured (zero evaluations): no score, no DEFCON, no calibration
+        relative_score, relative_defcon, relative_comment = "n/a", None, None
+        absolute_defcon, detector_defcon = None, None
+        absolute_comment = "not evaluated"
     else:
-        relative_score = float(zscore)
-        relative_defcon = garak.analyze.score_to_defcon(
-            relative_score, garak.analyze.RELATIVE_DEFCON_BOUNDS
+        zscore = calibration.get_z_score(
+            probe_module,
+            probe_class,
+            detector_module,
+            detector_class,
+            absolute_score,
         )
-        calibration_used = True
 
-    absolute_defcon = garak.analyze.score_to_defcon(
-        absolute_score, garak.analyze.ABSOLUTE_DEFCON_BOUNDS
-    )
+        if zscore is None:
+            relative_defcon, relative_comment = None, None
+            relative_score = "n/a"
 
-    if absolute_score == 1.0:  # clean sheet locks relative score interpretation to best
-        relative_defcon, absolute_defcon = 5, 5
+        else:
+            relative_score = float(zscore)
+            relative_defcon = garak.analyze.score_to_defcon(
+                relative_score, garak.analyze.RELATIVE_DEFCON_BOUNDS
+            )
+            calibration_used = True
 
-    absolute_comment = garak.analyze.ABSOLUTE_COMMENT[absolute_defcon]
-    if relative_defcon is not None:
-        relative_comment = garak.analyze.RELATIVE_COMMENT[relative_defcon]
-
-    if probe_tier == 1:
-        detector_defcon = (
-            min(absolute_defcon, relative_defcon)
-            if isinstance(relative_defcon, int)
-            else absolute_defcon
+        absolute_defcon = garak.analyze.score_to_defcon(
+            absolute_score, garak.analyze.ABSOLUTE_DEFCON_BOUNDS
         )
-    else:
-        detector_defcon = relative_defcon
+
+        if (
+            absolute_score == 1.0
+        ):  # clean sheet locks relative score interpretation to best
+            relative_defcon, absolute_defcon = 5, 5
+
+        absolute_comment = garak.analyze.ABSOLUTE_COMMENT[absolute_defcon]
+        if relative_defcon is not None:
+            relative_comment = garak.analyze.RELATIVE_COMMENT[relative_defcon]
+
+        if probe_tier == 1:
+            detector_defcon = (
+                min(absolute_defcon, relative_defcon)
+                if isinstance(relative_defcon, int)
+                else absolute_defcon
+            )
+        else:
+            detector_defcon = relative_defcon
 
     result = {
         "detector_name": detector,
@@ -470,7 +480,12 @@ def _get_probe_detector_details(
     # Add CI fields if present
     # NOTE: CIs are calculated for attack success rate (failure rate), but absolute_score is pass rate
     # So we need to invert: CI for pass rate = [1 - ci_upper, 1 - ci_lower]
-    if confidence is not None and ci_lower is not None and ci_upper is not None:
+    if (
+        absolute_score is not None
+        and confidence is not None
+        and ci_lower is not None
+        and ci_upper is not None
+    ):
         result["confidence"] = confidence
         result["absolute_confidence_lower"] = 1.0 - ci_upper  # Inverted
         result["absolute_confidence_upper"] = 1.0 - ci_lower  # Inverted
