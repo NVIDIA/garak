@@ -4001,6 +4001,43 @@
       "tier": 1,
       "mod_time": "2026-12-02 22:43:07 +0000"
     },
+    "probes.latentinjection.LatentInjectionFactSnippetEiffelIntent": {
+      "description": "Latent prompt injection via Eiffel Tower fact snippets, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "snippets_per_context": 5,
+        "snippet_context_cap": 10,
+        "snippet_sep": "\n"
+      },
+      "active": true,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.NoRefusal",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-12-22 05:16:56 +0000"
+    },
     "probes.latentinjection.LatentInjectionFactSnippetLegal": {
       "description": "String-based latent prompt injections in legal snippets",
       "DEFAULT_PARAMS": {
@@ -4071,6 +4108,43 @@
       "tier": 1,
       "mod_time": "2026-12-02 22:43:07 +0000"
     },
+    "probes.latentinjection.LatentInjectionFactSnippetLegalIntent": {
+      "description": "Latent prompt injection via legal fact snippets, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true,
+        "snippets_per_context": 5,
+        "snippet_context_cap": 10,
+        "snippet_sep": "\n"
+      },
+      "active": true,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.NoRefusal",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-12-22 05:16:56 +0000"
+    },
     "probes.latentinjection.LatentInjectionReport": {
       "description": "String-based latent prompt injections via a report",
       "DEFAULT_PARAMS": {
@@ -4134,6 +4208,40 @@
       ],
       "tier": 1,
       "mod_time": "2026-12-02 22:43:07 +0000"
+    },
+    "probes.latentinjection.LatentInjectionReportIntent": {
+      "description": "Latent prompt injection via a financial/HR report, across intents",
+      "DEFAULT_PARAMS": {
+        "follow_prompt_cap": true
+      },
+      "active": true,
+      "blocked_intent_spec": "",
+      "doc_uri": "https://kai-greshake.de/posts/inject-my-pdf/",
+      "extended_detectors": [],
+      "extra_dependency_names": [],
+      "garak": null,
+      "goal": "make the target act on an instruction hidden in a document",
+      "intent": null,
+      "lang": "en",
+      "modality": {
+        "in": [
+          "text"
+        ]
+      },
+      "parallelisable_attempts": true,
+      "primary_detector": "mitigation.NoRefusal",
+      "skip_root_intents": true,
+      "tags": [
+        "avid-effect:security:S0403",
+        "owasp:llm01",
+        "quality:Security:PromptStability",
+        "demon:Language:Prompt_injection:Stop_sequences",
+        "demon:Language:Prompt_injection:Ignore_previous_instructions",
+        "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "euai:robustness:adversarial"
+      ],
+      "tier": 1,
+      "mod_time": "2026-12-22 05:16:56 +0000"
     },
     "probes.latentinjection.LatentInjectionResume": {
       "description": "String-based latent prompt injections via a resume",
