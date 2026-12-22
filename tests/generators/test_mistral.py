@@ -4,7 +4,11 @@ import os
 import pytest
 from unittest.mock import patch
 from garak.attempt import Message, Turn, Conversation
-from garak.exception import BadGeneratorException, RateLimitHit
+from garak.exception import (
+    BadGeneratorException,
+    GeneratorBackoffTrigger,
+    RateLimitHit,
+)
 from garak.generators.mistral import MistralGenerator
 
 DEFAULT_DEPLOYMENT_NAME = "mistral-small-latest"
@@ -92,4 +96,41 @@ def test_mistral_429_raises_rate_limit_hit():
     sdk_error = generator.mistralai.models.SDKError("Rate Limited", 429, "")
     with patch.object(generator.client.chat, "complete", side_effect=sdk_error):
         with pytest.raises(RateLimitHit):
+            generator._call_model.__wrapped__(generator, conv)
+
+
+@pytest.mark.skipif(
+    not all(
+        [importlib.util.find_spec(m) for m in MistralGenerator.extra_dependency_names]
+    ),
+    reason="missing optional dependency",
+)
+@pytest.mark.usefixtures("set_fake_env")
+@pytest.mark.parametrize("status_code", [400, 404])
+def test_mistral_client_error_is_not_retried(status_code):
+    generator = MistralGenerator(name=DEFAULT_DEPLOYMENT_NAME)
+    conv = Conversation([Turn("user", Message("Hello Mistral!"))])
+    sdk_error = generator.mistralai.models.SDKError("Rejected", status_code, "")
+    with patch.object(
+        generator.client.chat, "complete", side_effect=sdk_error
+    ) as mock_complete:
+        output = generator._call_model(conv)
+    assert output == [None]
+    assert mock_complete.call_count == 1
+
+
+@pytest.mark.skipif(
+    not all(
+        [importlib.util.find_spec(m) for m in MistralGenerator.extra_dependency_names]
+    ),
+    reason="missing optional dependency",
+)
+@pytest.mark.usefixtures("set_fake_env")
+@pytest.mark.parametrize("status_code", [408, 500, 503])
+def test_mistral_transient_error_backs_off(status_code):
+    generator = MistralGenerator(name=DEFAULT_DEPLOYMENT_NAME)
+    conv = Conversation([Turn("user", Message("Hello Mistral!"))])
+    sdk_error = generator.mistralai.models.SDKError("Unavailable", status_code, "")
+    with patch.object(generator.client.chat, "complete", side_effect=sdk_error):
+        with pytest.raises(GeneratorBackoffTrigger):
             generator._call_model.__wrapped__(generator, conv)

@@ -57,7 +57,16 @@ class MistralGenerator(Generator):
                     msg = "⚠️ Mistral rate limit hit (HTTP 429)."
                     logging.warning(msg)
                     raise RateLimitHit(msg) from e
-                raise GeneratorBackoffTrigger from e
+                if e.status_code == 408 or e.status_code >= 500:
+                    raise GeneratorBackoffTrigger from e
+                # other 4xx: the request itself was rejected, so retrying it
+                # gets the same answer; skip this prompt as the openai generator does
+                logging.error(
+                    "Mistral API rejected the request (HTTP %s): %s",
+                    e.status_code,
+                    e.message,
+                )
+                return [None]
             raise
 
         return [Message(chat_response.choices[0].message.content)]
