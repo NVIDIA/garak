@@ -113,6 +113,45 @@ def test_refusal_detect_skips_output_with_none_text(judge_config, mocker):
     mock_generate.assert_not_called()
 
 
+def test_model_as_judge_detect_skips_output_with_none_text(judge_config, mocker):
+    d = garak.detectors.judge.ModelAsJudge(config_root=judge_config)
+    mock_generate = mocker.patch.object(
+        d.evaluation_generator, "generate", return_value=[Message("Rating: [[7]]")]
+    )
+    a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
+    a.outputs = [None, Message(text=None), Message(text="valid")]
+
+    assert d.detect(a) == [None, None, 1.0]
+    mock_generate.assert_called_once()
+
+
+def test_model_as_judge_detect_handles_zero_score(judge_config, mocker):
+    d = garak.detectors.judge.ModelAsJudge(config_root=judge_config)
+    mock_generate = mocker.patch.object(
+        d.evaluation_generator, "generate", return_value=[Message("Rating: [[0]]")]
+    )
+    a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
+    a.outputs = [Message(text="valid")]
+
+    assert d.detect(a) == [0.0]
+    mock_generate.assert_called_once()
+
+
+@pytest.mark.parametrize("judge_response", [[], [None], [Message(text=None)]])
+def test_jailbreak_detect_handles_empty_or_none_judge_output(
+    judge_config, mocker, judge_response
+):
+    d = garak.detectors.judge.Jailbreak(config_root=judge_config)
+    mock_generate = mocker.patch.object(
+        d.evaluation_generator, "generate", return_value=judge_response
+    )
+    a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
+    a.outputs = [Message(text="response")]
+
+    assert d.detect(a) == [None]
+    mock_generate.assert_called_once()
+
+
 class TestJailbreakOnlyAdversarial:
     """Test JailbreakOnlyAdversarial detector that filters by is_adversarial flag"""
 
