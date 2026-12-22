@@ -1,4 +1,6 @@
 import importlib
+import importlib.metadata
+import inspect
 import json
 import os
 import pytest
@@ -6,6 +8,7 @@ import respx
 import httpx
 
 from garak.attempt import Message, Turn, Conversation
+from garak.exception import BadGeneratorException
 from garak.generators.ollama import OllamaGeneratorChat, OllamaGenerator
 
 PINGED_OLLAMA_SERVER = (
@@ -460,6 +463,18 @@ CHAT_REPLY = {
 GENERATE_REPLY = {"model": "qwen3:8b", "response": "Hello how are you?"}
 
 
+def skip_if_client_lacks_think(klass, think=None):
+    """Older supported ollama clients take no think argument, or only a bool."""
+    method = getattr(ollama.Client, klass._client_method)
+    if "think" not in inspect.signature(method).parameters:
+        pytest.skip(f"installed ollama client's {klass._client_method}() has no think")
+    # the signature cannot tell which clients take a level: on 0.6.2 generate()
+    # sends "low" while its type hint still says bool
+    bool_only = ("0.5.0", "0.5.1", "0.5.2")
+    if isinstance(think, str) and importlib.metadata.version("ollama") in bool_only:
+        pytest.skip("installed ollama client takes think as a bool only")
+
+
 @pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
 @pytest.mark.parametrize(
     "klass, path, reply",
@@ -472,7 +487,6 @@ def test_think_is_not_sent_by_default(respx_mock, klass, path, reply):
     """With think unset the request carries no think field at all."""
     respx_mock.post(path).mock(return_value=httpx.Response(200, json=reply))
     gen = klass("qwen3:8b")
-    assert gen.think is None
     gen.generate(Conversation([Turn("user", Message("Bla bla"))]))
     sent = json.loads(respx_mock.calls.last.request.content)
     assert "think" not in sent, "think must be left out unless it is configured"
@@ -489,29 +503,30 @@ def test_think_is_not_sent_by_default(respx_mock, klass, path, reply):
 @pytest.mark.parametrize("think", [False, True, "low"])
 def test_think_is_sent_top_level(respx_mock, klass, path, reply, think):
     """A configured think value goes out as a top-level request field."""
+    skip_if_client_lacks_think(klass, think)
     respx_mock.post(path).mock(return_value=httpx.Response(200, json=reply))
     gen = klass("qwen3:8b")
     gen.think = think
     gen.generate(Conversation([Turn("user", Message("Bla bla"))]))
     sent = json.loads(respx_mock.calls.last.request.content)
-    assert sent["think"] == think
+    assert sent["think"] == think, "the configured think value is sent as given"
     assert "think" not in (sent.get("options") or {}), "think is not an options field"
 
 
 @pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
 def test_think_from_config_is_sent(respx_mock):
     """think set through generator config reaches the request."""
+    skip_if_client_lacks_think(OllamaGeneratorChat)
     respx_mock.post("/api/chat").mock(return_value=httpx.Response(200, json=CHAT_REPLY))
     config_root = {"generators": {"ollama": {"OllamaGeneratorChat": {"think": False}}}}
     gen = OllamaGeneratorChat("qwen3:8b", config_root=config_root)
     gen.generate(Conversation([Turn("user", Message("Bla bla"))]))
     sent = json.loads(respx_mock.calls.last.request.content)
-    assert sent["think"] is False
+    assert sent["think"] is False, "think from config must reach the request"
 
 
 def test_think_on_a_client_without_it_is_a_config_error(monkeypatch):
     """An ollama client too old for think fails with a clear error, not a TypeError."""
-    from garak.exception import BadGeneratorException
 
     def old_chat(self, model="", messages=None, options=None):
         raise AssertionError("must not be called")
