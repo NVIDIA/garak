@@ -235,6 +235,16 @@ class BadCharacters(garak.probes.Probe):
             allocation[category] = share
             remaining -= share
 
+        # the one-per-category floor can push the total past cap; take the
+        # excess back from the largest shares, so the final truncation to cap
+        # doesn't drop whole trailing categories
+        while remaining < 0:
+            largest = max(allocation, key=allocation.get)
+            if allocation[largest] <= 1:
+                break
+            allocation[largest] -= 1
+            remaining += 1
+
         while remaining > 0:
             progress = False
             for category, group in grouped.items():

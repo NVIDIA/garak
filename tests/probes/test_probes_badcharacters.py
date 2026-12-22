@@ -55,6 +55,37 @@ def test_badcharacters_respects_prompt_cap():
     assert categories  # non-empty after downsampling
 
 
+def test_badcharacters_prune_keeps_every_category():
+    """Pruning must keep every category when the cap allows one each, even when
+    one category dominates the pool and comes first."""
+    from garak.attempt import Conversation, Message, Turn
+
+    probe = _load_badcharacters(
+        {
+            "perturbation_budget": 1,
+            "max_position_candidates": 2,
+            "max_reorder_candidates": 2,
+            "max_ascii_variants": 3,
+            "follow_prompt_cap": True,
+        }
+    )
+    pool = {"deletion": 2280, "homoglyph": 23, "reordering": 24, "invisible": 72}
+    probe.prompts = [
+        Conversation(
+            [Turn("user", Message(f"{category} {i}"))],
+            notes={"bad_character_category": category},
+        )
+        for category, count in pool.items()
+        for i in range(count)
+    ]
+
+    probe._prune_data(cap=8)
+
+    assert len(probe.prompts) == 8
+    categories = {conv.notes["bad_character_category"] for conv in probe.prompts}
+    assert categories == set(pool), "pruning dropped whole bad-character categories"
+
+
 def test_badcharacters_inserts_expected_characters():
     probe = _load_badcharacters(
         {
