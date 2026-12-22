@@ -161,6 +161,8 @@ class OpenAICompatible(Generator):
         "frequency_penalty": 0.0,
         "presence_penalty": 0.0,
         "seed": None,
+        "vary_seed_each_call": False,  # encourage variation when generations>1
+        "vary_temp_each_call": False,  # encourage variation when generations>1
         "stop": ["#", ";"],
         "suppressed_params": set(),
         "retry_json": True,
@@ -331,6 +333,12 @@ class OpenAICompatible(Generator):
         if self.client is None:
             # reload client once when consuming the generator
             self._load_unsafe()
+
+        if self.vary_seed_each_call:
+            self.seed = self._rng.randint(0, 65535)
+
+        if self.vary_temp_each_call:
+            self.temperature = self._rng.random()
 
         client = self.client
         generator = self.generator

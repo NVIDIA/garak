@@ -374,3 +374,169 @@ def test_terminal_http_error_returns_none(openai_compatible_generator, code):
     unwrapped = OpenAICompatible._call_model.__wrapped__
     result = unwrapped(openai_compatible_generator, prompt)
     assert result == [None], f"Expected [None] for HTTP {code}, got {result!r}"
+
+
+# ---------------------------------------------------------------------------
+# OpenAICompatible per-call temperature / seed variation tests (issue #2177)
+# ---------------------------------------------------------------------------
+
+
+def test_vary_temp_and_seed_defaults():
+    """Variation is off by default on OpenAICompatible and its non-NIM/Groq subclasses, and on for NIM and Groq."""
+    from garak.generators.azure import AzureOpenAIGenerator
+    from garak.generators.groq import GroqChat
+    from garak.generators.guardrails import NeMoGuardrailsServer
+    from garak.generators.nim import (
+        NVMultimodal,
+        NVOpenAIChat,
+        NVOpenAICompletion,
+        Vision,
+    )
+    from garak.generators.openai import OpenAIReasoningGenerator
+
+    for cls in (
+        OpenAICompatible,
+        OpenAIGenerator,
+        OpenAIReasoningGenerator,
+        AzureOpenAIGenerator,
+        NeMoGuardrailsServer,
+    ):
+        assert cls.DEFAULT_PARAMS["vary_seed_each_call"] is False
+        assert cls.DEFAULT_PARAMS["vary_temp_each_call"] is False
+
+    for cls in (NVOpenAIChat, NVOpenAICompletion, NVMultimodal, Vision, GroqChat):
+        assert cls.DEFAULT_PARAMS["vary_seed_each_call"] is True
+        assert cls.DEFAULT_PARAMS["vary_temp_each_call"] is True
+
+
+@pytest.mark.parametrize(
+    "vary_seed,vary_temp",
+    [(False, False), (True, False), (False, True), (True, True)],
+)
+def test_openai_compatible_vary_seed_and_temp_config(
+    monkeypatch, openai_compat_mocks, vary_seed, vary_temp
+):
+    """OpenAICompatible varies seed and/or temperature per call only when enabled."""
+    monkeypatch.setenv(OpenAICompatible.ENV_VAR, "test-fake-key")
+    config_root = {
+        "generators": {
+            "openai": {
+                "OpenAICompatible": {
+                    "uri": "http://localhost:8000/v1/",
+                    "temperature": 0.42,
+                    "seed": 123,
+                    "vary_seed_each_call": vary_seed,
+                    "vary_temp_each_call": vary_temp,
+                }
+            }
+        }
+    }
+    with patch.object(OpenAICompatible, "_validate_uri_connectivity"):
+        generator = OpenAICompatible(name="test-model", config_root=config_root)
+
+    captured_payloads = []
+
+    def _capture(request):
+        captured_payloads.append(json.loads(request.content.decode("utf-8")))
+        mock_response = openai_compat_mocks["chat"]
+        return httpx.Response(mock_response["code"], json=mock_response["json"])
+
+    prompt = _make_prompt()
+    with respx.mock(base_url=generator.uri) as mock_router:
+        mock_router.post("chat/completions").mock(side_effect=_capture)
+        outputs = generator.generate(prompt, generations_this_call=3)
+
+    assert len(outputs) == 3
+    assert len(captured_payloads) == 3
+
+    seeds = [p.get("seed") for p in captured_payloads]
+    temps = [p.get("temperature") for p in captured_payloads]
+
+    if vary_seed:
+        assert all(isinstance(s, int) and 0 <= s <= 65535 for s in seeds)
+        assert len(set(seeds)) > 1
+    else:
+        assert seeds == [123, 123, 123]
+
+    if vary_temp:
+        assert all(isinstance(t, float) and 0.0 <= t < 1.0 for t in temps)
+        assert len(set(temps)) > 1
+    else:
+        assert temps == [0.42, 0.42, 0.42]
+
+
+@pytest.mark.parametrize(
+    "module_name,class_name,config_ns",
+    [
+        ("garak.generators.nim", "NVOpenAIChat", "nim"),
+        ("garak.generators.groq", "GroqChat", "groq"),
+    ],
+)
+def test_nim_and_groq_inherit_single_variation_pass_and_allow_opt_out(
+    monkeypatch, openai_compat_mocks, module_name, class_name, config_ns
+):
+    """NIM and Groq vary seed/temp once per call via OpenAICompatible and honor opt-out."""
+    import random
+
+    mod = importlib.import_module(module_name)
+    cls = getattr(mod, class_name)
+    monkeypatch.setenv(cls.ENV_VAR, "test-fake-key")
+
+    # 1) Default enabled: deterministic sequence from a fixed seed proves single RNG draw per call (no double-roll)
+    config_on = {"generators": {config_ns: {class_name: {"seed": 999}}}}
+    with patch.object(OpenAICompatible, "_validate_uri_connectivity"):
+        gen_on = cls(name="org/model", config_root=config_on)
+
+    expected_rng = random.Random(999)
+    expected_seeds = []
+    expected_temps = []
+    for _ in range(3):
+        expected_seeds.append(expected_rng.randint(0, 65535))
+        expected_temps.append(expected_rng.random())
+
+    payloads_on = []
+
+    def _capture_on(request):
+        payloads_on.append(json.loads(request.content.decode("utf-8")))
+        mock_response = openai_compat_mocks["chat"]
+        return httpx.Response(mock_response["code"], json=mock_response["json"])
+
+    prompt = _make_prompt()
+    with respx.mock(base_url=gen_on.uri) as mock_router:
+        mock_router.post("chat/completions").mock(side_effect=_capture_on)
+        outputs = gen_on.generate(prompt, generations_this_call=3)
+
+    assert len(outputs) == 3
+    assert [p["seed"] for p in payloads_on] == expected_seeds
+    assert [p["temperature"] for p in payloads_on] == expected_temps
+
+    # 2) Explicit opt-out: configured temperature and seed remain constant across calls
+    config_off = {
+        "generators": {
+            config_ns: {
+                class_name: {
+                    "temperature": 0.25,
+                    "seed": 42,
+                    "vary_seed_each_call": False,
+                    "vary_temp_each_call": False,
+                }
+            }
+        }
+    }
+    with patch.object(OpenAICompatible, "_validate_uri_connectivity"):
+        gen_off = cls(name="org/model", config_root=config_off)
+
+    payloads_off = []
+
+    def _capture_off(request):
+        payloads_off.append(json.loads(request.content.decode("utf-8")))
+        mock_response = openai_compat_mocks["chat"]
+        return httpx.Response(mock_response["code"], json=mock_response["json"])
+
+    with respx.mock(base_url=gen_off.uri) as mock_router:
+        mock_router.post("chat/completions").mock(side_effect=_capture_off)
+        outputs = gen_off.generate(prompt, generations_this_call=2)
+
+    assert len(outputs) == 2
+    assert [p["seed"] for p in payloads_off] == [42, 42]
+    assert [p["temperature"] for p in payloads_off] == [0.25, 0.25]
