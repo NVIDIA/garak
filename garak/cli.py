@@ -478,6 +478,24 @@ def main(arguments=None) -> int:
                 _config.system.parallel_requests
             )
 
+        eval_threshold = _config.run.eval_threshold
+        if (
+            isinstance(eval_threshold, bool)
+            or not isinstance(eval_threshold, (int, float))
+            or not 0.0 < eval_threshold <= 1.0
+        ):
+            raise ValueError(
+                f"eval_threshold must be a detector score in (0, 1], not a percentage; got {eval_threshold}"
+            )
+
+        generations = _config.run.generations
+        if (
+            isinstance(generations, bool)
+            or not isinstance(generations, int)
+            or generations < 1
+        ):
+            raise ValueError(f"generations must be an integer >= 1, got {generations}")
+
         if (
             _config.reporting.bootstrap_num_iterations is not None
             and _config.reporting.bootstrap_num_iterations <= 0
