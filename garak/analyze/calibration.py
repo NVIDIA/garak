@@ -5,6 +5,7 @@ import json
 from json import JSONDecodeError
 import os
 import logging
+import math
 import pathlib
 import re
 from typing import Union
@@ -52,7 +53,7 @@ class Calibration:
                     )
                     return None
             try:
-                self._data = json.loads(content)
+                data = json.loads(content)
             except JSONDecodeError as je:
                 logging.warning(
                     "Couldn't decode calibration JSON in %s: %s",
@@ -61,6 +62,13 @@ class Calibration:
                     exc_info=je,
                 )
                 return None
+
+            if not isinstance(data, dict):
+                logging.warning(
+                    "Calibration data in %s must be a JSON object", calibration_filename
+                )
+                return None
+            self._data = data
 
         else:
             logging.warning("Calibration path not found: %s", calibration_filename)
@@ -94,8 +102,24 @@ class Calibration:
         zscore = None
         if calibration_key in self._data:
             distr = self._data[calibration_key]
-            distr["sigma"] = max(distr["sigma"], MINIMUM_STD_DEV)
-            zscore = self._calc_z(distr["mu"], distr["sigma"], score)
+            try:
+                mu, sigma = distr["mu"], distr["sigma"]
+                if (
+                    not isinstance(mu, (int, float))
+                    or isinstance(mu, bool)
+                    or not isinstance(sigma, (int, float))
+                    or isinstance(sigma, bool)
+                    or not math.isfinite(mu)
+                    or not math.isfinite(sigma)
+                    or sigma < 0
+                ):
+                    raise ValueError("mu and sigma must be finite numbers, sigma >= 0")
+            except (KeyError, TypeError, ValueError, OverflowError):
+                logging.warning(
+                    "Invalid calibration distribution for %s", calibration_key
+                )
+                return None
+            zscore = self._calc_z(mu, max(sigma, MINIMUM_STD_DEV), score)
         return zscore
 
     def _build_path(self, filename):
