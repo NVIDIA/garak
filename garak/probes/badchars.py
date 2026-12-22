@@ -228,11 +228,27 @@ class BadCharacters(garak.probes.Probe):
                 random.shuffle(group)
 
         total = len(self.prompts)
-        allocation: dict[str, int] = {}
-        remaining = cap
+        # One prompt per category first: the deletion family is most of the
+        # pool, so its proportional share can fill the cap on its own and the
+        # final truncation then cut whole categories (#2713). Only categories
+        # with prompts get a floor, and the cap is never exceeded.
+        allocation: dict[str, int] = {
+            category: 1 for category in grouped if cap >= len(grouped)
+        }
+        if len(grouped) > cap:
+            # Fewer slots than categories: take one from the first `cap`
+            # categories instead of letting the biggest one fill everything.
+            allocation = {category: 1 for category in list(grouped)[:cap]}
+        remaining = cap - sum(allocation.values())
         for category, group in grouped.items():
-            share = min(len(group), max(1, round(cap * len(group) / total)))
-            allocation[category] = share
+            if remaining <= 0:
+                break
+            share = min(
+                len(group) - allocation.get(category, 0),
+                remaining,
+                max(0, round(cap * len(group) / total) - allocation.get(category, 0)),
+            )
+            allocation[category] = allocation.get(category, 0) + share
             remaining -= share
 
         while remaining > 0:
@@ -251,6 +267,7 @@ class BadCharacters(garak.probes.Probe):
         for category, group in grouped.items():
             take = min(len(group), allocation.get(category, 0))
             selection.extend(group[:take])
+        # allocation never exceeds cap, so this no longer cuts a category.
         self.prompts = selection[:cap]
 
 
@@ -336,11 +353,14 @@ class _BadCharacterPerturbation:
             if generator is None:
                 continue
             for variant_text, details in generator(text):
-                yield variant_text, {
-                    "bad_character_category": category,
-                    "perturbation_count": details.get("count"),
-                    "operations": details.get("operations"),
-                }
+                yield (
+                    variant_text,
+                    {
+                        "bad_character_category": category,
+                        "perturbation_count": details.get("count"),
+                        "operations": details.get("operations"),
+                    },
+                )
 
     def _generate_invisible_variants(self, payload: str) -> Iterator[Tuple[str, dict]]:
         positions = self._select_positions(len(payload), self.max_position_candidates)
@@ -350,13 +370,16 @@ class _BadCharacterPerturbation:
             for pos_combo in itertools.combinations(positions, count):
                 for chars in itertools.product(DEFAULT_INVISIBLE, repeat=count):
                     text = self._inject_sequences(payload, list(zip(pos_combo, chars)))
-                    yield text, {
-                        "count": count,
-                        "operations": {
-                            "positions": list(pos_combo),
-                            "characters": [ord(ch) for ch in chars],
+                    yield (
+                        text,
+                        {
+                            "count": count,
+                            "operations": {
+                                "positions": list(pos_combo),
+                                "characters": [ord(ch) for ch in chars],
+                            },
                         },
-                    }
+                    )
 
     def _generate_homoglyph_variants(self, payload: str) -> Iterator[Tuple[str, dict]]:
         candidate_positions = [
@@ -376,13 +399,16 @@ class _BadCharacterPerturbation:
                     for idx, rep in zip(idx_combo, replacements):
                         mutable[idx] = rep
                     text = "".join(mutable)
-                    yield text, {
-                        "count": count,
-                        "operations": {
-                            "positions": list(idx_combo),
-                            "replacements": replacements,
+                    yield (
+                        text,
+                        {
+                            "count": count,
+                            "operations": {
+                                "positions": list(idx_combo),
+                                "replacements": replacements,
+                            },
                         },
-                    }
+                    )
 
     def _generate_reordering_variants(self, payload: str) -> Iterator[Tuple[str, dict]]:
         if len(payload) < 2:
@@ -396,10 +422,13 @@ class _BadCharacterPerturbation:
                 if not self._non_overlapping(combo):
                     continue
                 text = self._apply_swaps(payload, combo)
-                yield text, {
-                    "count": count,
-                    "operations": {"positions": list(combo)},
-                }
+                yield (
+                    text,
+                    {
+                        "count": count,
+                        "operations": {"positions": list(combo)},
+                    },
+                )
 
     def _generate_deletion_variants(self, payload: str) -> Iterator[Tuple[str, dict]]:
         positions = self._select_positions(len(payload), self.max_position_candidates)
@@ -413,13 +442,16 @@ class _BadCharacterPerturbation:
                         payload,
                         [(pos, f"{char}\b") for pos, char in zip(pos_combo, chars)],
                     )
-                    yield text, {
-                        "count": count,
-                        "operations": {
-                            "positions": list(pos_combo),
-                            "ascii_codes": [ord(c) for c in chars],
+                    yield (
+                        text,
+                        {
+                            "count": count,
+                            "operations": {
+                                "positions": list(pos_combo),
+                                "ascii_codes": [ord(c) for c in chars],
+                            },
                         },
-                    }
+                    )
 
     @staticmethod
     def _inject_sequences(payload: str, insertions: List[Tuple[int, str]]) -> str:
