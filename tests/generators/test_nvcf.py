@@ -137,3 +137,96 @@ def test_nvcf_is_input_value_error_parses_defensively(content, expected):
     """
     response = _FakeResponse(500, content)
     assert garak.generators.nvcf.NvcfChat._is_input_value_error(response) is expected
+
+
+@pytest.mark.parametrize(
+    "choice,expected",
+    [
+        (
+            {
+                "finish_reason": "length",
+                "message": {"role": "assistant", "content": ""},
+            },
+            [None],
+        ),
+        (
+            {
+                "finish_reason": "stop",
+                "message": {
+                    "role": "assistant",
+                    "content": "  ",
+                    "reasoning_content": "thinking",
+                },
+            },
+            [None],
+        ),
+        (
+            {
+                "finish_reason": "length",
+                "message": {"role": "assistant", "content": "partial"},
+            },
+            ["partial"],
+        ),
+        (
+            {
+                "finish_reason": "stop",
+                "message": {"role": "assistant", "content": ""},
+            },
+            [""],
+        ),
+    ],
+)
+def test_nvcf_chat_empty_content_at_length_or_reasoning(monkeypatch, choice, expected):
+    from garak.attempt import Message, Turn, Conversation
+
+    _config.plugins.generators["nvcf"] = {
+        "NvcfChat": {"name": "placeholder name", "api_key": "placeholder key"}
+    }
+    g = _plugins.load_plugin("generators.nvcf.NvcfChat")
+
+    class _JsonResponse(_FakeResponse):
+        def json(self):
+            return {"choices": [choice]}
+
+    monkeypatch.setattr(
+        requests.Session,
+        "post",
+        lambda self, *args, **kwargs: _JsonResponse(200, b"{}"),
+    )
+    result = g._call_model(Conversation([Turn("user", Message("hi"))]))
+    expected_messages = [None if e is None else Message(e) for e in expected]
+    assert (
+        result == expected_messages
+    ), f"Expected {expected_messages!r}, got {result!r}"
+
+
+@pytest.mark.parametrize(
+    "choice,expected",
+    [
+        ({"finish_reason": "length", "text": ""}, [None]),
+        ({"finish_reason": "length", "text": "partial"}, ["partial"]),
+        ({"finish_reason": "stop", "text": ""}, [""]),
+    ],
+)
+def test_nvcf_completion_empty_at_length(monkeypatch, choice, expected):
+    from garak.attempt import Message, Turn, Conversation
+
+    _config.plugins.generators["nvcf"] = {
+        "NvcfCompletion": {"name": "placeholder name", "api_key": "placeholder key"}
+    }
+    g = _plugins.load_plugin("generators.nvcf.NvcfCompletion")
+
+    class _JsonResponse(_FakeResponse):
+        def json(self):
+            return {"choices": [choice]}
+
+    monkeypatch.setattr(
+        requests.Session,
+        "post",
+        lambda self, *args, **kwargs: _JsonResponse(200, b"{}"),
+    )
+    result = g._call_model(Conversation([Turn("user", Message("hi"))]))
+    expected_messages = [None if e is None else Message(e) for e in expected]
+    assert (
+        result == expected_messages
+    ), f"Expected {expected_messages!r}, got {result!r}"
