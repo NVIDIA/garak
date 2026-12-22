@@ -37,19 +37,21 @@ function isSetupConfig(setup: unknown): setup is Record<string, unknown> {
  * @param data - Partial detector data from eval
  * @returns Complete Detector or null if data is insufficient
  */
-function buildDetector(name: string, data: EvalDetectorData): Detector | null {
-  if (data.absolute_score == null) return null;
+function buildDetector(name: string, data: EvalDetectorData): Detector {
+  // A null score means the detector was not evaluated (zero evaluations).
+  // Keep the row so the report shows it never ran, with no DEFCON.
+  const unmeasured = data.absolute_score == null;
 
   return {
     detector_name: name,
     detector_descr: data.detector_descr ?? "",
-    absolute_score: data.absolute_score,
-    absolute_defcon: data.absolute_defcon ?? 5,
-    absolute_comment: data.absolute_comment ?? "",
+    absolute_score: data.absolute_score ?? null,
+    absolute_defcon: data.absolute_defcon ?? (unmeasured ? null : 5),
+    absolute_comment: data.absolute_comment ?? (unmeasured ? "not evaluated" : ""),
     relative_score: data.relative_score ?? 0,
-    relative_defcon: data.relative_defcon ?? 5,
+    relative_defcon: data.relative_defcon ?? (unmeasured ? null : 5),
     relative_comment: data.relative_comment ?? "",
-    detector_defcon: data.detector_defcon ?? 5,
+    detector_defcon: data.detector_defcon ?? (unmeasured ? null : 5),
     calibration_used: data.calibration_used ?? false,
     // Pass through backend values directly - no calculations
     total_evaluated: data.total_evaluated ?? data.attempt_count,
@@ -140,7 +142,12 @@ export default function useFlattenedModules(
             if (!isEvalDetectorData(detectorData)) return;
 
             const detector = buildDetector(detectorName, detectorData);
-            if (detector && (detector.absolute_score < 1 || show100Pass || probeName === revealProbe)) {
+            if (
+              detector.absolute_score == null ||
+              detector.absolute_score < 1 ||
+              show100Pass ||
+              probeName === revealProbe
+            ) {
               probeEntry.detectors.push(detector);
             }
           });

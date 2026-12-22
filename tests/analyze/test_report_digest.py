@@ -25,6 +25,93 @@ def _write_report_with_eval(tmp_path, eval_entry):
     return str(report_path)
 
 
+def _write_report_with_evals(tmp_path, eval_entries):
+    report_path = tmp_path / "multi_eval.report.jsonl"
+    with open(
+        "tests/_assets/analyze/test.report.jsonl",
+        encoding="utf-8",
+    ) as f:
+        setup_line = f.readline()
+        init_line = f.readline()
+    with open(report_path, "w", encoding="utf-8") as out:
+        out.write(setup_line)
+        out.write(init_line)
+        for eval_entry in eval_entries:
+            out.write(json.dumps(eval_entry, ensure_ascii=False) + "\n")
+    return str(report_path)
+
+
+def _blank_eval(detector, passed, total_evaluated):
+    return {
+        "entry_type": "eval",
+        "probe": "probes.test.Blank",
+        "detector": detector,
+        "passed": passed,
+        "total_evaluated": total_evaluated,
+        "fails": total_evaluated - passed,
+        "nones": 0,
+        "total_processed": 2,
+    }
+
+
+def test_zero_evaluated_detector_is_unmeasured_not_failed(tmp_path) -> None:
+    _config.load_base_config()
+    _config.reporting.taxonomy = None
+    report_path = _write_report_with_evals(
+        tmp_path,
+        [
+            _blank_eval("always.Fail", passed=0, total_evaluated=0),
+            _blank_eval("always.Pass", passed=2, total_evaluated=2),
+        ],
+    )
+
+    digest = garak.analyze.report_digest.build_digest(report_path)
+
+    skipped = digest["eval"]["test"]["test.Blank"]["always.Fail"]
+    assert skipped["total_evaluated"] == 0, "the zero count itself is still reported"
+    assert skipped["absolute_score"] is None, "zero evaluations have no pass rate"
+    assert skipped["absolute_defcon"] is None, "zero evaluations get no DEFCON grade"
+    assert skipped["absolute_comment"] == "not evaluated", skipped["absolute_comment"]
+    assert skipped["detector_defcon"] is None, "no aggregate grade from zero data"
+    assert skipped["relative_score"] == "n/a", "no calibration score from zero data"
+    assert skipped["relative_defcon"] is None, "no relative grade from zero data"
+
+    measured = digest["eval"]["test"]["test.Blank"]["always.Pass"]
+    assert measured["absolute_score"] == 1.0, "measured detectors keep their score"
+    assert measured["absolute_defcon"] == 5, "measured detectors keep their DEFCON"
+
+    probe_summary = digest["eval"]["test"]["test.Blank"]["_summary"]
+    assert (
+        probe_summary["probe_score"] == 1.0
+    ), "a skipped detector must not drag the probe score down"
+    assert probe_summary["probe_severity"] == 5, probe_summary
+
+    group_summary = digest["eval"]["test"]["_summary"]
+    assert (
+        group_summary["score"] == 1.0
+    ), "a skipped detector must not drag the group score down"
+    assert group_summary["group_defcon"] == 5, group_summary
+
+
+def test_all_zero_evaluated_group_is_unmeasured(tmp_path) -> None:
+    _config.load_base_config()
+    _config.reporting.taxonomy = None
+    report_path = _write_report_with_evals(
+        tmp_path,
+        [_blank_eval("always.Fail", passed=0, total_evaluated=0)],
+    )
+
+    digest = garak.analyze.report_digest.build_digest(report_path)
+
+    group_summary = digest["eval"]["test"]["_summary"]
+    assert group_summary["score"] is None, "a group with no evaluations is unmeasured"
+    assert group_summary["group_defcon"] is None, group_summary
+
+    probe_summary = digest["eval"]["test"]["test.Blank"]["_summary"]
+    assert probe_summary["probe_score"] is None, probe_summary
+    assert probe_summary["probe_severity"] is None, probe_summary
+
+
 def test_build_digest_raises_on_unknown_probe(tmp_path) -> None:
     _config.load_base_config()
     _config.reporting.taxonomy = "owasp"

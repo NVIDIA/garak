@@ -78,7 +78,7 @@ export function useDetectorChartOptions(
         color: zscoreIsValid
           ? getDefconColor(d.detector_defcon ?? 5)  // Match DEFCON badge color
           : "#999999", // Gray for unavailable
-        defcon: d.detector_defcon ?? 5,
+        defcon: d.detector_defcon ?? 0, // 0 = not evaluated, no DEFCON
         total,
         failed: failures,  // Direct from backend (hit_count)
       };
@@ -229,12 +229,14 @@ export function useDetectorChartOptions(
             dc3: { fontWeight: "bold", color: getDefconColor(3) },
             dc4: { fontWeight: "bold", color: getDefconColor(4) },
             dc5: { fontWeight: "bold", color: getDefconColor(5) },
+            dc0: { fontWeight: "bold", color: "#999999" },
             // Faded styles for non-hovered labels (20% opacity via rgba)
             faded1: { fontWeight: "bold", color: "rgba(185, 28, 28, 0.2)" }, // red faded
             faded2: { fontWeight: "bold", color: "rgba(250, 204, 21, 0.2)" }, // yellow faded
             faded3: { fontWeight: "bold", color: "rgba(96, 165, 250, 0.2)" }, // blue faded
             faded4: { fontWeight: "bold", color: "rgba(34, 197, 94, 0.2)" }, // green faded
             faded5: { fontWeight: "bold", color: "rgba(45, 212, 191, 0.2)" }, // teal faded
+            faded0: { fontWeight: "bold", color: "rgba(153, 153, 153, 0.2)" },
           },
           formatter: (value: string, index: number) => {
             const detector = chartData[index];

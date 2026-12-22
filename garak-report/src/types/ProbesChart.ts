@@ -15,13 +15,14 @@
 export type Detector = {
   detector_name: string;
   detector_descr: string;
-  absolute_score: number;
-  absolute_defcon: number;
+  // Null when the detector was not evaluated (zero evaluations)
+  absolute_score: number | null;
+  absolute_defcon: number | null;
   absolute_comment: string;
   relative_score: number;
-  relative_defcon: number;
+  relative_defcon: number | null;
   relative_comment: string;
-  detector_defcon: number;
+  detector_defcon: number | null;
   calibration_used: boolean;
   // New field names (from source)
   total_evaluated?: number;
