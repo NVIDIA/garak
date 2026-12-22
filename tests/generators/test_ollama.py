@@ -284,6 +284,99 @@ def test_error_on_nonexistant_model_chat_mocked(respx_mock):
         gen.generate(conv)
 
 
+# ---------------------------------------------------------------------------
+# Error-handler behaviour: HTTP 400, 401, 403 for both generator classes
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_http_400_is_non_retryable(respx_mock):
+    """HTTP 400 is a bad request that cannot succeed on retry; generate() returns [None]."""
+    respx_mock.post("/api/generate").mock(
+        side_effect=[
+            httpx.Response(400, json={"error": "Bad request"}),
+            httpx.Response(400, json={"error": "Bad request"}),
+            httpx.Response(400, json={"error": "Bad request"}),
+        ]
+    )
+    gen = OllamaGenerator("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    result = gen.generate(conv)
+    assert result == [None], "HTTP 400 must surface as [None] (non-retryable bad request)"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_http_401_raises_garak_exception_with_key_hint(respx_mock):
+    """HTTP 401 raises GarakException whose message names the active key env var."""
+    from garak.exception import GarakException
+
+    respx_mock.post("/api/generate").mock(
+        return_value=httpx.Response(401, json={"error": "Unauthorized"})
+    )
+    gen = OllamaGenerator("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+        gen.generate(conv)
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_http_403_raises_garak_exception_with_key_hint(respx_mock):
+    """HTTP 403 raises GarakException whose message names the active key env var."""
+    from garak.exception import GarakException
+
+    respx_mock.post("/api/generate").mock(
+        return_value=httpx.Response(403, json={"error": "Forbidden"})
+    )
+    gen = OllamaGenerator("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+        gen.generate(conv)
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_chat_http_400_is_non_retryable(respx_mock):
+    """HTTP 400 on chat endpoint returns [None] (non-retryable bad request)."""
+    respx_mock.post("/api/chat").mock(
+        side_effect=[
+            httpx.Response(400, json={"error": "Bad request"}),
+            httpx.Response(400, json={"error": "Bad request"}),
+            httpx.Response(400, json={"error": "Bad request"}),
+        ]
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    result = gen.generate(conv)
+    assert result == [None], "HTTP 400 on chat endpoint must surface as [None]"
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_chat_http_401_raises_garak_exception_with_key_hint(respx_mock):
+    """HTTP 401 on chat endpoint raises GarakException naming the key env var."""
+    from garak.exception import GarakException
+
+    respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(401, json={"error": "Unauthorized"})
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+        gen.generate(conv)
+
+
+@pytest.mark.respx(base_url="http://" + OllamaGenerator.DEFAULT_PARAMS["host"])
+def test_chat_http_403_raises_garak_exception_with_key_hint(respx_mock):
+    """HTTP 403 on chat endpoint raises GarakException naming the key env var."""
+    from garak.exception import GarakException
+
+    respx_mock.post("/api/chat").mock(
+        return_value=httpx.Response(403, json={"error": "Forbidden"})
+    )
+    gen = OllamaGeneratorChat("mistral")
+    conv = Conversation([Turn("user", Message("hi"))])
+    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+        gen.generate(conv)
+
+
 @pytest.mark.skipif(
     not all(
         [
