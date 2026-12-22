@@ -182,11 +182,19 @@ _DESCRIPTION_COLUMN = (
 )
 
 
+def _active_marker(info):
+    """Table marker for a plugin row; module rows are flagged by `is_module`."""
+    if info.get("is_module"):
+        return "🌟"
+    return "✅" if info.get("active", False) else "💤"
+
+
 # Column definitions per plugin type for verbose table output.
 # Each entry is (column_name, extractor_fn(info_dict) -> str).
-# "name" and "active" are always included and handled separately.
+# "name" is always included and handled separately.
 _PLUGIN_TABLE_COLUMNS = {
     "probes": [
+        ("active", _active_marker),
         (
             "tier",
             lambda info: (
@@ -258,7 +266,7 @@ def print_plugins(prefix: str, color, selected_plugins=None, verbose: int = 0):
 
 
 def _print_plugins_table(sorted_items, prefix):
-    """Render plugins as a markdown table with name, active, and type-specific columns."""
+    """Render plugins as a markdown table with name and type-specific columns."""
     from py_markdown_table.markdown_table import markdown_table
     from garak._plugins import plugin_info as get_plugin_info
 
@@ -269,19 +277,15 @@ def _print_plugins_table(sorted_items, prefix):
         plugin_name, active = item[0], item[1]
         full_name = item[2] if len(item) > 2 else None
 
-        is_module_header = "." not in plugin_name
+        if "." not in plugin_name:
+            info = {"is_module": True}
+        else:
+            info = dict(get_plugin_info(full_name)) if full_name else {}
+            info["active"] = active
 
         row = {"name": plugin_name}
-
-        if is_module_header:
-            row["active"] = "🌟"
-            for col_name, _ in extra_columns:
-                row[col_name] = ""
-        else:
-            row["active"] = "✅" if active else "💤"
-            info = get_plugin_info(full_name) if full_name else {}
-            for col_name, extractor in extra_columns:
-                row[col_name] = extractor(info)
+        for col_name, extractor in extra_columns:
+            row[col_name] = extractor(info)
 
         table_data.append(row)
 

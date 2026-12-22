@@ -172,11 +172,11 @@ def test_list_plugins_verbose_table(capsys, list_flag, plugin_type):
     output = _strip_ansi(capsys.readouterr().out)
     assert "|" in output, "expected markdown table with | delimiters"
     header = next(
-        (ln for ln in output.splitlines() if "name" in ln and "active" in ln), ""
+        (ln for ln in output.splitlines() if "name" in ln and "description" in ln), ""
     )
-    assert "description" in header, "expected 'description' column header"
+    assert header, "expected a table header with 'name' and 'description' columns"
+    assert "active" not in header, f"{plugin_type} tables have no active column"
     assert "tier" not in header, f"{plugin_type} tables have no tier column"
-    assert "🌟" in output, "expected module header markers"
     assert not any(
         ln.strip().startswith(f"{plugin_type}: ") for ln in output.splitlines()
     ), "expected a table, not the plain list"
