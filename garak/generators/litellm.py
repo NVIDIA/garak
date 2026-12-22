@@ -35,7 +35,11 @@ import backoff
 
 from garak import _config
 from garak.attempt import Message, Conversation
-from garak.exception import BadGeneratorException, GeneratorBackoffTrigger
+from garak.exception import (
+    BadGeneratorException,
+    GeneratorBackoffTrigger,
+    TargetNameMissingError,
+)
 from garak.generators.base import Generator
 
 # Based on the param support matrix below:
@@ -106,6 +110,11 @@ class LiteLLMGenerator(Generator):
         self.api_base = None
         self.provider = None
         self._load_config(config_root)
+
+        if not self.name:
+            raise TargetNameMissingError(
+                f"Model name is required for {self.generator_family_name}, use --target_name"
+            )
 
         # Ensure suppressed_params is a set for efficient lookup
         self.suppressed_params = set(self.suppressed_params)
