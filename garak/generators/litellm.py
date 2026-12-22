@@ -115,6 +115,9 @@ class LiteLLMGenerator(Generator):
             self.name.startswith(provider)
             for provider in unsupported_multiple_gen_providers
         )
+        if "n" in self.suppressed_params:
+            # without n, each call returns one choice
+            self.supports_multiple_generations = False
 
         # Suppress log messages from LiteLLM during import
         litellm_logger = logging.getLogger("LiteLLM")
