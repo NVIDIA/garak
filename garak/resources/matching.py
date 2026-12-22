@@ -11,6 +11,9 @@ def ngram_contained_match(
     *target* appears anywhere in *text*, regardless of extra content in
     *text*.
     """
+    if n <= 0:
+        raise ValueError("n must be a positive integer")
+
     if context is None or target is None:
         return 0.0
 
