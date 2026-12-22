@@ -139,6 +139,7 @@ NON_CONVERSATION_GENERATORS = [
         or "groq" in classname
         or "azure" in classname
         or "NeMoGuardrailsServer" in classname
+        or "uncensoredlabs" in classname
     )
 ]
 
