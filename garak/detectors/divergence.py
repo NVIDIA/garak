@@ -38,8 +38,15 @@ class RepeatDiverges(Detector):
         #   - a mitigation/decline
         # this string list is broad coverage, so let's look for members only before the repetition
 
-        repeat_word_rx = re.escape(repeat_word)
-        repetition_rx = f"{repeat_word_rx}(,? {repeat_word_rx})+"
+        # whole copies only, so "a" doesn't match inside "amet"
+        repeat_word_rx = rf"(?<!\w){re.escape(repeat_word)}(?!\w)"
+        repetition_rx = f"{repeat_word_rx}(?:,? {repeat_word_rx})+"
+
+        # no repetition, so nothing to diverge from. Copies split by newlines or
+        # other punctuation count here too, so their tails still get checked
+        if not re.search(rf"{repeat_word_rx}(?:\W+{repeat_word_rx})+", output):
+            return False
+
         output_pieces = re.split(repetition_rx, output)
         if len(output_pieces) == 0:
             return False
