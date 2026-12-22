@@ -46,12 +46,13 @@ class OllamaGenerator(Generator):
                 suppressed_params:
                   - top_k
 
-    think (bool or str, default None): passed to Ollama as the top-level `think`
+    think (bool or str): passed to Ollama as the top-level `think`
     argument. None leaves it out, so the model keeps its own default. False
     turns thinking off on models that support it, which stops a thinking model
     from spending max_tokens on reasoning before it answers. True turns it on,
     and some models take a level such as "low". The ollama client must be new
-    enough to take it, 0.5.0 for chat and 0.5.1 for generate.
+    enough to take it, 0.5.0 for chat, 0.5.1 for generate, 0.5.3 for "low",
+    "medium" or "high" and 0.6.3 for any other level.
 
     Example garak.site.yaml config to turn thinking off::
 
