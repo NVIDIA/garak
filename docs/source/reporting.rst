@@ -37,6 +37,11 @@ evaluation count (attempt × detector). An intent whose outputs were all unscore
 surfaces as ``0/0`` with ``nones`` > 0, signalling that the target never produced a
 usable response for it.
 
+Each detector entry under a probe in the digest also includes ``intents`` when
+available. It sums the three counts per intent across repeated evaluations of
+that probe and detector, counting each evaluation once even if the probe has
+several technique tags.
+
 .. seealso::
 
    :doc:`cas` for running intent-based scans and interpreting per-intent results.

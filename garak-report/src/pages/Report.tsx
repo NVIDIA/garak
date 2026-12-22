@@ -140,6 +140,7 @@ function Report({ onThemeChange, currentTheme = "system" }: ReportProps) {
         <TechniqueIntentPanel
           key={selectedReport.meta.run_uuid}
           techniqueIntent={selectedReport.technique_intent_matrix}
+          evaluations={selectedReport.eval}
           intentTypology={selectedReport.intent_typology}
           minEvaluations={
             typeof minEvaluations === "number" &&

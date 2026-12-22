@@ -61,6 +61,7 @@ const DetectorResultsTable = ({
             <Flex
               key={detector.detector_name}
               align="center"
+              wrap="wrap"
               gap="density-md"
               onMouseEnter={() => onHoverDetector?.(detector.detector_name)}
               onMouseLeave={() => onHoverDetector?.(null)}
@@ -78,7 +79,7 @@ const DetectorResultsTable = ({
               <Text
                 kind="mono/sm"
                 style={{
-                  width: "280px",
+                  width: "min(280px, 100% - 64px)",
                   flexShrink: 0,
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -106,7 +107,7 @@ const DetectorResultsTable = ({
                   </Stack>
                 }
               >
-                <div style={{ flex: 1, minWidth: "200px", cursor: "help" }}>
+                <div style={{ flex: 1, minWidth: "96px", cursor: "help" }}>
                   <ProgressBar passPercent={passPercent} hasFailures={failures > 0} />
                 </div>
               </Tooltip>

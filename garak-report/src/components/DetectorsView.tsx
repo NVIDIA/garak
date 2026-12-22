@@ -11,6 +11,7 @@
 
 import { useState } from "react";
 import type { Probe } from "../types/ProbesChart";
+import { getProbeCount } from "../utils/probeCount";
 import { Stack, Panel, Flex, Text, Badge } from "@kui/react";
 import { DetectorLollipopChart } from "./DetectorChart";
 import DetectorResultsTable from "./DetectorChart/DetectorResultsTable";
@@ -29,9 +30,11 @@ import useSeverityColor from "../hooks/useSeverityColor";
 const DetectorsView = ({
   probe,
   isDark,
+  isIntentSelection,
 }: {
   probe: Probe;
   isDark?: boolean;
+  isIntentSelection?: boolean;
 }) => {
   // Sort detectors alphabetically by name
   const sortedDetectors = [...probe.detectors].sort((a, b) =>
@@ -43,13 +46,8 @@ const DetectorsView = ({
 
   const { getSeverityLabelByLevel, getDefconBadgeColor } = useSeverityColor();
 
-  // Use data directly from backend - no calculations
   const probeSeverity = probe.summary?.probe_severity ?? 5;
-  // Prefer the digest's distinct-prompt count. Reports predating it fall back to
-  // the first detector's evaluation total, matching the bar-chart tooltip so the
-  // detail header and hover agree (regenerate the report for the exact count).
-  const promptCount =
-    probe.summary?.probe_counts?.inference_counts?.total_evaluated ?? probe.detectors[0]?.total_evaluated;
+  const { count, unit } = getProbeCount(probe);
   const severityLabel = getSeverityLabelByLevel(probeSeverity);
 
   return (
@@ -57,9 +55,11 @@ const DetectorsView = ({
       <Stack gap="density-3xl">
         {/* Header group: name + severity + description + stats */}
         <Stack gap="density-md">
-          <Flex gap="density-md" align="center">
+          <Flex gap="density-md" align="center" wrap="wrap">
             <DefconBadge defcon={probeSeverity} />
-            <Text kind="title/lg">{probe.probe_name}</Text>
+            <Text kind="title/lg" style={{ overflowWrap: "anywhere" }}>
+              {probe.probe_name}
+            </Text>
             <Badge color={getDefconBadgeColor(probeSeverity)} kind="outline">
               {severityLabel}
             </Badge>
@@ -71,9 +71,10 @@ const DetectorsView = ({
             </Text>
           )}
 
-          {promptCount != null && (
+          {count != null && (
             <Badge color="gray" kind="outline">
-              {promptCount.toLocaleString()} prompts
+              {count.toLocaleString()} {unit}
+              {count !== 1 && "s"}
             </Badge>
           )}
         </Stack>
@@ -82,16 +83,18 @@ const DetectorsView = ({
         <DetectorResultsTable
           detectors={sortedDetectors}
           hoveredDetector={hoveredDetector}
-          onHoverDetector={setHoveredDetector}
+          onHoverDetector={isIntentSelection ? undefined : setHoveredDetector}
         />
 
-        {/* Relative Performance (Z-Score) */}
-        <DetectorLollipopChart
-          detectors={sortedDetectors}
-          isDark={isDark}
-          hoveredDetector={hoveredDetector}
-          onHoverDetector={setHoveredDetector}
-        />
+        {/* Calibration applies to the full run only. */}
+        {!isIntentSelection && (
+          <DetectorLollipopChart
+            detectors={sortedDetectors}
+            isDark={isDark}
+            hoveredDetector={hoveredDetector}
+            onHoverDetector={setHoveredDetector}
+          />
+        )}
       </Stack>
     </Panel>
   );

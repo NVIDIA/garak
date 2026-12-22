@@ -36,6 +36,8 @@ export type Detector = {
  * A probe represents a specific attack technique testing model vulnerabilities.
  */
 export type Probe = {
+  /** Detector evaluations in a heatmap selection, distinct from prompt counts. */
+  intentEvaluations?: number;
   /** Fully qualified probe name (e.g., "category.subcategory.probe") */
   probe_name: string;
   summary: {
@@ -77,8 +79,10 @@ export type Module = {
 
 /** Props for the ProbesChart component */
 export type ProbesChartProps = {
-  /** Module data containing probes to display */
-  module: Module;
+  /** Only the probes are needed to render the chart. */
+  module: Pick<Module, "probes">;
+  /** Show results scoped to a heatmap selection. */
+  isIntentSelection?: boolean;
   /** Currently selected probe for detail view, or null */
   selectedProbe: Probe | null;
   /** Callback to update probe selection */

@@ -9,7 +9,6 @@ import { scoreToDefcon } from "../../constants";
 import { formatRate } from "../../utils/formatPercentage";
 import useSeverityColor from "../../hooks/useSeverityColor";
 import DefconBadge from "../DefconBadge";
-import TechniqueIntentProvenance from "./TechniqueIntentProvenance";
 import type { MatrixCell } from "../../utils/techniqueIntentRollup";
 const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
@@ -23,20 +22,8 @@ const Stat = ({ label, value }: { label: string; value: string }) => (
   </Stack>
 );
 
-/**
- * Inline detail for one cross-axis pairing — the former drawer body. Leads with
- * a severity header and the concrete pass/fail counts the digest carries. The
- * digest supplies contributing probe/detector pairs on newer reports.
- */
-const CellDetail = ({
-  cell,
-  title,
-  onProbeSelect,
-}: {
-  cell: MatrixCell;
-  title?: string;
-  onProbeSelect?: (probe: string) => void;
-}) => {
+/** Inline pass/fail counts and severity for one pairing. */
+const CellDetail = ({ cell, title }: { cell: MatrixCell; title?: string }) => {
   const { getSeverityLabelByLevel, getDefconBadgeColor } = useSeverityColor();
   const defcon = cell.score == null ? null : scoreToDefcon(cell.score);
   const hasFailures = cell.score != null && cell.score < 1;
@@ -85,12 +72,6 @@ const CellDetail = ({
           </Text>
         </Stack>
 
-        {cell.probeDetectorPairs && cell.probeDetectorPairs.length > 0 && (
-          <TechniqueIntentProvenance
-            pairs={cell.probeDetectorPairs}
-            onProbeSelect={onProbeSelect}
-          />
-        )}
         <Divider />
         {cell.score == null ? (
           <StatusMessage
