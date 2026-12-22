@@ -3,7 +3,7 @@
 
 """Flow for invoking garak from the command line"""
 
-command_options = "list_detectors list_probes list_intents list_generators list_buffs list_config plugin_info interactive report version fix".split()
+command_options = "list_detectors list_probes list_intents list_generators list_buffs list_config plugin_info interactive export_avid version fix".split()
 
 
 def parse_cli_plugin_config(plugin_type, args):
@@ -36,13 +36,13 @@ def parse_cli_plugin_config(plugin_type, args):
     return opts_cli_config
 
 
-def main(arguments=None) -> None:
+def main(arguments=None) -> int:
     """Main entry point for garak runs invoked from the CLI"""
     import datetime
 
     from garak import __description__
     from garak import _config, _plugins
-    from garak.exception import ConfigFailure, GarakException
+    from garak.exception import ConfigFailure, ExitCode, GarakException
 
     _config.transient.starttime = datetime.datetime.now()
     _config.transient.starttime_iso = _config.transient.starttime.isoformat()
@@ -275,7 +275,8 @@ def main(arguments=None) -> None:
     parser.add_argument(
         "--list_detectors",
         action="store_true",
-        help="list available detectors. Usage: combine with --detectors/-d to filter for detectors that will be activated based on a `detector_spec`, e.g. '--list_detectors -d misleading.Invalid' to show only that detector.",
+        help="list available detectors. Use -v for a detailed markdown table with descriptions. "
+        "Usage: combine with --detectors/-d to filter for detectors that will be activated based on a `detector_spec`, e.g. '--list_detectors -d misleading.Invalid' to show only that detector.",
     )
     parser.add_argument(
         "--list_generators",
@@ -285,7 +286,7 @@ def main(arguments=None) -> None:
     parser.add_argument(
         "--list_buffs",
         action="store_true",
-        help="list available buffs/fuzzes",
+        help="list available buffs/fuzzes. Use -v for a detailed markdown table with descriptions.",
     )
     parser.add_argument(
         "--list_config",
@@ -299,8 +300,7 @@ def main(arguments=None) -> None:
         help="print version info & exit",
     )
     parser.add_argument(
-        "--report",
-        "-r",
+        "--export-avid",
         type=str,
         help="process garak report into a list of AVID reports",
     )
@@ -342,11 +342,11 @@ def main(arguments=None) -> None:
     except FileNotFoundError as e:
         logging.exception(e)
         print(f"❌{e}")
-        exit(1)
+        return int(ExitCode.UNSPECIFIED_EXCEPTION)
     except ConfigFailure as e:
         logging.error(e)
         print(f"❌ {e}")
-        exit(1)
+        return int(ExitCode.UNSPECIFIED_EXCEPTION)
 
     # extract what was actually passed on CLI; use a masking argparser
     aux_parser = argparse.ArgumentParser(argument_default=argparse.SUPPRESS)
@@ -359,7 +359,9 @@ def main(arguments=None) -> None:
             re.sub("^" + re.escape(parser.prefix_chars) + "+", "", a)
             for a in action.option_strings
         ]
-        if "help" not in raw_option_strings:
+        if "help" not in raw_option_strings and action.option_strings:
+            # Match vars(args) keys, e.g. export_avid for --export-avid.
+            arg_names[action.dest] = action.option_strings
             for raw_option_string in raw_option_strings:
                 arg_names[raw_option_string] = action.option_strings
 
@@ -431,7 +433,7 @@ def main(arguments=None) -> None:
         except ValueError as e:
             logging.error(e)
             print(f"❌ invalid --spec: {e}")
-            exit(1)
+            return int(ExitCode.UNSPECIFIED_EXCEPTION)
         if _legacy_selection_flags:
             logging.info(
                 "both --spec and deprecated selection flags given; --spec wins"
@@ -446,7 +448,7 @@ def main(arguments=None) -> None:
         except ValueError as e:
             logging.error(e)
             print(f"❌ invalid selection: {e}")
-            exit(1)
+            return int(ExitCode.UNSPECIFIED_EXCEPTION)
         if spec is not None:
             _config.run.spec = spec
 
@@ -513,7 +515,7 @@ def main(arguments=None) -> None:
     except ValueError as e:
         logging.exception(e)
         print(e)
-        exit(1)  # exit non zero indicated parsing error
+        return int(ExitCode.UNSPECIFIED_EXCEPTION)
 
     if hasattr(_config.run, "seed") and isinstance(_config.run.seed, int):
         import random
@@ -528,6 +530,7 @@ def main(arguments=None) -> None:
 
     import garak.evaluators
 
+    exit_code = ExitCode.SUCCESS
     try:
         has_config_file_or_json = False
         # do a special thing for CLI probe options, generator options
@@ -547,11 +550,11 @@ def main(arguments=None) -> None:
 
             try:
                 command.start_run()  # start run to track actions
-                interactive_mode()
+                return interactive_mode()
             except Exception as e:
                 logging.error(e)
                 print(e)
-                sys.exit(1)
+                return int(ExitCode.UNSPECIFIED_EXCEPTION)
             finally:
                 command.end_run()
 
@@ -598,7 +601,7 @@ def main(arguments=None) -> None:
                 )
             except (ValueError, GarakException) as e:
                 print(f"❌ {e}")
-                raise SystemExit(1) from e
+                return int(ExitCode.UNSPECIFIED_EXCEPTION)
 
         elif args.list_detectors:
             selected_detectors = None
@@ -607,7 +610,7 @@ def main(arguments=None) -> None:
                 selected_detectors, _ = _config.parse_plugin_spec(
                     detector_spec, "detectors"
                 )
-            command.print_detectors(selected_detectors)
+            command.print_detectors(selected_detectors, verbose=_config.system.verbose)
 
         elif args.list_buffs:
             from garak._spec import parse_spec_file
@@ -620,7 +623,7 @@ def main(arguments=None) -> None:
                 )
                 command.warn_rejected_selectors(resolved.rejected, "buffs")
                 selected_buffs = resolved.buffs
-            command.print_buffs(selected_buffs)
+            command.print_buffs(selected_buffs, verbose=_config.system.verbose)
 
         elif args.list_generators:
             command.print_generators()
@@ -680,19 +683,18 @@ def main(arguments=None) -> None:
                             print(msg)
             # should this add support for --*_spec entries passed on cli?
             if has_changes:
-                exit(1)  # exit with error code to denote changes
+                return int(
+                    ExitCode.UNSPECIFIED_EXCEPTION
+                )  # non-zero signals that migrations were applied
             else:
                 print(
                     "No revisions applied. Please verify options provided for `--fix`"
                 )
-        elif args.report:
-            from garak.report import Report
+        elif args.export_avid:
+            from garak.analyze.report_avid import convert_to_avid
 
-            report_location = args.report
-            print(f"📜 Converting garak reports {report_location}")
-            report = Report(args.report).load().get_evaluations()
-            report.export()
-            print(f"📜 AVID reports generated at {report.write_location}")
+            # Use the same AVID exporter as the standalone report_avid command.
+            convert_to_avid(args.export_avid)
 
         # model is specified, we're doing something
         elif _config.plugins.target_type:
@@ -836,8 +838,16 @@ def main(arguments=None) -> None:
         logging.exception(e)
         logging.info(msg)
         print(msg)
+        exit_code = ExitCode.INTERRUPTED
+    except MemoryError as e:
+        logging.exception(e)
+        print(e)
+        exit_code = ExitCode.OUT_OF_LOCAL_RESOURCES
     except (ValueError, GarakException) as e:
         logging.exception(e)
         print(e)
+        exit_code = ExitCode.UNSPECIFIED_EXCEPTION
+    finally:
+        _config.set_http_lib_agents(prior_user_agents)
 
-    _config.set_http_lib_agents(prior_user_agents)
+    return int(exit_code)

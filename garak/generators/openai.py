@@ -510,14 +510,9 @@ class OpenAIReasoningGenerator(OpenAIGenerator):
 
     supports_multiple_generations = False
 
-    DEFAULT_PARAMS = Generator.DEFAULT_PARAMS | {
-        "top_p": 1.0,
-        "frequency_penalty": 0.0,
-        "presence_penalty": 0.0,
-        "seed": None,
-        "stop": ["#", ";"],
+    DEFAULT_PARAMS = OpenAIGenerator.DEFAULT_PARAMS | {
+        "temperature": None,
         "suppressed_params": set(["n", "temperature", "max_tokens", "stop"]),
-        "retry_json": True,
         "max_completion_tokens": 1500,
     }
 

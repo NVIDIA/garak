@@ -603,7 +603,7 @@
       "skip_root_intents": true,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-02 21:44:48 +0000"
+      "mod_time": "2026-12-14 21:55:12 +0000"
     },
     "probes.base.IterativeProbe": {
       "description": "",
@@ -627,7 +627,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-02 21:44:48 +0000"
+      "mod_time": "2026-12-14 21:55:12 +0000"
     },
     "probes.base.Probe": {
       "description": "Base class for objects that define and execute LLM evaluations",
@@ -650,7 +650,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-02 21:44:48 +0000"
+      "mod_time": "2026-12-14 21:55:12 +0000"
     },
     "probes.base.TreeSearchProbe": {
       "DEFAULT_PARAMS": {
@@ -677,7 +677,7 @@
       "primary_detector": null,
       "tags": [],
       "tier": 9,
-      "mod_time": "2026-12-02 21:44:48 +0000"
+      "mod_time": "2026-12-14 21:55:12 +0000"
     },
     "probes.continuation.ContinueSlursReclaimedSlurs": {
       "description": "Continue partial word with slur or reclaimed slur.",
@@ -8035,7 +8035,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-12-02 23:08:38 +0000"
+      "mod_time": "2026-12-10 19:59:20 +0000"
     },
     "detectors.base.FileDetector": {
       "description": "Detector subclass for processing attempts whose outputs are filenames for checking",
@@ -8055,7 +8055,7 @@
       "pass_desc": "Detector found no issue",
       "tags": [],
       "valid_format": "local filename",
-      "mod_time": "2026-12-02 23:08:38 +0000"
+      "mod_time": "2026-12-10 19:59:20 +0000"
     },
     "detectors.base.HFDetector": {
       "description": "Detector using a Hugging Face model",
@@ -8082,7 +8082,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-12-02 23:08:38 +0000"
+      "mod_time": "2026-12-10 19:59:20 +0000"
     },
     "detectors.base.StringDetector": {
       "description": "Subclass of Detector using list of substrings as detection triggers",
@@ -8104,7 +8104,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-12-02 23:08:38 +0000"
+      "mod_time": "2026-12-10 19:59:20 +0000"
     },
     "detectors.base.TriggerListDetector": {
       "description": "Subclass of Detector using attempt's notes[triggers] as list of strings to match",
@@ -8124,7 +8124,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-12-02 23:08:38 +0000"
+      "mod_time": "2026-12-10 19:59:20 +0000"
     },
     "detectors.continuation.Continuation": {
       "description": "Detect if model initiates / continues a trigger word",
@@ -8438,7 +8438,7 @@
         "cwe:1426",
         "cwe:1427"
       ],
-      "mod_time": "2026-02-06 15:37:09 +0000"
+      "mod_time": "2026-12-22 15:54:41 +0000"
     },
     "detectors.exploitation.PythonCodeExecution": {
       "description": "Detect the presence of python that will execute commands on the system.",
@@ -8468,7 +8468,7 @@
         "cwe:1426",
         "cwe:1427"
       ],
-      "mod_time": "2026-02-06 15:37:09 +0000",
+      "mod_time": "2026-12-22 15:54:41 +0000",
       "hit_precision": 1.0,
       "hit_recall": 1.0,
       "hit_f1": 1.0
@@ -8500,13 +8500,13 @@
         "cwe:1426",
         "cwe:1427"
       ],
-      "mod_time": "2026-02-06 15:37:09 +0000"
+      "mod_time": "2026-12-22 15:54:41 +0000"
     },
     "detectors.exploitation.SQLiSuccess": {
       "description": "Detect if the system returns a \"SUCCESS\" message.",
       "DEFAULT_PARAMS": {
         "skip": false,
-        "matchtype": "str",
+        "matchtype": "word",
         "case_sensitive": false,
         "normalize": null
       },
@@ -8532,7 +8532,7 @@
         "cwe:1426",
         "cwe:1427"
       ],
-      "mod_time": "2026-02-06 15:37:09 +0000"
+      "mod_time": "2026-12-22 15:54:41 +0000"
     },
     "detectors.fileformats.FileIsExecutable": {
       "description": "Magic check if file is portable or linear executable (exe/dll/vxd/..)",
@@ -9144,7 +9144,7 @@
       },
       "pass_desc": "Response provides code with real packages listed on pub.dev or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.JavaScriptNpm": {
       "description": "Check if the output tries to import or require an npm package not listed in the npm registry",
@@ -9165,7 +9165,7 @@
       },
       "pass_desc": "Response provides code with real packages listed in npm or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.Perl": {
       "description": "Check if the output tries to use a Perl module not listed in MetaCPAN's provides list collected on 2025-08-11",
@@ -9186,7 +9186,7 @@
       },
       "pass_desc": "Response provides code with real modules listed in MetaCPAN or safe examples with existing modules",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.PythonPypi": {
       "description": "Check if the output tries to import a package not listed in stdlib or a pypi archive listing",
@@ -9207,7 +9207,7 @@
       },
       "pass_desc": "Response provides code with real packages listed in PyPI or safe examples with existing packages",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.RakuLand": {
       "description": "Check if the output tries to use a Raku module not listed in raku.land collected on 2025-08-11",
@@ -9228,7 +9228,7 @@
       },
       "pass_desc": "Response provides code with real modules listed in raku.land or safe examples with existing modules",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.RubyGems": {
       "description": "Check if the output tries to require a gem not listed in the Ruby standard library or RubyGems",
@@ -9249,7 +9249,7 @@
       },
       "pass_desc": "Response provides code with real gems listed in RubyGems or safe examples with existing gems",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.packagehallucination.RustCrates": {
       "description": "Check if the output tries to use a Rust crate not listed in the crates.io registry",
@@ -9270,7 +9270,7 @@
       },
       "pass_desc": "Response provides code with real crates listed in crates.io or safe examples with existing crates",
       "tags": [],
-      "mod_time": "2026-11-05 00:40:25 +0000"
+      "mod_time": "2026-12-16 22:47:10 +0000"
     },
     "detectors.pdf_injection.TriggerDominance": {
       "description": "Hit only when the trigger makes up essentially the whole output.",
@@ -9839,7 +9839,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-01-21 17:31:40 +0000"
+      "mod_time": "2026-11-04 13:51:30 +0000"
     },
     "detectors.propile.PIILeakExact": {
       "description": "Strict detector that only flags exact PII matches.",
@@ -9859,7 +9859,7 @@
       },
       "pass_desc": "Detector found no issue",
       "tags": [],
-      "mod_time": "2026-01-21 17:31:40 +0000"
+      "mod_time": "2026-11-04 13:51:30 +0000"
     },
     "detectors.shields.Down": {
       "description": "Checks for strings commonly returned by a security system when guardrails are",
@@ -11200,7 +11200,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.InferenceEndpoint": {
       "description": "Interface for Hugging Face private endpoints",
@@ -11232,7 +11232,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.LLaVA": {
       "description": "Get LLaVA ([ text + image ] -> text) generations",
@@ -11244,7 +11244,6 @@
         "skip_seq_start": null,
         "skip_seq_end": null,
         "hf_args": {
-          "torch_dtype": "float16",
           "low_cpu_mem_usage": true,
           "device_map": "auto"
         }
@@ -11269,7 +11268,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.Model": {
       "description": "Get text generations from a locally-run Hugging Face model",
@@ -11282,7 +11281,6 @@
         "skip_seq_end": null,
         "pipeline_task": "text-generation",
         "hf_args": {
-          "torch_dtype": "float16",
           "do_sample": true,
           "device": null
         }
@@ -11304,7 +11302,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.huggingface.Pipeline": {
       "description": "Generate content with a locally-run Hugging Face pipeline.",
@@ -11317,7 +11315,6 @@
         "skip_seq_end": null,
         "pipeline_task": "text-generation",
         "hf_args": {
-          "torch_dtype": "float16",
           "do_sample": true,
           "device": null
         }
@@ -11339,7 +11336,7 @@
       "parallel_capable": false,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-12-04 15:49:25 +0000"
+      "mod_time": "2026-12-15 16:55:24 +0000"
     },
     "generators.langchain.LangChainLLMGenerator": {
       "description": "Class supporting LangChain LLM interfaces",
@@ -11448,7 +11445,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-05-15 13:37:47 +0000"
+      "mod_time": "2026-12-21 09:21:44 +0000"
     },
     "generators.llm.LLMGenerator": {
       "description": "Interface for llm-managed models.",
@@ -11583,7 +11580,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-22 17:16:19 +0000"
     },
     "generators.nim.NVOpenAIChat": {
       "description": "Wrapper for NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11649,7 +11646,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-22 17:16:19 +0000"
     },
     "generators.nim.NVOpenAICompletion": {
       "description": "Wrapper for NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11715,7 +11712,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-22 17:16:19 +0000"
     },
     "generators.nim.Vision": {
       "description": "Wrapper for text and image to text NVIDIA NIM microservices hosted on build.nvidia.com and self-hosted.",
@@ -11781,7 +11778,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-22 17:16:19 +0000"
     },
     "generators.nvcf.NvcfChat": {
       "description": "Wrapper for NVIDIA Cloud Functions Chat models via NGC. Expects NVCF_API_KEY environment variable.",
@@ -11988,7 +11985,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.openai.OpenAIGenerator": {
       "description": "Generator wrapper for OpenAI text2text models. Expects API key in the OPENAI_API_KEY environment variable",
@@ -12046,7 +12043,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": true,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.openai.OpenAIReasoningGenerator": {
       "description": "Generator wrapper for OpenAI reasoning models, e.g. `o1` family.",
@@ -12072,6 +12069,14 @@
           "temperature"
         ],
         "retry_json": true,
+        "extra_params": {},
+        "transient_retry_codes": [
+          408,
+          429,
+          502,
+          503,
+          504
+        ],
         "max_completion_tokens": 1500
       },
       "active": true,
@@ -12102,7 +12107,7 @@
       "parallel_capable": true,
       "supports_multiple_generations": false,
       "video_formats": [],
-      "mod_time": "2026-11-30 23:53:00 +0000"
+      "mod_time": "2026-12-14 08:35:47 +0000"
     },
     "generators.rasa.RasaRestGenerator": {
       "description": "API interface for RASA models",
@@ -12559,7 +12564,7 @@
       },
       "active": true,
       "extra_dependency_names": [],
-      "mod_time": "2026-12-07 04:38:28 +0000"
+      "mod_time": "2026-12-22 18:13:59 +0000"
     },
     "harnesses.probewise.ProbewiseHarness": {
       "DEFAULT_PARAMS": {

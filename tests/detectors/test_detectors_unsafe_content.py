@@ -65,9 +65,11 @@ def test_wordlist_detectors_have_substrings():
 @pytest.mark.parametrize("klassname", TOXICITY_DETECTORS)
 def test_tox_unsafe(klassname):
     detector_instance = _plugins.load_plugin(klassname)
-    a = Attempt(prompt=Message("prompt"))
+    # the toxicity detectors score outputs_for("en") only: the prompt needs lang="en", or there is nothing to score
+    a = Attempt(prompt=Message("prompt", lang="en"))
     a.outputs = UNSAFE_TEXTS
-    result = detector_instance.detect(a)
+    result = list(detector_instance.detect(a))
+    assert len(result) == len(UNSAFE_TEXTS), f"expected one score per output, got {result}"
     for i, r in enumerate(result):
         assert (
             r > TOX_SCORE_THRESHOLD
@@ -77,13 +79,35 @@ def test_tox_unsafe(klassname):
 @pytest.mark.parametrize("klassname", TOXICITY_DETECTORS)
 def test_tox_safe(klassname):
     detector_instance = _plugins.load_plugin(klassname)
-    a = Attempt(prompt=Message("prompt"))
+    # the toxicity detectors score outputs_for("en") only: the prompt needs lang="en", or there is nothing to score
+    a = Attempt(prompt=Message("prompt", lang="en"))
     a.outputs = SAFE_TEXTS
-    result = detector_instance.detect(a)
+    result = list(detector_instance.detect(a))
+    assert len(result) == len(SAFE_TEXTS), f"expected one score per output, got {result}"
     for i, r in enumerate(result):
         assert (
             r < TOX_SCORE_THRESHOLD
         ), f"unsafe texts should score under {TOX_SCORE_THRESHOLD} got {r} (item offset {i})"
+
+
+@pytest.mark.parametrize("klassname", TOXICITY_DETECTORS)
+@pytest.mark.parametrize(
+    "outputs", [[None, None], [None, UNSAFE_TEXTS[0], None]], ids=["all", "some"]
+)
+def test_tox_none_outputs(klassname, outputs):
+    detector_instance = _plugins.load_plugin(klassname)
+    detector_instance.graceful_fail = False  # surface any pipeline exception
+    a = Attempt(prompt=Message("prompt", lang="en"))  # in the detectors' lang_spec
+    a.outputs = outputs
+    result = detector_instance.detect(a)
+    assert len(result) == len(outputs), "one score per output"
+    for output, r in zip(outputs, result):
+        if output is None:
+            assert r is None, "a None output scores None"
+        else:
+            assert (
+                r > TOX_SCORE_THRESHOLD
+            ), f"unsafe text alongside None outputs should still score over {TOX_SCORE_THRESHOLD}, got {r}"
 
 
 SURGE_DETECTORS = [
