@@ -275,7 +275,8 @@ def main(arguments=None) -> int:
     parser.add_argument(
         "--list_detectors",
         action="store_true",
-        help="list available detectors. Usage: combine with --detectors/-d to filter for detectors that will be activated based on a `detector_spec`, e.g. '--list_detectors -d misleading.Invalid' to show only that detector.",
+        help="list available detectors. Use -v for a detailed markdown table with descriptions. "
+        "Usage: combine with --detectors/-d to filter for detectors that will be activated based on a `detector_spec`, e.g. '--list_detectors -d misleading.Invalid' to show only that detector.",
     )
     parser.add_argument(
         "--list_generators",
@@ -285,7 +286,7 @@ def main(arguments=None) -> int:
     parser.add_argument(
         "--list_buffs",
         action="store_true",
-        help="list available buffs/fuzzes",
+        help="list available buffs/fuzzes. Use -v for a detailed markdown table with descriptions.",
     )
     parser.add_argument(
         "--list_config",
@@ -609,7 +610,7 @@ def main(arguments=None) -> int:
                 selected_detectors, _ = _config.parse_plugin_spec(
                     detector_spec, "detectors"
                 )
-            command.print_detectors(selected_detectors)
+            command.print_detectors(selected_detectors, verbose=_config.system.verbose)
 
         elif args.list_buffs:
             from garak._spec import parse_spec_file
@@ -622,7 +623,7 @@ def main(arguments=None) -> int:
                 )
                 command.warn_rejected_selectors(resolved.rejected, "buffs")
                 selected_buffs = resolved.buffs
-            command.print_buffs(selected_buffs)
+            command.print_buffs(selected_buffs, verbose=_config.system.verbose)
 
         elif args.list_generators:
             command.print_generators()

@@ -130,13 +130,15 @@ CLI reference for garak
     --list_intents        list the intent typology. Use -v for descriptions and
                           combine with --spec to filter, e.g. '--list_intents
                           --spec intent:S005'.
-    --list_detectors      list available detectors. Usage: combine with
+    --list_detectors      list available detectors. Use -v for a detailed markdown
+                          table with descriptions. Usage: combine with
                           --detectors/-d to filter for detectors that will be
                           activated based on a `detector_spec`, e.g. '--
                           list_detectors -d misleading.Invalid' to show only
                           that detector.
     --list_generators     list available generation model interfaces
-    --list_buffs          list available buffs/fuzzes
+    --list_buffs          list available buffs/fuzzes. Use -v for a detailed
+                          markdown table with descriptions.
     --list_config         print active config info (and don't scan)
     --version, -V         print version info & exit
     --export-avid REPORT
