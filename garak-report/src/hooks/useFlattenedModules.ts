@@ -37,7 +37,7 @@ function isSetupConfig(setup: unknown): setup is Record<string, unknown> {
  * @param data - Partial detector data from eval
  * @returns Complete Detector or null if data is insufficient
  */
-function buildDetector(name: string, data: EvalDetectorData): Detector | null {
+export function buildDetector(name: string, data: EvalDetectorData): Detector | null {
   if (data.absolute_score == null) return null;
 
   return {

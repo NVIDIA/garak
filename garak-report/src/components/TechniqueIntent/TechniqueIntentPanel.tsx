@@ -10,6 +10,7 @@
 import { useMemo, useState } from "react";
 import { StatusMessage } from "@kui/react";
 import type { IntentTypology, TechniqueIntentMatrix } from "../../types/ReportEntry";
+import type { EvalData } from "../../types/Eval";
 import { buildMatrixView } from "../../utils/techniqueIntentRollup";
 import ErrorBoundary from "../ErrorBoundary";
 import type { HeatmapSelection } from "../../types/TechniqueIntentHeatmap";
@@ -19,6 +20,8 @@ import TechniqueIntentHeatmap from "./TechniqueIntentHeatmap";
 export interface TechniqueIntentPanelProps {
   /** Pooled technique×intent matrix (`digest.technique_intent_matrix`) */
   techniqueIntent?: TechniqueIntentMatrix;
+  /** Unfiltered detector results, including fully passing probes. */
+  evaluations?: EvalData;
   /** Intent labels/descriptions (`digest.intent_typology`) for column naming */
   intentTypology?: IntentTypology;
   /** Evaluation-count threshold from the report's reporting configuration. */
@@ -37,6 +40,7 @@ const hasEntries = (obj?: Record<string, unknown>): boolean => !!obj && Object.k
  */
 const TechniqueIntentPanel = ({
   techniqueIntent,
+  evaluations,
   intentTypology,
   minEvaluations,
   isDark,
@@ -44,8 +48,8 @@ const TechniqueIntentPanel = ({
 }: TechniqueIntentPanelProps) => {
   const [selection, setSelection] = useState<HeatmapSelection | null>(null);
   const view = useMemo(
-    () => buildMatrixView(techniqueIntent ?? {}, intentTypology),
-    [techniqueIntent, intentTypology]
+    () => buildMatrixView(techniqueIntent ?? {}, intentTypology, evaluations),
+    [techniqueIntent, intentTypology, evaluations]
   );
   const hasMatrix = hasEntries(techniqueIntent);
 

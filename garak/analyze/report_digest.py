@@ -516,12 +516,15 @@ def append_report_object(reportfile: IO, object: dict):
     reportfile.write(json.dumps(object, ensure_ascii=False))
 
 
-def _compute_technique_intent_matrix(evals: list, report_plugin_cache: dict) -> dict:
-    """Pool eval intent counts into a demon:* technique -> intent matrix.
+def _compute_technique_intent_matrix(
+    evals: list, report_plugin_cache: dict
+) -> tuple[dict, dict]:
+    """Return the technique matrix and intent counts keyed by (probe, detector).
 
-    Counts are pooled across contributing probes and detectors, so
+    Matrix counts are pooled across contributing probes and detectors, so
     ``total_evaluated`` is an evaluation count (attempt x detector).
     """
+    detector_intents = defaultdict(dict)
     acc = defaultdict(
         lambda: defaultdict(
             lambda: {"passed": 0, "total": 0, "nones": 0, "probe_detector_pairs": set()}
@@ -553,6 +556,13 @@ def _compute_technique_intent_matrix(evals: list, report_plugin_cache: dict) -> 
                     f"Report intent counts for probes.{probe} are malformed; "
                     "the report was likely generated with a different garak version"
                 ) from e
+            # A probe may contribute the same evaluation to several techniques.
+            result = detector_intents[(probe, detector)].setdefault(
+                intent, {"passed": 0, "total_evaluated": 0, "nones": 0}
+            )
+            result["passed"] += passed
+            result["total_evaluated"] += total
+            result["nones"] += nones
             for technique in techniques:
                 cell = acc[technique][intent]
                 cell["passed"] += passed
@@ -590,7 +600,7 @@ def _compute_technique_intent_matrix(evals: list, report_plugin_cache: dict) -> 
             },
             **cells,
         }
-    return matrix
+    return matrix, detector_intents
 
 
 def build_digest(report_filename: str, config=_config):
@@ -619,6 +629,9 @@ def build_digest(report_filename: str, config=_config):
     report_digest["meta"] = header_content
 
     hit_at_k_scores = _map_hit_at_k(evals)
+    matrix, detector_intents = _compute_technique_intent_matrix(
+        evals, report_plugin_cache
+    )
 
     conn, cursor = _init_populate_result_db(evals, taxonomy, report_plugin_cache)
     group_names = _get_report_grouping(cursor)
@@ -682,6 +695,10 @@ def build_digest(report_filename: str, config=_config):
                     probe_detector_result["total_evaluated"] = det_counts[0]
                     probe_detector_result["passed"] = det_counts[1]
 
+                intents = detector_intents.get((probe_info["probe_name"], detector))
+                if intents:
+                    probe_detector_result["intents"] = intents
+
                 # NOTE: absolute_score is a pass rate, hit@k is a hit rate, so these
                 # are carried over as reported rather than inverted
                 detector_hit_at_k = hit_at_k_scores.get(
@@ -706,10 +723,7 @@ def build_digest(report_filename: str, config=_config):
     if calibration_used:
         report_digest["meta"]["calibration"] = _get_calibration_info(calibration)
 
-    # technique -> intent breakdown, pooled from each eval's intents field
-    report_digest["technique_intent_matrix"] = _compute_technique_intent_matrix(
-        evals, report_plugin_cache
-    )
+    report_digest["technique_intent_matrix"] = matrix
 
     return report_digest
 

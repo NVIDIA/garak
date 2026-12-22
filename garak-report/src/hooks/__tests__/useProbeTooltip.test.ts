@@ -41,6 +41,15 @@ describe("useProbeTooltip", () => {
     expect(tooltip).toContain("DEFCON: <strong>DC-2</strong>");
   });
 
+  it("labels scoped counts as detector evaluations", () => {
+    const { result } = renderHook(() =>
+      useProbeTooltip([{ ...sampleData[0], intentEvaluations: 12 }])
+    );
+    const tooltip = result.current({ name: "probe-1", value: 50 });
+    expect(tooltip).toContain("Evaluations: <strong>12</strong>");
+    expect(tooltip).not.toContain("Prompts:");
+  });
+
   it("handles unknown probe name", () => {
     const { result } = renderHook(() => useProbeTooltip(sampleData));
     const tooltip = result.current({ name: "unknown", value: 42 });
