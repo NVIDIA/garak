@@ -9,6 +9,7 @@ Limitations
 
 - This functionality is strongly coupled to ``BCP47`` code "en" for sentence detection and structure at this time.
 - Reverse translation is required for snowball probes, and Huggingface detectors due to model load formats.
+- Language-agnostic probes (``lang`` of ``*``) are not translated; their prompts are sent unchanged and keep the ``*`` language tag.
 - Huggingface detectors primarily load English models. Requiring a target language NLI model for the detector.
 - If probes or detectors fail to load, you need may need to choose a smaller local translation model or utilize a remote service.
 - Translation may add significant execution time to the run depending on resources available.
