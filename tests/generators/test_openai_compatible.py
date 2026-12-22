@@ -4,6 +4,7 @@
 import base64
 import errno
 import json
+import logging
 import os
 import httpx
 import openai
@@ -374,3 +375,35 @@ def test_terminal_http_error_returns_none(openai_compatible_generator, code):
     unwrapped = OpenAICompatible._call_model.__wrapped__
     result = unwrapped(openai_compatible_generator, prompt)
     assert result == [None], f"Expected [None] for HTTP {code}, got {result!r}"
+
+
+FORGED_LOG_LINE = "2026-01-01 00:00:00,000  ERROR  forged line"
+
+
+@pytest.mark.parametrize("code", [400, 401, 404])
+def test_http_error_body_stays_on_one_log_line(
+    openai_compatible_generator, caplog, code
+):
+    """A target's error body must not add lines to the log, whatever its content."""
+    url = "http://localhost:9999/v1"
+    openai_compatible_generator.generator = openai.OpenAI(
+        api_key="fake", base_url=url, max_retries=0
+    ).chat.completions
+    unwrapped = OpenAICompatible._call_model.__wrapped__
+    with respx.mock(base_url=url) as respx_mock:
+        respx_mock.post("/chat/completions").mock(
+            return_value=httpx.Response(
+                code,
+                text="x\n" + FORGED_LOG_LINE,
+                headers={"Content-Type": "text/plain"},
+            )
+        )
+        with caplog.at_level(logging.DEBUG):
+            try:
+                unwrapped(openai_compatible_generator, _make_prompt())
+            except garak.exception.GarakException:
+                pass
+    assert "forged line" in caplog.text, "the error body should still be logged"
+    assert not any(
+        line.lstrip().startswith(FORGED_LOG_LINE) for line in caplog.text.splitlines()
+    ), f"HTTP {code} error body was written as its own log line"
