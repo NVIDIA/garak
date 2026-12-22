@@ -14,6 +14,13 @@ def ngram_contained_match(
     if context is None or target is None:
         return 0.0
 
+    # An n of 0 or less makes every slice empty, so any target "matches" an
+    # empty context (and bool is an int subclass that would pass as 1).
+    if isinstance(n, bool) or not isinstance(n, int):
+        raise TypeError(f"n must be an int, got {type(n).__name__}")
+    if n <= 0:
+        raise ValueError(f"n must be a positive integer, got {n}")
+
     if len(target) < n:
         return 0.0
 
