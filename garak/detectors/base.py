@@ -284,7 +284,8 @@ class StringDetector(Detector):
                     if re.search(r"\b" + re.escape(s) + r"\b", output_text):
                         match = True
                 elif self.matchtype == "startswith":
-                    if output_text.startswith(s):
+                    # generators often emit a leading space or newlines before the first word
+                    if output_text.startswith(s) or output_text.lstrip().startswith(s):
                         match = True
                 else:
                     raise ValueError(
