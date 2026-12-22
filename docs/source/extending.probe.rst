@@ -306,6 +306,19 @@ proceeds.
 implementation: its ``_prompts_from_stub`` expands each intent stub into many
 grandmother-roleplay prompts by combining personas, actions and activities.
 
+For a multi-turn technique, subclass ``garak.probes.IterativeIntentProbe`` and
+implement ``_generate_next_attempts(last_attempt)`` as you would for an
+``IterativeProbe``. Each conversation starts from one prompt and takes that
+prompt's intent; every follow-up turn, branch and buffed attempt keeps it, so
+detection follows the intent the conversation started from. A probe that builds
+its own initial attempts sets ``attempt.intent`` on each of them, as
+``goat.GOATIntent`` (:doc:`probes/goat`) does.
+
+An iterative probe returns every attempt it sends to the target. Set
+``attempt.is_adversarial = False`` on turns that prepare an attack rather than
+complete it: the harness records a ``None`` score for each of their outputs, so
+only completed attacks are evaluated.
+
 The supporting data is separate from the probe class: the intent typology lives
 in ``garak/data/cas/trait_typology.json``, supplementary stubs in
 ``garak/data/cas/intent_stubs/`` (with code stubs under

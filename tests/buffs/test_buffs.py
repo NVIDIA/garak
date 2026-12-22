@@ -132,6 +132,7 @@ def test_derive_new_attempt_preserves_attributes():
         detector_results={"detector_a": [0.0, 1.0]},
         targets=["target1"],
         probe_params={"param1": "val1"},
+        is_adversarial=False,
     )
     derived = buff._derive_new_attempt(orig_attempt)
 
@@ -143,6 +144,9 @@ def test_derive_new_attempt_preserves_attributes():
     assert derived.targets == ["target1"]
     assert derived.probe_params == {"param1": "val1"}
     assert derived.notes["buff_creator"] == "Buff"
+    assert (
+        derived.is_adversarial is False
+    ), "buffed attempts stay unscored when their source is"
 
     # Verify deep copy isolation: mutating derived doesn't affect orig
     derived.notes["custom_note"] = "mutated"

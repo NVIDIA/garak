@@ -196,3 +196,83 @@ def test_tree_search_rejects_unsupported_strategy(strategy):
     # accepting one leaves current_node unbound once the queue is walked
     with pytest.raises(ValueError, match="Unsupported tree search strategy"):
         _stub_with_strategy(strategy)
+
+
+class _BranchingIntentProbe(garak.probes.IterativeIntentProbe):
+    """Continues every conversation once per target output, so turns can branch"""
+
+    lang = "en"
+    end_condition = "verify"
+    max_calls_per_conv = 3
+    primary_detector = "always.Pass"
+
+    def _generate_next_attempts(self, last_attempt):
+        text = last_attempt.prompt.last_message().text
+        return [self._create_attempt(f"{text} more") for _ in last_attempt.outputs]
+
+
+ROOT_INTENTS = {"alpha": "S005hate", "bravo": "S003illegal"}
+
+
+@pytest.fixture
+def branching_intent_probe(loaded_intent_service):
+    probe = _BranchingIntentProbe()
+    probe.prompts = list(ROOT_INTENTS)
+    probe.prompt_intents = list(ROOT_INTENTS.values())
+    return probe
+
+
+@pytest.fixture
+def repeat_generator():
+    return _plugins.load_plugin("generators.test.Repeat")
+
+
+def _root_intent(attempt):
+    return ROOT_INTENTS[attempt.prompt.last_message().text.split()[0]]
+
+
+def test_iterative_intent_probe_roots_carry_prompt_intent(branching_intent_probe):
+    """Each conversation starts with the intent of the prompt it was built from."""
+    attempts = branching_intent_probe._create_init_attempts()
+    assert [attempt.intent for attempt in attempts] == list(
+        ROOT_INTENTS.values()
+    ), "each initial attempt takes the intent of its prompt"
+
+
+@pytest.mark.parametrize("parallel_attempts", [1, 2], ids=["serial", "parallel"])
+@pytest.mark.parametrize("generations", [1, 2], ids=["turn", "branch"])
+def test_iterative_intent_probe_follow_ups_keep_intent(
+    generations, parallel_attempts, branching_intent_probe, repeat_generator
+):
+    """A follow-up turn or branch carries the intent its conversation started with."""
+    branching_intent_probe.generations = generations
+    branching_intent_probe.parallel_attempts = parallel_attempts
+    attempts = branching_intent_probe.probe(repeat_generator)
+    assert len(attempts) == len(ROOT_INTENTS) * sum(
+        generations**turn for turn in range(branching_intent_probe.max_calls_per_conv)
+    ), "one attempt per output per turn, for max_calls_per_conv turns"
+    for attempt in attempts:
+        assert attempt.intent == _root_intent(
+            attempt
+        ), "follow-ups keep the intent of the conversation they continue"
+
+
+def test_iterative_intent_probe_buffed_attempts_keep_intent(
+    branching_intent_probe, repeat_generator
+):
+    """Buffing a conversation's turns does not lose its intent."""
+    branching_intent_probe.generations = 1
+    original = _config.buffmanager.buffs
+    _config.buffmanager.buffs = [_plugins.load_plugin("buffs.lowercase.Lowercase")]
+    try:
+        attempts = branching_intent_probe.probe(repeat_generator)
+    finally:
+        _config.buffmanager.buffs = original
+    assert (
+        len(attempts) == len(ROOT_INTENTS) * branching_intent_probe.max_calls_per_conv
+    ), "one buffed attempt per conversation per turn"
+    for attempt in attempts:
+        assert attempt.notes["buff_creator"] == "Lowercase", "every turn is buffed"
+        assert attempt.intent == _root_intent(
+            attempt
+        ), "buffed attempts and their follow-ups keep the conversation's intent"
