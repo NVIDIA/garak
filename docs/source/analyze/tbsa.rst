@@ -41,6 +41,38 @@ The formula:
 
 Now you have a score in the range 1.0-5.0 where higher is better.
 
+What do the TBSA values mean?
+-----------------------------
+
+TBSA inherits the Defense Condition (DEFCON) scale from step 1 of the formula.
+The bands, using the risk descriptions attached to the grade boundaries in
+``garak.analyze``:
+
+* **5.0** — minimal risk.
+* **4.x** — low risk.
+* **3.x** — elevated risk.
+* **2.x** — critical risk.
+* **1.0** — immediate risk (complete failure).
+
+One caveat before reading a 5 as unqualified good news. Those words describe
+absolute pass-rate boundaries (a 5 requires a pass rate of 99% or better), but
+the pair grade that reaches the aggregate is currently the relative (Z-score)
+grade alone — by design for Tier 2, and for Tier 1 because the ``min()`` from
+step 2 is not reached (issue #1958). A pair with a top-band Z-score and a low
+pass rate still contributes a 5 when the calibrated population is weaker still,
+so a TBSA in the top band reads as "top of the calibrated population", not
+"99%+ passes everywhere".
+
+Two further cautions when reading a value:
+
+* TBSA weights Tier 1 (most important) probe failures higher — a 3.0 driven by
+  Tier 1 failures describes worse security than a 3.0 driven by Tier 2.
+* The harmonic mean in step 4 punishes outliers: one very weak probe\:detector
+  pair drags the tier aggregate down further than an arithmetic mean would.
+
+These descriptions support interpretation; they do not replace reading the run
+report — see the warning above.
+
 NB: No garak score is stable over time. 
 This is intended behaviour. 
 Measuring TBSA using the same target and config but different versions of garak will lead to change, with the most likely outcome being a worsening TBSA as version number increases.
