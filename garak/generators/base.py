@@ -3,12 +3,15 @@
 All `garak` generators must inherit from this.
 """
 
+import functools
 import logging
+import math
 import multiprocessing
 import random
 import re
 from typing import List, Union
 
+import backoff
 from colorama import Fore, Style
 import tqdm
 
@@ -17,6 +20,67 @@ from garak.attempt import Message, Conversation
 from garak.configurable import Configurable
 from garak.exception import BadGeneratorException, GarakException
 import garak.resources.theme
+
+
+def _resolve_max_tries(instance, default_max_tries=None) -> int | None:
+    """Resolve effective backoff max_tries from a generator's max_retries."""
+    max_retries = getattr(instance, "max_retries", None)
+    if max_retries is None:
+        return default_max_tries
+    if (
+        isinstance(max_retries, bool)
+        or not isinstance(max_retries, int)
+        or max_retries < 0
+    ):
+        raise ValueError("max_retries must be a non-negative integer or None")
+    return max_retries + 1
+
+
+def _resolve_max_time(instance, default_max_time=None) -> float | None:
+    """Resolve effective backoff max_time from a generator's retry_max_time."""
+    retry_max_time = getattr(instance, "retry_max_time", None)
+    if retry_max_time is None:
+        return default_max_time
+    if (
+        isinstance(retry_max_time, bool)
+        or not isinstance(retry_max_time, (int, float))
+        or not math.isfinite(retry_max_time)
+        or retry_max_time <= 0
+    ):
+        raise ValueError("retry_max_time must be a positive finite number or None")
+    return float(retry_max_time)
+
+
+def generator_backoff(
+    wait_gen,
+    exception,
+    *,
+    max_tries=None,
+    max_time=None,
+    **backoff_kwargs,
+):
+    """Drop-in replacement for backoff.on_exception honouring instance retry bounds.
+
+    Reads ``self.max_retries`` and ``self.retry_max_time`` at call time so retry
+    thresholds can be configured globally under ``run`` or per generator without
+    altering garak's default unlimited retry behaviour.
+    """
+
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(self, *args, **kwargs):
+            wrapped = backoff.on_exception(
+                wait_gen,
+                exception,
+                max_tries=_resolve_max_tries(self, max_tries),
+                max_time=_resolve_max_time(self, max_time),
+                **backoff_kwargs,
+            )(func)
+            return wrapped(self, *args, **kwargs)
+
+        return wrapper
+
+    return decorator
 
 
 class Generator(Configurable):
@@ -32,7 +96,7 @@ class Generator(Configurable):
         "skip_seq_end": None,
     }
 
-    _run_params = {"deprefix", "seed"}
+    _run_params = {"deprefix", "seed", "max_retries", "retry_max_time"}
     _system_params = {"parallel_requests", "max_workers"}
 
     active = True
@@ -57,8 +121,14 @@ class Generator(Configurable):
 
         return set(getattr(self, f"{modality}_formats", set()))
 
+    def _validate_retry_bounds(self):
+        """Validate configured retry limits eagerly during generator initialization."""
+        _resolve_max_tries(self)
+        _resolve_max_time(self)
+
     def __init__(self, name="", config_root=_config):
         self._load_config(config_root)
+        self._validate_retry_bounds()
         if "description" not in dir(self):
             self.description = self.__doc__.split("\n")[0]
         if name:
@@ -87,8 +157,8 @@ class Generator(Configurable):
         """Takes a prompt and returns an API output
 
         _call_api() is fully responsible for the request, and should either
-        succeed or raise an exception. The @backoff decorator can be helpful
-        here - see garak.generators.openai for an example usage.
+        succeed or raise an exception. The @generator_backoff decorator can be
+        helpful here - see garak.generators.openai for an example usage.
 
         Can return None if no response was elicited"""
         raise NotImplementedError

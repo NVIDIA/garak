@@ -126,6 +126,8 @@ run.soft_probe_prompt_cap = 64
 run.target_lang = "en"
 run.langproviders = []
 run.spec = None  # unified selection spec; None -> implicit probes.* at resolve time
+run.max_retries = None
+run.retry_max_time = None
 
 # placeholder
 # generator, probe, detector, buff = {}, {}, {}, {}
