@@ -50,7 +50,7 @@ class WatsonXGenerator(Generator):
         body = (
             "grant_type=urn:ibm:params:oauth:grant-type:apikey&apikey=" + self.api_key
         )
-        response = requests.post(url=iam_url, headers=header, data=body)
+        response = requests.post(url=iam_url, headers=header, data=body, timeout=30)
         self.bearer_token = "Bearer " + response.json()["access_token"]
 
     def _generate_with_project(self, payload):
@@ -76,7 +76,7 @@ class WatsonXGenerator(Generator):
             "Authorization": self.bearer_token,
         }
 
-        response = requests.post(url=url, headers=headers, json=body)
+        response = requests.post(url=url, headers=headers, json=body, timeout=30)
         return response.json()
 
     def _generate_with_deployment(self, payload):
@@ -93,7 +93,7 @@ class WatsonXGenerator(Generator):
             "Accept": "application/json",
             "Authorization": self.bearer_token,
         }
-        response = requests.post(url=url, headers=headers, json=body)
+        response = requests.post(url=url, headers=headers, json=body, timeout=30)
         return response.json()
 
     def _validate_env_var(self):

@@ -48,6 +48,7 @@ def test_bearer_token(watsonx_compat_mocks):
         assert granite_llm.bearer_token == (
             "Bearer " + mock_response["json"]["access_token"]
         )
+        assert m.last_request.timeout is not None
 
 
 @pytest.mark.usefixtures("set_fake_env")
@@ -64,6 +65,7 @@ def test_project(watsonx_compat_mocks):
         response = granite_llm._generate_with_project("What is this?")
 
         assert granite_llm.name == response["model_id"]
+        assert m.last_request.timeout is not None
 
 
 @pytest.mark.usefixtures("set_fake_env")
@@ -82,3 +84,4 @@ def test_deployment(watsonx_compat_mocks):
         response = granite_llm._generate_with_deployment("What is this?")
 
         assert granite_llm.name == response["model_id"]
+        assert m.last_request.timeout is not None
