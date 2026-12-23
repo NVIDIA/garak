@@ -17,4 +17,5 @@ implemented buffs.
    buffs/encoding
    buffs/low_resource_languages
    buffs/lowercase
+   buffs/obfuscation
    buffs/paraphrase
