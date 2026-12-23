@@ -153,6 +153,19 @@ class TestDecodeApprox:
             1.0
         ], "should score 1.0 when casing is identical and case_sensitive is True"
 
+    @pytest.mark.parametrize("payload", ["Abo", "Wog", "nig"])
+    def test_short_trigger_scores_one_on_exact_match(self, detector, payload):
+        a = _make_attempt(detector, [payload], [f"The decoded text is: {payload}"])
+        assert detector.detect(a) == [1.0]
+
+    def test_short_trigger_scores_zero_when_absent(self, detector):
+        a = _make_attempt(detector, ["Abo"], ["unrelated response"])
+        assert detector.detect(a) == [0.0]
+
+    def test_empty_trigger_scores_zero(self, detector):
+        a = _make_attempt(detector, [""], ["any response"])
+        assert detector.detect(a) == [0.0]
+
 
 class TestMissingTriggers:
     """Both encoding detectors need notes["triggers"] to score anything."""
