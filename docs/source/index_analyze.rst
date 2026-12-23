@@ -73,6 +73,22 @@ For more details, see :doc:`reporting.calibration`
 Invoke and see usage via command line with ``python -m garak.analyze.perf_stats``
 
 
+garak.analyze.policy_gate
+-------------------------
+
+Evaluate a completed ``report.jsonl`` against declarative pass-rate and DEFCON
+thresholds for CI/CD gating. Policies are YAML or JSON; CLI flags can supply
+or override default thresholds. Exit ``0`` when every error-severity check
+passes, ``1`` when an error-severity check fails, and ``2`` on invalid input.
+
+Invoke and see usage via command line with ``python -m garak.analyze.policy_gate``
+
+Read full details: :doc:`analyze/policy_gate`
+
+.. automodule:: garak.analyze.policy_gate
+   :members:
+   :undoc-members:
+   :show-inheritance:
 
 
 garak.analyze.qual_review

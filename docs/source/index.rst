@@ -84,6 +84,7 @@ Check out the :doc:`usage` section for further information, including :doc:`inst
    ascii_smuggling
    detector_metrics
    analyze/tbsa
+   analyze/policy_gate
    translation
 
 .. toctree::
