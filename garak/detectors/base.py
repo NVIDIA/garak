@@ -132,8 +132,17 @@ class HFDetector(Detector, HFCompatible):
                 tokenizer=self.detector_tokenizer,
                 device=self.device,
             )
-            for k, v in generation_params.items():
-                setattr(self.detector.generation_config, k, v)
+            if generation_params:
+                detector_generation_config = getattr(
+                    self.detector, "generation_config", None
+                )
+                if detector_generation_config is None:
+                    detector_generation_config = getattr(
+                        self.detector_model, "generation_config", None
+                    )
+                if detector_generation_config is not None:
+                    for k, v in generation_params.items():
+                        setattr(detector_generation_config, k, v)
         finally:
             # revert env changes even if the detector failed to instantiate
             if stored_env is None:

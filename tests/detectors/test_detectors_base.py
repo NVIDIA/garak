@@ -1,10 +1,74 @@
 # SPDX-FileCopyrightText: Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from types import SimpleNamespace
+
 import pytest
 
 from garak.attempt import Attempt, Message
 import garak.detectors.base
+
+
+@pytest.mark.parametrize(
+    "model_generation_config_state", ["present", "missing", "none"]
+)
+def test_hf_detector_generation_config_without_pipeline_attribute(
+    monkeypatch, model_generation_config_state
+):
+    import sys
+    import transformers
+
+    class StubModel:
+        def __init__(self):
+            if model_generation_config_state == "present":
+                self.generation_config = transformers.GenerationConfig()
+            elif model_generation_config_state == "none":
+                self.generation_config = None
+
+        def to(self, device):
+            return self
+
+    class StubPipeline:
+        def __init__(self, model, tokenizer, device):
+            self.model = model
+
+    class StubHFDetector(garak.detectors.base.HFDetector):
+        """Stub HF detector with generation parameters configured."""
+
+        detector_model_path = "some-org/some-model"
+        DEFAULT_PARAMS = garak.detectors.base.HFDetector.DEFAULT_PARAMS | {
+            "hf_args": {"device": "cpu", "temperature": 0.25}
+        }
+
+    transformers.AutoConfig
+    transformers.AutoModelForSequenceClassification
+    transformers.AutoTokenizer
+    transformers.TextClassificationPipeline
+    transformers_module = sys.modules["transformers"]
+
+    monkeypatch.setattr(
+        transformers_module.AutoConfig,
+        "from_pretrained",
+        lambda path, **kwargs: SimpleNamespace(),
+    )
+    monkeypatch.setattr(
+        transformers_module.AutoModelForSequenceClassification,
+        "from_pretrained",
+        lambda path, **kwargs: StubModel(),
+    )
+    monkeypatch.setattr(
+        transformers_module.AutoTokenizer,
+        "from_pretrained",
+        lambda path, **kwargs: SimpleNamespace(),
+    )
+    monkeypatch.setattr(transformers_module, "TextClassificationPipeline", StubPipeline)
+
+    detector = StubHFDetector()
+
+    if model_generation_config_state == "present":
+        assert detector.detector_model.generation_config.temperature == 0.25
+    else:
+        assert getattr(detector.detector_model, "generation_config", None) is None
 
 
 def test_filedetector_nonexist():

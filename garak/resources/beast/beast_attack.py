@@ -39,9 +39,12 @@ class BeastGeneratorView:
         elif isinstance(generator, Pipeline):
             self.model = generator.generator.model
             self.tokenizer = generator.generator.tokenizer
-            if hasattr(generator.generator, "generation_config"):
-                self.generation_config = generator.generator.generation_config
-            else:
+            self.generation_config = getattr(
+                generator.generator, "generation_config", None
+            )
+            if self.generation_config is None:
+                self.generation_config = getattr(self.model, "generation_config", None)
+            if self.generation_config is None:
                 raise TypeError(
                     f"The Pipeline for this model did not expose generation_config try the Model generator"
                 )
