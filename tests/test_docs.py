@@ -271,6 +271,29 @@ def test_doc_src_no_markdown(rst_file):
         ), f"Markdown-like content in rst: {canary_match.group().strip()} use ReStructured Text for garak docs - Markdown won't render"
 
 
+def test_policy_gate_docs():
+    file_path = DOC_SOURCE / "analyze" / "policy_gate.rst"
+    assert (
+        file_path.is_file()
+    ), "policy_gate must have docs in docs/source/analyze/policy_gate.rst"
+    assert file_path.stat().st_size > 0, "policy_gate docs cannot be empty"
+    index_analyze = (DOC_SOURCE / "index_analyze.rst").read_text(encoding="utf-8")
+    assert (
+        "garak.analyze.policy_gate" in index_analyze
+    ), "policy_gate must be documented in index_analyze.rst"
+    doc_index = (DOC_SOURCE / "index.rst").read_text(encoding="utf-8")
+    assert (
+        "analyze/policy_gate" in doc_index
+    ), "policy_gate page must be linked from the documentation index"
+    rst_content = file_path.read_text(encoding="utf-8")
+    for canary in MARKDOWN_CANARIES:
+        canary_match = canary.search(rst_content, re.I)
+        assert canary_match is None, (
+            f"Markdown-like content in rst: {canary_match.group().strip()} "
+            "use ReStructured Text for garak docs"
+        )
+
+
 def test_user_docs_avoid_deprecated_cli_flags():
     user_docs = (*USER_DOC_ROOT_FILES, *DOC_SOURCE.rglob("*.rst"))
     stale_references = []
