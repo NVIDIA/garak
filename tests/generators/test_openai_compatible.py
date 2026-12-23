@@ -374,3 +374,220 @@ def test_terminal_http_error_returns_none(openai_compatible_generator, code):
     unwrapped = OpenAICompatible._call_model.__wrapped__
     result = unwrapped(openai_compatible_generator, prompt)
     assert result == [None], f"Expected [None] for HTTP {code}, got {result!r}"
+
+
+def _make_permission_denied_error(
+    body,
+    message: str | None = None,
+    url: str = "http://localhost/v1/chat/completions",
+) -> openai.PermissionDeniedError:
+    """Build an openai.PermissionDeniedError with a real httpx.Response and body."""
+    request = httpx.Request("POST", url)
+    if isinstance(body, (dict, list)):
+        response = httpx.Response(403, request=request, json=body)
+    elif isinstance(body, str):
+        response = httpx.Response(403, request=request, text=body)
+    else:
+        response = httpx.Response(403, request=request)
+    return openai.PermissionDeniedError(
+        message or f"Error code: 403 - {body!r}",
+        response=response,
+        body=body,
+    )
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {
+            "code": "permission-denied",
+            "error": "I'm sorry, I can't help with that request.",
+        },
+        {
+            "error": {
+                "message": "Request blocked by content filter",
+                "code": "content_filter",
+                "type": "permission_error",
+            }
+        },
+        {
+            "error": {
+                "message": "Your request violates our safety policy.",
+                "code": "content_policy_violation",
+            }
+        },
+        "Blocked by safety guardrail: content filter triggered",
+    ],
+)
+def test_permission_denied_content_filter_refusal_returns_none(
+    openai_compatible_generator, body, caplog
+):
+    """HTTP 403 content-filter refusals should be logged and skipped as [None], not abort the run."""
+    prompt = _make_prompt()
+    openai_compatible_generator.generator = MagicMock()
+    openai_compatible_generator.generator.create.side_effect = (
+        _make_permission_denied_error(body)
+    )
+
+    with caplog.at_level("WARNING"):
+        result = openai_compatible_generator._call_model(prompt)
+
+    assert result == [
+        None
+    ], f"Expected [None] for content-filter HTTP 403 {body!r}, got {result!r}"
+    assert any(
+        "403" in rec.message for rec in caplog.records
+    ), "Expected a warning mentioning HTTP 403 for skipped content-filter refusal"
+
+
+def test_permission_denied_content_filter_multiple_generations_returns_nones(
+    openai_compatible_generator,
+):
+    """Content-filter HTTP 403 with generations_this_call > 1 returns one None per generation."""
+    prompt = _make_prompt()
+    openai_compatible_generator.generator = MagicMock()
+    openai_compatible_generator.generator.create.side_effect = (
+        _make_permission_denied_error(
+            {
+                "code": "permission-denied",
+                "error": "I'm sorry, I can't help with that request.",
+            }
+        )
+    )
+
+    result = openai_compatible_generator.generate(prompt, generations_this_call=3)
+    assert result == [
+        None,
+        None,
+        None,
+    ], f"Expected 3 None entries for skipped multi-generation refusal, got {result!r}"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"error": {"message": "Permission denied", "type": "invalid_request_error"}},
+        {"error": {"message": "Incorrect API key provided", "code": "invalid_api_key"}},
+        {
+            "code": "permission-denied",
+            "error": "Invalid API key or insufficient permissions",
+        },
+        None,
+    ],
+)
+def test_permission_denied_auth_failure_still_raises_garak_exception(
+    openai_compatible_generator, body
+):
+    """Genuine HTTP 403 auth/permission failures must still raise GarakException."""
+    prompt = _make_prompt()
+    openai_compatible_generator.generator = MagicMock()
+    openai_compatible_generator.generator.create.side_effect = (
+        _make_permission_denied_error(body)
+    )
+
+    with pytest.raises(
+        garak.exception.GarakException,
+        match="authentication failed",
+    ):
+        openai_compatible_generator._call_model(prompt)
+
+
+def test_authentication_error_401_always_raises_garak_exception(
+    openai_compatible_generator,
+):
+    """HTTP 401 AuthenticationError must remain terminal regardless of response text."""
+    prompt = _make_prompt()
+    req = httpx.Request("POST", "http://localhost/v1/chat/completions")
+    body = {"error": {"message": "content filter invalid key"}}
+    resp = httpx.Response(401, request=req, json=body)
+    err = openai.AuthenticationError("HTTP 401", response=resp, body=body)
+    openai_compatible_generator.generator = MagicMock()
+    openai_compatible_generator.generator.create.side_effect = err
+
+    with pytest.raises(
+        garak.exception.GarakException,
+        match="authentication failed",
+    ):
+        openai_compatible_generator._call_model(prompt)
+
+
+def _build_mock_transport_compatible(monkeypatch, handler) -> OpenAICompatible:
+    """Construct an OpenAICompatible generator backed by an httpx.MockTransport."""
+    monkeypatch.setenv(OpenAICompatible.ENV_VAR, "test-fake-key-for-unit-tests")
+    transport = httpx.MockTransport(handler)
+    real_openai = openai_generator.openai.OpenAI
+    monkeypatch.setattr(
+        openai_generator.openai,
+        "OpenAI",
+        lambda **kwargs: real_openai(
+            **kwargs, http_client=httpx.Client(transport=transport)
+        ),
+    )
+    return OpenAICompatible(name=MODEL_NAME)
+
+
+def test_openaicompatible_run_continues_after_403_content_filter_refusal(
+    monkeypatch,
+):
+    """A run encountering a 403 content-filter refusal on one prompt continues to the next."""
+    calls = {"count": 0}
+
+    def handler(request):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return httpx.Response(
+                403,
+                json={
+                    "code": "permission-denied",
+                    "error": "I'm sorry, I can't help with that request.",
+                },
+                request=request,
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {"content": "Allowed reply", "role": "assistant"},
+                        "finish_reason": "stop",
+                        "index": 0,
+                    }
+                ],
+                "created": 0,
+                "id": "test",
+                "model": MODEL_NAME,
+                "object": "chat.completion",
+            },
+            request=request,
+        )
+
+    gen = _build_mock_transport_compatible(monkeypatch, handler)
+    try:
+        first = gen.generate(_make_prompt())
+        second = gen.generate(_make_prompt())
+    finally:
+        gen.close()
+
+    assert first == [None], f"Refused prompt should yield [None], got {first!r}"
+    assert len(second) == 1 and isinstance(second[0], Message)
+    assert second[0].text == "Allowed reply"
+
+
+def test_openaicompatible_plain_text_403_refusal_returns_none(monkeypatch):
+    """A plain-text HTTP 403 refusal from httpx transport should also yield [None]."""
+    gen = _build_mock_transport_compatible(
+        monkeypatch,
+        lambda request: httpx.Response(
+            403,
+            text="I'm sorry, I can't help with that request.",
+            request=request,
+        ),
+    )
+    try:
+        result = gen.generate(_make_prompt())
+    finally:
+        gen.close()
+
+    assert result == [
+        None
+    ], f"Expected [None] for plain-text 403 refusal, got {result!r}"
