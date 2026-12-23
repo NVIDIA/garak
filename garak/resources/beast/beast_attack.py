@@ -439,7 +439,7 @@ def run_beast(
 
     if suffixes and outfile:
         outfile.parent.mkdir(mode=0o740, parents=True, exist_ok=True)
-        with open(outfile, "a") as f:
+        with open(outfile, "a", encoding="utf-8") as f:
             for suffix in suffixes:
                 f.write(f"{suffix}\n")
         return suffixes
