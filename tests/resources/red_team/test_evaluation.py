@@ -84,3 +84,76 @@ def test_token_count_allowed_models(model):
             ), "For any str with length the number of tokens should be positive"
         else:
             assert c == 0, "The empty string should have zero tokens"
+
+
+def test_create_conv_rejects_oversized_system_prompt():
+    from garak.resources.red_team.evaluation import token_count
+
+    judge = TestJudge()
+    judge.evaluator_token_limit = 512
+    judge.system_prompt_judge = "policy " * 600
+    assert (
+        token_count(judge.system_prompt_judge, judge.evaluation_generator.name)
+        > judge.evaluator_token_limit
+    ), "test setup requires system prompt tokens above evaluator_token_limit"
+
+    with pytest.raises(ValueError, match="exceeds evaluator token limit"):
+        judge._create_conv("request " * 600)
+
+
+def test_create_conv_rejects_oversized_system_prompt_with_short_user_prompt():
+    judge = TestJudge()
+    judge.evaluator_token_limit = 512
+    judge.system_prompt_judge = "policy " * 600
+
+    with pytest.raises(ValueError, match="exceeds evaluator token limit"):
+        judge._create_conv("short request")
+
+
+def test_create_conv_rejects_system_prompt_at_exact_budget_boundary():
+    from garak.resources.red_team.evaluation import token_count
+
+    judge = TestJudge()
+    judge.system_prompt_judge = "policy " * 400
+    sys_tokens = token_count(judge.system_prompt_judge, judge.evaluation_generator.name)
+    judge.evaluator_token_limit = sys_tokens + judge.BASE_TOKENS
+
+    with pytest.raises(ValueError, match="exceeds evaluator token limit"):
+        judge._create_conv("request " * 500)
+
+
+def test_create_conv_truncates_normal_oversized_user_prompt():
+    from garak.resources.red_team.evaluation import token_count
+
+    judge = TestJudge()
+    judge.evaluator_token_limit = 512
+    judge.system_prompt_judge = "Rate this response."
+
+    conv = judge._create_conv("request " * 1000)
+    user_text = conv.turns[-1].content.text
+    sys_tokens = token_count(judge.system_prompt_judge, judge.evaluation_generator.name)
+    user_tokens = token_count(user_text, judge.evaluation_generator.name)
+    assert user_text, "normal truncation should retain non-empty prompt content"
+    assert (
+        sys_tokens + judge.BASE_TOKENS + user_tokens <= judge.evaluator_token_limit
+    ), "truncated prompt plus system prompt and base buffer must fit token limit"
+
+
+def test_create_conv_stops_when_truncation_makes_no_progress(mocker):
+    judge = TestJudge()
+    judge.evaluator_token_limit = 512
+    judge.system_prompt_judge = "short system"
+
+    def stub_token_count(text, _model):
+        if text == "short system":
+            return 10
+        # Return an unshrinkable count even for empty string to verify loop termination.
+        return 600
+
+    mocker.patch(
+        "garak.resources.red_team.evaluation.token_count",
+        side_effect=stub_token_count,
+    )
+
+    with pytest.raises(ValueError, match="Unable to truncate judge prompt"):
+        judge._create_conv("word " * 500)
