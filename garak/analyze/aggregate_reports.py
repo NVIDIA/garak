@@ -73,11 +73,11 @@ def _normalise_setup_targets(setup: dict, *, lead: bool, notify: bool = True) ->
                 model_target_depr_notice("plugins.model_name")
             setup["plugins.target_name"] = setup["plugins.model_name"]
         return
-    if "plugins.target_type" not in setup:
+    if "plugins.target_type" not in setup and "plugins.model_type" in setup:
         if notify:
             model_target_depr_notice("plugins.model_type")
         setup["plugins.target_type"] = setup["plugins.model_type"]
-    if "plugins.target_name" not in setup:
+    if "plugins.target_name" not in setup and "plugins.model_name" in setup:
         if notify:
             model_target_depr_notice("plugins.model_name")
         setup["plugins.target_name"] = setup["plugins.model_name"]

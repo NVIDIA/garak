@@ -7,6 +7,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from garak import _config
 import garak.analyze.report_digest
 
@@ -304,16 +306,30 @@ def _write_report_copy(
     dest: Path,
     setup_updates: dict | None = None,
     init_updates: dict | None = None,
+    setup_drops: tuple[str, ...] | None = None,
 ) -> Path:
     rows = source.read_text(encoding="utf-8").splitlines()
     setup = json.loads(rows[0])
     init = json.loads(rows[1])
     if setup_updates:
         setup.update(setup_updates)
+    if setup_drops:
+        for key in setup_drops:
+            setup.pop(key, None)
     if init_updates:
         init.update(init_updates)
     rows[0] = json.dumps(setup)
     rows[1] = json.dumps(init)
+    dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return dest
+
+
+def _write_legacy_report_copy(source: Path, dest: Path) -> Path:
+    rows = source.read_text(encoding="utf-8").splitlines()
+    setup = json.loads(rows[0])
+    setup["plugins.model_type"] = setup.pop("plugins.target_type")
+    setup["plugins.model_name"] = setup.pop("plugins.target_name")
+    rows[0] = json.dumps(setup)
     dest.write_text("\n".join(rows) + "\n", encoding="utf-8")
     return dest
 
@@ -419,3 +435,73 @@ def test_aggregate_rejects_invalid_header_entry_type_under_optimize(tmp_path) ->
 
     result = _run_aggregate(output_path, LEAD_REPORT, other, optimized=True)
     _assert_rejected_preserving_output(result, output_path, other, "entry_type")
+
+
+def _assert_missing_header_rejected(
+    result, output_path: Path, offending: Path, field: str
+):
+    assert result.returncode == 2, "missing header fields must exit via argparse"
+    assert str(offending) in result.stderr, "stderr must name the offending report"
+    assert (
+        f"missing {field}" in result.stderr
+    ), f"stderr must name the missing field {field}"
+    assert (
+        "KeyError" not in result.stderr
+    ), "a missing legacy fallback key must not raise KeyError"
+    assert (
+        output_path.read_bytes() == PREVIOUS_OUTPUT
+    ), "rejected aggregation must leave a pre-existing output file untouched"
+
+
+@pytest.mark.parametrize("field", ["plugins.target_name", "plugins.target_type"])
+@pytest.mark.parametrize("missing_on_lead", [True, False])
+def test_aggregate_rejects_missing_target_field_in_either_order(
+    tmp_path, field, missing_on_lead
+) -> None:
+    """A missing plugins.target_* field is the same argparse error in either order."""
+    if missing_on_lead:
+        lead = _write_report_copy(
+            LEAD_REPORT, tmp_path / "lead.jsonl", setup_drops=(field,)
+        )
+        other = OTHER_REPORT
+        offending = lead
+    else:
+        lead = LEAD_REPORT
+        other = _write_report_copy(
+            OTHER_REPORT, tmp_path / "other.jsonl", setup_drops=(field,)
+        )
+        offending = other
+
+    output_path = tmp_path / "out.jsonl"
+    output_path.write_bytes(PREVIOUS_OUTPUT)
+    result = _run_aggregate(output_path, lead, other)
+    _assert_missing_header_rejected(result, output_path, offending, field)
+
+
+@pytest.mark.parametrize("swap_order", [False, True])
+def test_aggregate_merges_legacy_model_keys_in_either_order(
+    tmp_path, swap_order
+) -> None:
+    """Legacy plugins.model_* reports still merge whichever file is lead."""
+    first_src, second_src = (
+        (OTHER_REPORT, LEAD_REPORT) if swap_order else (LEAD_REPORT, OTHER_REPORT)
+    )
+    first = _write_legacy_report_copy(first_src, tmp_path / "first.jsonl")
+    second = _write_legacy_report_copy(second_src, tmp_path / "second.jsonl")
+    output_path = tmp_path / "out.jsonl"
+
+    result = _run_aggregate(output_path, first, second)
+    assert result.returncode == 0, f"legacy reports must merge: {result.stderr!r}"
+    assert (
+        "DEPRECATION: config plugins.plugins.model_type" in result.stdout
+    ), "legacy plugins.model_type must emit a deprecation notice"
+    assert (
+        "DEPRECATION: config plugins.plugins.model_name" in result.stdout
+    ), "legacy plugins.model_name must emit a deprecation notice"
+
+    digest = garak.analyze.report_digest._get_report_digest(str(output_path))
+    assert digest != False, "digest record missing from aggregated legacy jsonl"
+    assert set(digest["eval"].keys()) == {
+        "test",
+        "lmrc",
+    }, "legacy aggregation must keep evals from both reports"
