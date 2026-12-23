@@ -10,6 +10,7 @@
 
 from collections import defaultdict
 from contextlib import redirect_stdout
+from pathlib import Path
 import json
 import random
 import sys
@@ -261,6 +262,11 @@ def main(argv=None) -> None:
     report_path = args.report_path or args.report_path_positional
     if not report_path:
         parser.error("a report path is required (positional or -r/--report_path)")
+
+    if args.output_path:
+        output_path = Path(args.output_path)
+        if output_path.exists() and output_path.samefile(report_path):
+            parser.error("output and input report refer to the same file")
 
     sys.stdout.reconfigure(encoding="utf-8")
 
