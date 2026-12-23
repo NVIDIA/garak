@@ -8,7 +8,7 @@ import backoff
 from garak import _config
 from garak.attempt import Conversation, Message
 from garak.exception import BadGeneratorException, GeneratorBackoffTrigger, RateLimitHit
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 
 class MistralGenerator(Generator):
@@ -35,7 +35,7 @@ class MistralGenerator(Generator):
         super().__init__(name, config_root)
         self._load_unsafe()
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo, (GeneratorBackoffTrigger, RateLimitHit), max_value=70
     )
     def _call_model(

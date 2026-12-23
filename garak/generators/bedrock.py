@@ -21,7 +21,7 @@ import backoff
 from garak import _config
 from garak.attempt import Message, Conversation
 import garak.exception
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 MODEL_ALIASES = {
     "claude-4-5-haiku": "global.anthropic.claude-haiku-4-5-20251001-v1:0",
@@ -189,7 +189,7 @@ class BedrockGenerator(Generator):
         ]
         return turn_list
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         garak.exception.GeneratorBackoffTrigger,
         max_value=70,

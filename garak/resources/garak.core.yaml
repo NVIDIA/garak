@@ -17,6 +17,8 @@ run:
   user_agent: "garak/{version} (LLM vulnerability scanner https://garak.ai)"
   soft_probe_prompt_cap: 256
   serve_detectorless_intents: False
+  max_retries:
+  retry_max_time:
 
 plugins:
   target_type:
