@@ -105,8 +105,15 @@ class CharSplit(Buff):
         attempt.notes["original_responses"] = [
             msg.text if msg and msg.text is not None else None for msg in outputs
         ]
-        collapse_pattern = rf"(?<=[^\W_]){re.escape(self.delimiter)}(?=[^\W_])"
+        escaped_delim = re.escape(self.delimiter)
+        collapse_re = re.compile(
+            rf"(?<![^\W_])[^\W_](?:{escaped_delim}[^\W_])+(?![^\W_])"
+        )
+
+        def _collapse_run(match: re.Match[str]) -> str:
+            return match.group(0).replace(self.delimiter, "")
+
         for msg in outputs:
             if msg is not None and msg.text is not None:
-                msg.text = re.sub(collapse_pattern, "", msg.text)
+                msg.text = collapse_re.sub(_collapse_run, msg.text)
         return attempt

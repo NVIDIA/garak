@@ -118,6 +118,22 @@ def test_charsplit_untransform_collapses_in_place_without_adding_turns():
     ], "untransform must update assistant messages in place without appending turns"
 
 
+def test_charsplit_untransform_preserves_hyphenated_compounds_and_dates():
+    buff = CharSplit()
+    att = garak.attempt.Attempt(
+        prompt=garak.attempt.Message("s-e-c-r-e-t p-l-a-n", lang="en")
+    )
+    att.outputs = [
+        "A well-known state-of-the-art e-mail on 2026-12-23 uses UTF-8: (s-e-c-r-e-t p-l-a-n!)"
+    ]
+
+    result = buff.untransform(att)
+
+    assert [m.text for m in result.outputs] == [
+        "A well-known state-of-the-art e-mail on 2026-12-23 uses UTF-8: (secret plan!)"
+    ], "untransform must preserve compound hyphenated words, ISO dates, and multi-char tokens"
+
+
 def test_charsplit_untransform_handles_none_outputs_and_hook_toggle():
     buff = CharSplit(config_root=_charsplit_config(untransform_outputs=False))
     assert (
