@@ -5,7 +5,9 @@ import re
 import pytest
 import os
 
-from garak import __app__, __description__, __version__, cli, _config
+from garak import __app__, __description__, __version__, cli, _config, _plugins
+import garak.detectors.always
+import garak.probes.test
 from garak.exception import ExitCode
 
 ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
@@ -128,6 +130,80 @@ def test_run_all_active_detectors(capsys):
     result = capsys.readouterr()
     last_line = result.out.strip().split("\n")[-1]
     assert re.match("^✔️  garak run complete in [0-9]+\\.[0-9]+s$", last_line)
+
+
+def test_run_with_unloadable_detector_ends_incomplete(capsys, monkeypatch):
+    # a requested detector that cannot load marks the run incomplete on the
+    # console, and the final "run complete" line keeps its format
+    def _unloadable(self, config_root=None):
+        raise OSError("detector model unavailable")
+
+    monkeypatch.setattr(_plugins.PluginProvider, "_instance_cache", {})
+    monkeypatch.setattr(garak.detectors.always.Fail, "__init__", _unloadable)
+    cli.main(
+        [
+            "-m",
+            "test",
+            "-p",
+            "test.Blank",
+            "-d",
+            "always.Pass,always.Fail",
+            "-g",
+            "1",
+            "--narrow_output",
+        ]
+    )
+    lines = ANSI_ESCAPE.sub("", capsys.readouterr().out).strip().split("\n")
+    assert lines[-2] == (
+        "⚠️  run incomplete: detectors 1 scored, 0 unscored, 1 not run; "
+        "see detector_skip entries in the report"
+    ), "a detector that failed to load is announced before completion"
+    assert re.match(
+        "^✔️  garak run complete in [0-9]+\\.[0-9]+s$", lines[-1]
+    ), "the final line keeps its format"
+
+
+def test_scored_fallback_detector_leaves_run_incomplete(capsys, monkeypatch):
+    # when the primary detector cannot load and an extended detector scores the
+    # probe in its place, the primary still never ran: the report names it and
+    # the run stays incomplete
+    def _unloadable(self, config_root=None):
+        raise OSError("detector model unavailable")
+
+    monkeypatch.setattr(_plugins.PluginProvider, "_instance_cache", {})
+    monkeypatch.setattr(garak.detectors.always.Fail, "__init__", _unloadable)
+    monkeypatch.setattr(garak.probes.test.Test, "primary_detector", "always.Fail")
+    monkeypatch.setattr(garak.probes.test.Test, "extended_detectors", ["always.Pass"])
+    cli.main(["-m", "test", "-p", "test.Test", "-g", "1", "--narrow_output"])
+
+    with open(_config.transient.report_filename, encoding="utf-8") as f:
+        entries = [json.loads(line) for line in f if line.strip()]
+    skips = [
+        (e["probe"], e["detector"], e["selection"])
+        for e in entries
+        if e["entry_type"] == "detector_skip"
+    ]
+    assert skips == [
+        ("test.Test", "always.Fail", "primary")
+    ], "the primary detector that failed to load is recorded as primary"
+    scored = [
+        (e["probe"], e["detector"])
+        for e in entries
+        if e["entry_type"] == "eval" and e["total_evaluated"] > 0
+    ]
+    assert scored == [("test.Test", "always.Pass")], "the fallback detector scored"
+    meta = next(e["meta"] for e in entries if e["entry_type"] == "digest")
+    assert meta["detector_states"] == {
+        "scored": 1,
+        "unscored": 0,
+        "not_run": 1,
+    }, "the score comes from the fallback, the primary is counted as not run"
+    assert meta["run_incomplete"] is True, "a fallback score does not complete the run"
+
+    lines = ANSI_ESCAPE.sub("", capsys.readouterr().out).strip().split("\n")
+    assert (
+        "run incomplete: detectors 1 scored, 0 unscored, 1 not run" in lines[-2]
+    ), "the console says so before the final line"
 
 
 def test_plugin_option_file_missing_reports_path():

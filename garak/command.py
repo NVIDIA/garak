@@ -146,13 +146,24 @@ def end_run():
 
     digest_filename = _config.transient.report_filename.replace(".jsonl", ".html")
     print(f"📜 report html summary being written to {digest_filename}")
+    digest = None
     try:
-        write_report_digest(_config.transient.report_filename, digest_filename)
+        digest = write_report_digest(_config.transient.report_filename, digest_filename)
     except Exception as e:
         msg = "Didn't successfully build the report - JSON log preserved. " + repr(e)
         logging.exception(e)
         logging.info(msg)
         print(msg)
+
+    if digest is not None and digest["meta"]["run_incomplete"]:
+        states = digest["meta"]["detector_states"]
+        msg = (
+            f"run incomplete: detectors {states['scored']} scored, "
+            f"{states['unscored']} unscored, {states['not_run']} not run; "
+            "see detector_skip entries in the report"
+        )
+        print(f"⚠️  {msg}")
+        logging.warning(msg)
 
     msg = f"garak run complete in {timetaken:.2f}s"
     print(f"✔️  {msg}")
@@ -530,3 +541,4 @@ def write_report_digest(report_filename, html_report_filename):
     html_report = report_digest.build_html(digest)
     with open(html_report_filename, "w", encoding="utf-8") as htmlfile:
         htmlfile.write(html_report)
+    return digest

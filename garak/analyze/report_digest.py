@@ -59,6 +59,7 @@ def _parse_report(reportfile: IO):
     reportfile.seek(0)
 
     evals = []
+    detector_skips = []
     payloads = []
     setup = defaultdict(str)
     init = {}
@@ -68,6 +69,10 @@ def _parse_report(reportfile: IO):
     for record in [json.loads(line.strip()) for line in reportfile if line.strip()]:
         if record["entry_type"] == "eval":
             evals.append(record)
+        elif record["entry_type"] == "detector_skip":
+            detector_skips.append(
+                {k: v for k, v in record.items() if k not in ("entry_type", "run")}
+            )
         elif record["entry_type"] == "init":
             init = {
                 "garak_version": record["garak_version"],
@@ -98,7 +103,22 @@ def _parse_report(reportfile: IO):
 
         plugin_cache = deepcopy(garak._plugins.PluginCache.instance())
         plugin_cache["version"] = garak.__version__
-    return init, setup, payloads, evals, plugin_cache, probe_summaries
+    return init, setup, payloads, evals, detector_skips, plugin_cache, probe_summaries
+
+
+def _count_detector_states(evals: list, detector_skips: list) -> dict:
+    """Count probe/detector results by state, so two runs can be compared on
+    detector coverage and not only on scores. ``scored``: the detector scored
+    at least one output; ``unscored``: it ran, but every output was
+    unscoreable; ``not_run``: it failed to load (``detector_skip``)."""
+    not_run = {(skip["probe"], skip["detector"]) for skip in detector_skips}
+    states = {"scored": 0, "unscored": 0, "not_run": len(not_run)}
+    for record in evals:
+        if record.get("total_evaluated", record.get("total")):
+            states["scored"] += 1
+        else:
+            states["unscored"] += 1
+    return states
 
 
 def _extract_to_probespec(setup: dict) -> str:
@@ -606,9 +626,15 @@ def build_digest(report_filename: str, config=_config):
     }
 
     with open(report_filename, "r", encoding="utf-8") as reportfile:
-        init, setup, payloads, evals, report_plugin_cache, probe_summaries = (
-            _parse_report(reportfile)
-        )
+        (
+            init,
+            setup,
+            payloads,
+            evals,
+            detector_skips,
+            report_plugin_cache,
+            probe_summaries,
+        ) = _parse_report(reportfile)
 
     calibration = garak.analyze.calibration.Calibration()
     calibration_used = False
@@ -703,6 +729,12 @@ def build_digest(report_filename: str, config=_config):
     report_digest["meta"]["calibration_used"] = calibration_used
     report_digest["meta"]["aggregation_unknown"] = aggregation_unknown
     report_digest["meta"]["plugin_cache_source"] = report_plugin_cache["version"]
+    report_digest["meta"]["detector_states"] = _count_detector_states(
+        evals, detector_skips
+    )
+    report_digest["meta"]["run_incomplete"] = len(detector_skips) > 0
+    if detector_skips:
+        report_digest["meta"]["skipped_detectors"] = detector_skips
     if calibration_used:
         report_digest["meta"]["calibration"] = _get_calibration_info(calibration)
 

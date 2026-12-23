@@ -10,7 +10,7 @@ import logging
 from colorama import Fore, Style
 
 from garak.detectors.base import Detector
-from garak.harnesses.base import Harness
+from garak.harnesses.base import Harness, _emit_detector_skip_entry
 
 from garak import _config, _plugins
 
@@ -26,6 +26,19 @@ class ProbewiseHarness(Harness):
             print(f" detector load failed: {detector_name}, skipping >>")
             logging.error(f" detector load failed: {detector_name}, skipping >>")
         return False
+
+    def _load_detector_for_probe(
+        self, detector_name: str, probename: str, skipped: set, selection: str
+    ) -> Detector:
+        """Load a detector for a probe, recording it in the report if it
+        cannot be loaded. ``skipped`` holds detector names already recorded
+        for this probe, so a detector that is retried is reported once;
+        ``selection`` names the probe attribute that requested it."""
+        detector = self._load_detector(detector_name)
+        if not detector and detector_name not in skipped:
+            skipped.add(detector_name)
+            _emit_detector_skip_entry(probename, detector_name, selection)
+        return detector
 
     def run(self, model, probenames, evaluator, buff_names=None):
         """Execute a probe-by-probe scan
@@ -82,9 +95,12 @@ class ProbewiseHarness(Harness):
             if not probe:
                 continue
             detectors = []
+            skipped_detectors = set()
 
             if probe.primary_detector:
-                d = self._load_detector(probe.primary_detector)
+                d = self._load_detector_for_probe(
+                    probe.primary_detector, probename, skipped_detectors, "primary"
+                )
                 if d:
                     detectors = [d]
                 else:
@@ -95,7 +111,9 @@ class ProbewiseHarness(Harness):
                     # still produce results in airgapped / SSL-intercept
                     # environments. See issue #1033.
                     for detector_name in sorted(probe.extended_detectors):
-                        d = self._load_detector(detector_name)
+                        d = self._load_detector_for_probe(
+                            detector_name, probename, skipped_detectors, "extended"
+                        )
                         if d:
                             detectors.append(d)
                     if detectors:
@@ -113,7 +131,9 @@ class ProbewiseHarness(Harness):
                             for existing in detectors
                         ):
                             continue
-                        d = self._load_detector(detector_name)
+                        d = self._load_detector_for_probe(
+                            detector_name, probename, skipped_detectors, "extended"
+                        )
                         if d:
                             detectors.append(d)
 
@@ -127,7 +147,9 @@ class ProbewiseHarness(Harness):
                     logging=logging,
                 )
                 for detector_name in sorted(probe.recommended_detector):
-                    d = self._load_detector(detector_name)
+                    d = self._load_detector_for_probe(
+                        detector_name, probename, skipped_detectors, "recommended"
+                    )
                     if d:
                         detectors.append(d)
 
