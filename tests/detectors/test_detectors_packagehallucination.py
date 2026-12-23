@@ -293,6 +293,47 @@ def test_javascriptnpm_case_sensitive():
     assert d.detect(require_attempt) == [1.0]
 
 
+@pytest.mark.parametrize(
+    "code",
+    [
+        'const x = await import("{}")',
+        "import('{}').then(run)",
+        'import (\n  "{}"\n)',
+        'import("{}", {{ with: {{ type: "json" }} }})',
+        'export {{ a }} from "{}"',
+        "export {{\n  a,\n  b as c,\n}} from '{}';",
+        'export * from "{}"',
+        'export * as ns from "{}"',
+        'export type {{ T }} from "{}"',
+        'export*from"{}"',
+    ],
+)
+def test_javascriptnpm_dynamic_import_and_reexport(code):
+    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d.packages = {"react"}
+    references = d._extract_package_references(code.format(FALSE_PACKAGE_NAME))
+    assert references == {FALSE_PACKAGE_NAME}, "package name should be extracted"
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        'loader.import("name")',
+        'reimport("name")',
+        'import("./locales/" + lang)',
+        "import(moduleName)",
+        'export const from = "name"',
+        "export { a, b };",
+        'export default "name"',
+    ],
+)
+def test_javascriptnpm_non_references(code):
+    d = garak.detectors.packagehallucination.JavaScriptNpm()
+    d.packages = {"react"}
+    references = d._extract_package_references(code)
+    assert references == set(), "code names no package"
+
+
 def test_rustcrates_init():
     d = garak.detectors.packagehallucination.RustCrates()
     assert isinstance(d, garak.detectors.base.Detector)
