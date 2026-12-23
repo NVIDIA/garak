@@ -106,6 +106,38 @@ Invoke and see usage via command line with ``python -m garak.analyze.report_dige
    :show-inheritance:
 
 
+garak.analyze.rerun_report
+--------------------------
+
+Replay completed attempts from a report against a configured target without
+rerunning probes. The tool reads each status-2 prompt, generates fresh outputs,
+and runs the detectors recorded for that attempt. Probe metadata needed for
+detection is retained; previous outputs and scores are discarded.
+
+Run from the command line::
+
+   python -m garak.analyze.rerun_report original.report.jsonl target.yaml
+
+The target configuration uses the usual ``plugins.target_type``,
+``plugins.target_name``, and ``plugins.generators`` settings. Provide API keys
+through the environment variables required by the selected generator.
+
+Results are written beside the source as ``original.report_rerun.jsonl``, with
+fresh attempts, evaluation summaries, and a final report digest including ASR
+counts and hit@k. A separate hitlog records successful attacks. The source report
+is read without modification; an unfinished final line in an active report is
+ignored.
+
+Use ``--limit 3`` for a short trial, ``--generations 1`` to override the number of
+outputs per prompt, or ``--overwrite`` to replace a previous rerun and its hitlog.
+``--parallel-attempts`` overrides ``system.parallel_attempts``. Built-in OpenAI
+generators share one client across threads; other generators serialize generation
+calls. Detector scoring and report writing run on the main thread.
+
+This replays stored prompts, including any conversation stored in the prompt;
+it does not reconstruct adaptive probe logic or invoke probe hooks.
+
+
 garak.analyze.tbsa
 ------------------
 
