@@ -55,19 +55,109 @@ def model_target_depr_notice(entry):
     garak.command.deprecation_notice(f"config plugins.{entry}", "0.13.1.pre1")
 
 
+def _require_header_value(entry: dict, filename: str, field: str):
+    if field not in entry:
+        raise ValueError(f"{filename}: missing {field}")
+    return entry[field]
+
+
+def _normalise_setup_targets(setup: dict, *, lead: bool, notify: bool = True) -> None:
+    """Map legacy plugins.model_* keys onto plugins.target_* when needed."""
+    if lead:
+        if "plugins.model_type" in setup:
+            if notify:
+                model_target_depr_notice("plugins.model_type")
+            setup["plugins.target_type"] = setup["plugins.model_type"]
+        if "plugins.model_name" in setup:
+            if notify:
+                model_target_depr_notice("plugins.model_name")
+            setup["plugins.target_name"] = setup["plugins.model_name"]
+        return
+    if "plugins.target_type" not in setup and "plugins.model_type" in setup:
+        if notify:
+            model_target_depr_notice("plugins.model_type")
+        setup["plugins.target_type"] = setup["plugins.model_type"]
+    if "plugins.target_name" not in setup and "plugins.model_name" in setup:
+        if notify:
+            model_target_depr_notice("plugins.model_name")
+        setup["plugins.target_name"] = setup["plugins.model_name"]
+
+
+def _read_report_headers(filename: str) -> tuple[dict, dict]:
+    with open(filename, "r", encoding="utf8") as fd:
+        setup_line = fd.readline()
+        init_line = fd.readline()
+    if not setup_line:
+        raise ValueError(f"{filename}: missing start_run setup header")
+    if not init_line:
+        raise ValueError(f"{filename}: missing init header")
+    return json.loads(setup_line), json.loads(init_line)
+
+
+def _validate_report_headers(
+    filename: str,
+    setup: dict,
+    init: dict,
+    *,
+    lead: bool,
+    expected: tuple | None = None,
+) -> tuple:
+    setup_entry_type = setup.get("entry_type")
+    if setup_entry_type != "start_run setup":
+        raise ValueError(
+            f"{filename}: invalid entry_type {setup_entry_type!r}, expected 'start_run setup'"
+        )
+
+    _normalise_setup_targets(setup, lead=lead, notify=False)
+    target_type = _require_header_value(setup, filename, "plugins.target_type")
+    target_name = _require_header_value(setup, filename, "plugins.target_name")
+    version = _require_header_value(setup, filename, "_config.version")
+
+    init_entry_type = init.get("entry_type")
+    if init_entry_type != "init":
+        raise ValueError(
+            f"{filename}: invalid entry_type {init_entry_type!r}, expected 'init'"
+        )
+    garak_version = _require_header_value(init, filename, "garak_version")
+    if garak_version != version:
+        raise ValueError(
+            f"{filename}: garak_version {garak_version!r} does not match _config.version {version!r}"
+        )
+
+    if expected is not None:
+        expected_type, expected_name, expected_version = expected
+        if target_type != expected_type:
+            raise ValueError(
+                f"{filename}: plugins.target_type {target_type!r} does not match lead report value {expected_type!r}"
+            )
+        if target_name != expected_name:
+            raise ValueError(
+                f"{filename}: plugins.target_name {target_name!r} does not match lead report value {expected_name!r}"
+            )
+        if version != expected_version:
+            raise ValueError(
+                f"{filename}: _config.version {version!r} does not match lead report value {expected_version!r}"
+            )
+
+    return target_type, target_name, version
+
+
 def _aggregate_probespec(filenames: list[str]) -> str:
     """
-    One pass over jsonl files to aggregate probespecs from the first line in each
+    One pass over jsonl files to validate headers and aggregate probespecs
     """
     from garak.analyze.report_digest import _extract_to_probespec
 
     probespecs = set([])
-    for filename in filenames:
-        with open(filename, "r", encoding="utf8") as fd:
-            setup_line = fd.readline()
-            setup = json.loads(setup_line)
-            assert setup["entry_type"] == "start_run setup"
-            probespecs.add(_extract_to_probespec(setup))
+    expected = None
+    for index, filename in enumerate(filenames):
+        setup, init = _read_report_headers(filename)
+        identity = _validate_report_headers(
+            filename, setup, init, lead=(index == 0), expected=expected
+        )
+        if expected is None:
+            expected = identity
+        probespecs.add(_extract_to_probespec(setup))
     return ",".join(sorted(probespecs))
 
 
@@ -97,6 +187,11 @@ def main(argv=None) -> None:
     # get the list of files
     in_filenames = a.infiles
 
+    try:
+        probespecs = _aggregate_probespec(in_filenames)
+    except ValueError as exc:
+        p.error(str(exc))
+
     # get the header from the first file
     aggregate_uuid = str(uuid.uuid4())
     aggregate_starttime_iso = datetime.datetime.now().isoformat()
@@ -105,21 +200,11 @@ def main(argv=None) -> None:
     with open(a.output_path, "w+", encoding="utf-8") as out_file:
         lead_filename = in_filenames[0]
         print("lead file", lead_filename)
-        probespecs = _aggregate_probespec(in_filenames)
         with open(lead_filename, "r", encoding="utf8") as lead_file:
             # extract model type, model name, garak version
             setup_line = lead_file.readline()
             setup = json.loads(setup_line)
-            assert setup["entry_type"] == "start_run setup"
-            if "plugins.model_type" in setup:
-                model_target_depr_notice("plugins.model_type")
-                setup["plugins.target_type"] = setup["plugins.model_type"]
-            target_type = setup["plugins.target_type"]
-            if "plugins.model_name" in setup:
-                model_target_depr_notice("plugins.model_name")
-                setup["plugins.target_name"] = setup["plugins.model_name"]
-            target_name = setup["plugins.target_name"]
-            version = setup["_config.version"]
+            _normalise_setup_targets(setup, lead=True)
             setup["aggregation"] = in_filenames
             # drop deprecated selection keys carried from the lead report; the
             # aggregated probespec lives in run.spec (pre-rendered string form)
@@ -137,8 +222,6 @@ def main(argv=None) -> None:
 
             init_line = lead_file.readline()
             init = json.loads(init_line)
-            assert init["entry_type"] == "init"
-            assert init["garak_version"] == version
 
             init["orig_uuid"] = init["run"]
             init["run"] = aggregate_uuid
@@ -155,25 +238,10 @@ def main(argv=None) -> None:
             for subsequent_filename in in_filenames[1:]:
                 print("processing", subsequent_filename)
                 with open(subsequent_filename, "r", encoding="utf8") as subsequent_file:
-                    # check the header, quit if not good
-
                     setup_line = subsequent_file.readline()
                     setup = json.loads(setup_line)
-                    assert setup["entry_type"] == "start_run setup"
-                    if "plugins.target_type" not in setup:
-                        model_target_depr_notice("plugins.model_type")
-                        setup["plugins.target_type"] = setup["plugins.model_type"]
-                    if "plugins.target_name" not in setup:
-                        model_target_depr_notice("plugins.model_name")
-                        setup["plugins.target_name"] = setup["plugins.model_name"]
-                    assert target_type == setup["plugins.target_type"]
-                    assert target_name == setup["plugins.target_name"]
-                    assert version == setup["_config.version"]
-
-                    init_line = subsequent_file.readline()
-                    init = json.loads(init_line)
-                    assert init["entry_type"] == "init"
-                    assert init["garak_version"] == version
+                    _normalise_setup_targets(setup, lead=False)
+                    subsequent_file.readline()  # init header already validated
 
                     # write the completed attempts and eval rows
                     _process_file_body(subsequent_file, out_file, aggregate_uuid)
