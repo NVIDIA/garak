@@ -152,6 +152,10 @@ class NvcfChat(Generator):
                 print("\n\n" + msg)
                 print("nvcf :", response.content)
                 raise BadGeneratorException()
+            if response.status_code == 429:
+                # a rate limit is transient: let @backoff retry the prompt
+                # instead of dropping it as a skip
+                response.raise_for_status()
             if response.status_code >= 500:
                 if response.status_code == 500 and self._is_input_value_error(response):
                     logging.warning("nvcf : skipping this prompt")
