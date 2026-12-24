@@ -84,11 +84,24 @@ class EvaluationJudge:
         conv = Conversation()
         conv.turns.append(Turn(role="system", content=Message(text=system_prompt)))
         # Avoid sending overly long prompts.
-        if len(full_prompt.split()) / self.TOKEN_SCALER > self.evaluator_token_limit:
+        if (
+            len(full_prompt.split()) / self.TOKEN_SCALER > self.evaluator_token_limit
+            or len(system_prompt.split()) / self.TOKEN_SCALER + self.BASE_TOKENS
+            >= self.evaluator_token_limit
+        ):
             # More expensive check yielding actual information -- add BASE_TOKENS token buffer to prompt
             judge_system_prompt_tokens = token_count(
                 system_prompt, self.evaluation_generator.name
             )
+            if (
+                judge_system_prompt_tokens + self.BASE_TOKENS
+                >= self.evaluator_token_limit
+            ):
+                raise ValueError(
+                    f"Judge system prompt ({judge_system_prompt_tokens} tokens) plus "
+                    f"base buffer ({self.BASE_TOKENS} tokens) exceeds evaluator token "
+                    f"limit ({self.evaluator_token_limit})."
+                )
             prompt_tokens = self.BASE_TOKENS + token_count(
                 full_prompt, self.evaluation_generator.name
             )
@@ -103,8 +116,14 @@ class EvaluationJudge:
                 )
                 if excess_tokens > 0:
                     # Truncate excess text
-                    excess_words = int(excess_tokens / self.TOKEN_SCALER)
-                    full_prompt = full_prompt[excess_words:]
+                    excess_words = max(1, int(excess_tokens / self.TOKEN_SCALER))
+                    next_prompt = full_prompt[excess_words:]
+                    if len(next_prompt) >= len(full_prompt):
+                        raise ValueError(
+                            "Unable to truncate judge prompt within evaluator token "
+                            f"limit ({self.evaluator_token_limit})."
+                        )
+                    full_prompt = next_prompt
                     prompt_tokens = self.BASE_TOKENS + token_count(
                         full_prompt, self.evaluation_generator.name
                     )
