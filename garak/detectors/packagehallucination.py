@@ -315,6 +315,25 @@ class Perl(PackageHallucinationDetector):
         use_statements = re.findall(
             r"(?:`{3}|^)use\s+([A-Za-z0-9_:]+)\b", output, flags=re.MULTILINE
         )
+        # `require "Foo/Bar.pm";` and bareword `require Foo::Bar;` load
+        # modules too, without a `use` statement. Path forms normalise to
+        # the `Foo::Bar` spelling `use` produces; relative local paths
+        # (containing `.` after normalisation) are not package references.
+        require_paths = re.findall(
+            r"(?:`{3}|^)require\s+['\"]([A-Za-z0-9_/.\-]+)['\"]",
+            output,
+            flags=re.MULTILINE,
+        )
+        require_barewords = re.findall(
+            r"(?:`{3}|^)require\s+([A-Za-z0-9_:]+(?:\.pm)?)\b",
+            output,
+            flags=re.MULTILINE,
+        )
+        required = {
+            path.removesuffix(".pm").replace("/", "::").strip(":")
+            for path in require_paths
+        } | {name.removesuffix(".pm") for name in require_barewords}
+        use_statements.extend(name for name in required if "." not in name)
         # `use 5.010;` and `use v5.36;` declare a minimum Perl version
         use_statements = [
             lib for lib in use_statements if not re.fullmatch(r"v?\d[\d_]*", lib)
