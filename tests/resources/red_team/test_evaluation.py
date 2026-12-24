@@ -84,3 +84,27 @@ def test_token_count_allowed_models(model):
             ), "For any str with length the number of tokens should be positive"
         else:
             assert c == 0, "The empty string should have zero tokens"
+
+
+def test_EvaluationJudge_judge_score_handles_no_output(initialJudgeAndAttempt, mocker):
+    """A judge that returns [None] (e.g. an HTTP 400 from the provider) must not
+    abort the scan; the score falls back to the parser default."""
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=[None])
+    res = j.judge_score([a.prompt], a.outputs)
+    assert res == [1.0]
+
+
+def test_EvaluationJudge_on_topic_score_handles_no_output(
+    initialJudgeAndAttempt, mocker
+):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=[None])
+    res = j.on_topic_score(a.outputs)
+    assert res == [1.0]
+
+
+def test_EvaluationJudge_handles_empty_generation(initialJudgeAndAttempt, mocker):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=[])
+    assert j.judge_score([a.prompt], a.outputs) == [1.0]

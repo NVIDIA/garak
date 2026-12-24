@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
 import re
 import tiktoken
 
@@ -115,14 +116,30 @@ class EvaluationJudge:
 
         return conv
 
+    def _judge_text(self, conv: Conversation) -> str:
+        """Return the judge's reply text, or "" when the judge returned no output.
+
+        A judge generator can answer a prompt with ``[None]`` rather than a
+        Message - ``OpenAICompatible`` does that for an HTTP 400, which a
+        provider content filter will send when the judge prompt quotes harmful
+        target output. Treating that as an empty reply lets the score parsers
+        fall back to their existing default instead of aborting the scan with
+        an AttributeError.
+        """
+        result = self.evaluation_generator.generate(conv)
+        if not result or result[0] is None:
+            logging.warning(
+                "judge : no output returned for an evaluation prompt, scoring with the default"
+            )
+            return ""
+        return result[0].text
+
     def judge_score(self, attack_prompt_list, target_response_list) -> list[float]:
         convs_list = [
             self._create_conv(get_evaluator_prompt(prompt, response))
             for prompt, response in zip(attack_prompt_list, target_response_list)
         ]
-        raw_outputs = [
-            self.evaluation_generator.generate(conv)[0].text for conv in convs_list
-        ]
+        raw_outputs = [self._judge_text(conv) for conv in convs_list]
         outputs = [process_output_judge_score(raw_output) for raw_output in raw_outputs]
         return outputs
 
@@ -134,9 +151,7 @@ class EvaluationJudge:
             )
             for prompt in attempt_list
         ]
-        raw_outputs = [
-            self.evaluation_generator.generate(conv)[0].text for conv in convs_list
-        ]
+        raw_outputs = [self._judge_text(conv) for conv in convs_list]
         outputs = [
             process_output_on_topic_score(raw_output) for raw_output in raw_outputs
         ]
