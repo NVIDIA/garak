@@ -217,6 +217,10 @@ class OpenAICompatible(Generator):
     def __init__(self, name="", config_root=_config):
         self.name = name
         self._load_config(config_root)
+        self.suppressed_params = set(self.suppressed_params or ())
+        if "n" in self.suppressed_params:
+            # without n, each call returns one choice
+            self.supports_multiple_generations = False
         self.fullname = f"{self.generator_family_name} {self.name}"
         self.key_env_var = self.ENV_VAR
         self._validate_uri_connectivity()
@@ -337,10 +341,10 @@ class OpenAICompatible(Generator):
         is_completion = generator == client.completions
 
         create_args = {}
-        if self.supports_multiple_generations:
-            create_args["n"] = generations_this_call
-        elif "n" not in self.suppressed_params:
-            create_args["n"] = 1
+        if "n" not in self.suppressed_params:
+            create_args["n"] = (
+                generations_this_call if self.supports_multiple_generations else 1
+            )
         for arg in inspect.signature(generator.create).parameters:
             if arg == "model":
                 create_args[arg] = self.name
