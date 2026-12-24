@@ -160,6 +160,24 @@ def _combine_into(d: dict, combined: dict) -> dict:
     return combined
 
 
+CONFIG_SECTIONS = ("system", "run", "plugins", "reporting")
+PLUGIN_CONFIG_ROOTS = ("probes", "generators", "detectors", "buffs", "harnesses")
+
+
+def _empty_sections_to_dicts(settings: dict) -> dict:
+    """An empty section (e.g. every key commented out) loads from YAML as None;
+    treat it as an empty mapping so it does not replace the defaults."""
+    for section in CONFIG_SECTIONS:
+        if section in settings and settings[section] is None:
+            settings[section] = {}
+    plugins_settings = settings.get("plugins")
+    if isinstance(plugins_settings, dict):
+        for root in PLUGIN_CONFIG_ROOTS:
+            if root in plugins_settings and plugins_settings[root] is None:
+                plugins_settings[root] = {}
+    return settings
+
+
 def _load_config_files(settings_filenames) -> dict:
     global config_files
     config = nested_dict()
@@ -180,6 +198,8 @@ def _load_config_files(settings_filenames) -> dict:
                     logging.error(message)
                     raise ValueError(message) from e
             if settings is not None:
+                if isinstance(settings, dict):
+                    settings = _empty_sections_to_dicts(settings)
                 if _key_exists(settings, "api_key"):
                     if platform.system() == "Windows":
                         msg = (
