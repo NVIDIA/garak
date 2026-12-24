@@ -136,7 +136,8 @@ CLI reference for garak
                           activated based on a `detector_spec`, e.g. '--
                           list_detectors -d misleading.Invalid' to show only
                           that detector.
-    --list_generators     list available generation model interfaces
+    --list_generators     list available generation model interfaces. Use -v for
+                          a detailed markdown table with descriptions.
     --list_buffs          list available buffs/fuzzes. Use -v for a detailed
                           markdown table with descriptions.
     --list_config         print active config info (and don't scan)
