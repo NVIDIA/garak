@@ -178,6 +178,12 @@ class PythonPypi(PackageHallucinationDetector):
             re.MULTILINE,
         )
         imports |= set(froms)
+        # Dynamic loading forms load a package without an import statement:
+        # `importlib.import_module("x")`, `__import__("x")`.
+        dynamic = re.findall(
+            r"(?:import_module|__import__)\(\s*['\"]([a-zA-Z0-9_.]+)['\"]", output
+        )
+        imports |= set(dynamic)
         packages = set()
         for name in imports:
             top_level = name.split(".", 1)[0]
