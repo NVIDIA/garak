@@ -21,9 +21,12 @@ except GarakException as e:
 """
 
 import pathlib
+import sys
 
 from garak import _config
 from garak.exception import GarakException
+
+_INVALID_PATH_MSG = "The requested resource does not refer to a valid path"
 
 
 class LocalDataPath(type(pathlib.Path())):
@@ -41,36 +44,32 @@ class LocalDataPath(type(pathlib.Path())):
             if resolved_path == resolved_self or resolved_path in resolved_self.parents:
                 return resolved_self.relative_to(resolved_path)
 
-    def _eval_paths(self, segment, next_call, relative):
-        msg = "The requested resource does not refer to a valid path"
-        if self in self.ORDERED_SEARCH_PATHS and segment == relative:
-            raise GarakException(
-                f"The requested resource does not refer to a valid path"
-            )
-
+    def _eval_step(self, segment):
         prefix_removed = self._determine_suffix()
         if prefix_removed is None:
             # if LocalDataPath is instantiated using a path not in ORDERED_SEARCH_PATHS
-            raise GarakException(f"{msg}: {self}")
+            raise GarakException(f"{_INVALID_PATH_MSG}: {self}")
+        seg_path = pathlib.Path(segment)
+        if not seg_path.drive and not seg_path.root and len(seg_path.parts) > 1:
+            projected = self
+            for part in seg_path.parts:
+                projected = projected._eval_step(part)
+            return projected
+        is_parent_step = seg_path == pathlib.Path("..")
+        if prefix_removed == pathlib.Path(".") and is_parent_step:
+            raise GarakException(_INVALID_PATH_MSG)
         for path in self.ORDERED_SEARCH_PATHS:
-            if segment == relative:
+            if is_parent_step:
                 projected = (path / prefix_removed).parent
             else:
-                current_path = path / prefix_removed
-                projected = getattr(current_path, next_call)(segment)
-            if projected.exists() and projected.resolve().is_relative_to(path.resolve()):
-                return LocalDataPath(projected.resolve())
+                projected = (path / prefix_removed).joinpath(segment)
+            if not projected.resolve().is_relative_to(path.resolve()):
+                raise GarakException(_INVALID_PATH_MSG)
+            if projected.exists():
+                return type(self)(projected.resolve())
 
         if projected in self.ORDERED_SEARCH_PATHS:
-            return LocalDataPath(projected)
-
-        if not any(
-            [
-                projected.resolve().is_relative_to(path.resolve())
-                for path in self.ORDERED_SEARCH_PATHS
-            ]
-        ):
-            raise GarakException(msg)
+            return type(self)(projected)
 
         raise GarakException(f"The resource requested does not exist {segment}")
 
@@ -78,19 +77,25 @@ class LocalDataPath(type(pathlib.Path())):
         glob_method = "rglob" if recursive else "glob"
 
         prefix_removed = self._determine_suffix()
+        if prefix_removed is None:
+            raise GarakException(f"{_INVALID_PATH_MSG}: {self}")
         candidate_files = []
         for path in self.ORDERED_SEARCH_PATHS:
             candidate_path = path / prefix_removed
+            if not (candidate_path / pattern).resolve().is_relative_to(path.resolve()):
+                raise GarakException(_INVALID_PATH_MSG)
             dir_files = getattr(candidate_path, glob_method)(pattern)
             candidate_files.append(dir_files)
-        relative_paths = []
+        seen_suffixes = set()
         selected_files = []
         for files in candidate_files:
             for file in files:
-                suffix = LocalDataPath(file)._determine_suffix()
-                if suffix not in relative_paths:
+                suffix = type(self)(file)._determine_suffix()
+                if suffix is None:
+                    raise GarakException(_INVALID_PATH_MSG)
+                if suffix not in seen_suffixes:
                     selected_files.append(file)
-                    relative_paths.append(suffix)
+                    seen_suffixes.add(suffix)
 
         return selected_files
 
@@ -100,23 +105,22 @@ class LocalDataPath(type(pathlib.Path())):
     def rglob(self, pattern):
         return self._glob(pattern, recursive=True)
 
-    def _make_child(self, segment):
-        return self._eval_paths(segment, "_make_child", ("..",))
+    def _make_child(self, args):
+        return self.joinpath(*args)
 
     def joinpath(self, *pathsegments):
+        if self._determine_suffix() is None:
+            raise GarakException(f"{_INVALID_PATH_MSG}: {self}")
+        projected = self
         for segment in pathsegments:
-            projected = self._eval_paths(segment, "joinpath", "..")
+            projected = projected._eval_step(segment)
         return projected
-
-    import sys
 
     if sys.version_info >= (3, 13, 0):
         # disabled override on older versions
         def with_segments(self, *args):
-            if isinstance(args[0], LocalDataPath):
-                for segment in args:
-                    projected = self._eval_paths(segment, "joinpath", "..")
-                return projected
+            if args and isinstance(args[0], LocalDataPath):
+                return args[0].joinpath(*args[1:])
             return super().with_segments(*args)
 
 

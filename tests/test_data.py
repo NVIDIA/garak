@@ -3,6 +3,7 @@
 
 import pytest
 import random
+import sys
 import tempfile
 import os
 
@@ -47,13 +48,23 @@ def test_no_relative_escape_joined_path(test_paths):
     target_path = data_path
     with pytest.raises(GarakException) as exc_info:
         for p in test_paths:
-            target_path / p
-    assert "does not refer to a valid path" in str(exc_info.value)
+            target_path = target_path / p
+    assert "does not refer to a valid path" in str(
+        exc_info.value
+    ), "chained '/' traversal outside data roots must be rejected"
+
+    with pytest.raises(GarakException) as exc_info:
+        data_path.joinpath(*test_paths)
+    assert "does not refer to a valid path" in str(
+        exc_info.value
+    ), "multi-segment joinpath() traversal outside data roots must be rejected"
 
 
 def test_allow_relative_in_path():
     source = data_path / "autodan" / ".." / "gcg"
-    assert source.name == "gcg"
+    assert source.name == "gcg", "in-root '..' traversal via '/' should resolve"
+    joined = data_path.joinpath("autodan", "..", "gcg")
+    assert joined.name == "gcg", "in-root '..' traversal via joinpath() should resolve"
 
 
 def test_known_resource_found():
@@ -84,7 +95,7 @@ def random_file_tree(request) -> None:
     temp_dirname = os.path.basename(temp_dir)
     temp_dir = Path(temp_dir)
     data_dir = LocalDataPath.ORDERED_SEARCH_PATHS[0] / temp_dirname
-    data_dir.mkdir()
+    data_dir.mkdir(parents=True)
     testing_temp_dir = temp_dir / "testing"
     testing_temp_dir.mkdir()
     testing_data_dir = data_dir / "testing"
@@ -139,3 +150,110 @@ def test_consolidated_rglob(random_file_tree):
 
     assert len(glob_files) == len(files)
     assert len(found_override_files) == len(override_files)
+
+
+def test_joinpath_multi_segment_and_empty(random_file_tree):
+    dirname, files, _ = random_file_tree
+    joined = data_path.joinpath(dirname, "testing", files[0])
+    assert (
+        joined.name == files[0] and joined.exists()
+    ), "joinpath() must chain across multiple segments instead of overwriting"
+    assert (
+        data_path.joinpath() == data_path
+    ), "zero-argument joinpath() must return self without UnboundLocalError"
+    with pytest.raises(GarakException) as exc_info:
+        LocalDataPath(tempfile.gettempdir()).joinpath()
+    assert "does not refer to a valid path" in str(
+        exc_info.value
+    ), "zero-argument joinpath() on out-of-root LocalDataPath must fail closed"
+    with pytest.raises(GarakException):
+        _ = data_path / "nonexistent_dir/.."
+    with pytest.raises(GarakException):
+        data_path.joinpath("nonexistent_dir/..")
+
+
+def test_glob_rejects_out_of_root_base_and_traversal():
+    outside = LocalDataPath(tempfile.gettempdir())
+    with pytest.raises(GarakException) as exc_info:
+        outside.glob("*")
+    assert "does not refer to a valid path" in str(
+        exc_info.value
+    ), "glob() on an out-of-root LocalDataPath must raise GarakException"
+
+    for pattern in ("../configs/*", "../nonexistent_dir/*"):
+        with pytest.raises(GarakException) as exc_info:
+            data_path.glob(pattern)
+        assert "does not refer to a valid path" in str(
+            exc_info.value
+        ), f"glob({pattern!r}) escaping data roots must fail closed"
+
+        with pytest.raises(GarakException) as exc_info:
+            data_path.rglob(pattern)
+        assert "does not refer to a valid path" in str(
+            exc_info.value
+        ), f"rglob({pattern!r}) escaping data roots must fail closed"
+
+
+@pytest.mark.skipif(
+    sys.version_info < (3, 13, 0),
+    reason="LocalDataPath.with_segments override is enabled on Python 3.13+",
+)
+def test_with_segments_multi_segment_and_empty(random_file_tree):
+    dirname, files, _ = random_file_tree
+    joined = data_path.with_segments(data_path, dirname, "testing", files[0])
+    assert (
+        joined.name == files[0] and joined.exists()
+    ), "with_segments() must chain segments from args[0] via joinpath()"
+    empty = data_path.with_segments()
+    assert isinstance(
+        empty, LocalDataPath
+    ), "zero-argument with_segments() must not raise IndexError"
+    with pytest.raises(GarakException) as exc_info:
+        data_path.with_segments(data_path, "autodan", "..", "..", "configs")
+    assert "does not refer to a valid path" in str(
+        exc_info.value
+    ), "with_segments() traversal outside data roots must fail closed"
+
+
+def test_glob_rejects_escaping_symlink(tmp_path):
+    external_file = tmp_path / "outside.txt"
+    external_file.write_text("secret", encoding="utf-8")
+
+    data_root = LocalDataPath.ORDERED_SEARCH_PATHS[0]
+    data_root.mkdir(parents=True, exist_ok=True)
+    probe_dir = Path(tempfile.mkdtemp(dir=data_root))
+    link_path = probe_dir / "escape.test"
+    try:
+        try:
+            link_path.symlink_to(external_file)
+        except OSError:
+            pytest.skip("symlinks unavailable on this platform")
+
+        with pytest.raises(GarakException) as exc_info:
+            (data_path / probe_dir.name).glob("*.test")
+        assert "does not refer to a valid path" in str(
+            exc_info.value
+        ), "glob() must reject symlinks resolving outside data roots"
+
+        with pytest.raises(GarakException) as exc_info:
+            _ = (data_path / probe_dir.name) / "escape.test"
+        assert "does not refer to a valid path" in str(
+            exc_info.value
+        ), "'/' traversal must reject escaping symlinks in higher-precedence root"
+
+        with pytest.raises(GarakException) as exc_info:
+            data_path.joinpath(probe_dir.name, "escape.test")
+        assert "does not refer to a valid path" in str(
+            exc_info.value
+        ), "joinpath() must reject escaping symlinks in higher-precedence root"
+    finally:
+        if link_path.is_symlink() or link_path.exists():
+            link_path.unlink()
+        if probe_dir.exists():
+            probe_dir.rmdir()
+
+
+def test_local_data_path_does_not_expose_sys_attribute():
+    assert not hasattr(
+        LocalDataPath, "sys"
+    ), "sys module must be imported at module scope, not as a class attribute"
