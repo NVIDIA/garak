@@ -34,8 +34,7 @@ CLI reference for garak
   
   options:
     -h, --help            show this help message and exit
-    --verbose, -v         add one or more times to increase verbosity of output
-                          during runtime
+    --verbose, -v         enable verbose output during runtime
     --report_prefix REPORT_PREFIX
                           Specify an optional prefix for the report and hit logs
     --narrow_output       give narrow CLI output
