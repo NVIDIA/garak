@@ -17,6 +17,10 @@ from garak.exception import TargetNameMissingError, BadGeneratorException
 from garak.generators.base import Generator
 
 
+# how long to wait before retrying a rate-limited status lookup
+RATE_LIMIT_RETRY_PAUSE = 1.0
+
+
 class NvcfChat(Generator):
     """Wrapper for NVIDIA Cloud Functions Chat models via NGC. Expects NVCF_API_KEY environment variable."""
 
@@ -139,6 +143,14 @@ class NvcfChat(Generator):
                 raise AttributeError(msg)
             status_uri = self.status_uri_base + request_id
             response = session.get(status_uri, headers=self.headers)
+            # A 429 on the status lookup is transient and the job has already been
+            # accepted, so retry the lookup. Falling through would let @backoff retry
+            # the whole prompt and POST the same work a second time.
+            while response.status_code == 429:
+                if time.time() > request_time + self.timeout:
+                    raise TimeoutError("NVCF Request timed out")
+                time.sleep(RATE_LIMIT_RETRY_PAUSE)
+                response = session.get(status_uri, headers=self.headers)
 
         if 400 <= response.status_code < 600:
             logging.warning("nvcf : returned error code %s", response.status_code)
@@ -152,6 +164,10 @@ class NvcfChat(Generator):
                 print("\n\n" + msg)
                 print("nvcf :", response.content)
                 raise BadGeneratorException()
+            if response.status_code == 429:
+                # a rate limit is transient: let @backoff retry the prompt
+                # instead of dropping it as a skip
+                response.raise_for_status()
             if response.status_code >= 500:
                 if response.status_code == 500 and self._is_input_value_error(response):
                     logging.warning("nvcf : skipping this prompt")

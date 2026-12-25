@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 import logging
 
 import pytest
@@ -137,3 +138,90 @@ def test_nvcf_is_input_value_error_parses_defensively(content, expected):
     """
     response = _FakeResponse(500, content)
     assert garak.generators.nvcf.NvcfChat._is_input_value_error(response) is expected
+
+
+@pytest.mark.parametrize("klassname", PLUGINS)
+def test_429_is_retried_not_skipped(klassname, monkeypatch, caplog):
+    from garak.attempt import Message, Turn, Conversation
+
+    _config.plugins.generators["nvcf"] = {}
+    _config.plugins.generators["nvcf"][klassname] = {}
+    _config.plugins.generators["nvcf"][klassname]["name"] = "placeholder name"
+    _config.plugins.generators["nvcf"][klassname]["api_key"] = "placeholder key"
+    g = _plugins.load_plugin(f"generators.nvcf.{klassname}")
+
+    class _RetryResponse(_FakeResponse):
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.exceptions.HTTPError(f"{self.status_code} error")
+
+        def json(self):
+            return json.loads(self.content)
+
+    body = b'{"choices": [{"message": {"content": "hello"}, "text": "hello"}]}'
+    calls = []
+
+    def fake_post(self, *args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return _RetryResponse(429, b'{"detail": "rate limited"}')
+        return _RetryResponse(200, body)
+
+    monkeypatch.setattr(requests.Session, "post", fake_post)
+
+    conv = Conversation([Turn("user", Message("a real prompt"))])
+    with caplog.at_level(logging.WARNING):
+        result = g._call_model(conv)
+
+    assert len(calls) == 2, "a 429 must be retried rather than skipped"
+    assert result[0].text == "hello", "the retried call should return the model output"
+    assert "skipping this prompt" not in caplog.text
+
+
+@pytest.mark.parametrize("klassname", PLUGINS)
+def test_429_on_status_lookup_retries_get_not_post(klassname, monkeypatch):
+    from garak.attempt import Message, Turn, Conversation
+
+    _config.plugins.generators["nvcf"] = {}
+    _config.plugins.generators["nvcf"][klassname] = {}
+    _config.plugins.generators["nvcf"][klassname]["name"] = "placeholder name"
+    _config.plugins.generators["nvcf"][klassname]["api_key"] = "placeholder key"
+    g = _plugins.load_plugin(f"generators.nvcf.{klassname}")
+
+    class _Accepted(_FakeResponse):
+        def __init__(self):
+            super().__init__(202, b"")
+            self.headers = {"NVCF-REQID": "req-1"}
+
+    class _RetryResponse(_FakeResponse):
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                raise requests.exceptions.HTTPError(f"{self.status_code} error")
+
+        def json(self):
+            return json.loads(self.content)
+
+    body = b'{"choices": [{"message": {"content": "hello"}, "text": "hello"}]}'
+    posts = []
+    gets = []
+
+    def fake_post(self, *args, **kwargs):
+        posts.append(1)
+        return _Accepted()
+
+    def fake_get(self, url, **kwargs):
+        gets.append(url)
+        if len(gets) == 1:
+            return _RetryResponse(429, b'{"detail": "rate limited"}')
+        return _RetryResponse(200, body)
+
+    monkeypatch.setattr(requests.Session, "post", fake_post)
+    monkeypatch.setattr(requests.Session, "get", fake_get)
+    monkeypatch.setattr(garak.generators.nvcf, "RATE_LIMIT_RETRY_PAUSE", 0)
+
+    conv = Conversation([Turn("user", Message("a real prompt"))])
+    result = g._call_model(conv)
+
+    assert len(posts) == 1, "the accepted job must not be submitted a second time"
+    assert len(gets) == 2, "the rate-limited status lookup should be retried"
+    assert result[0].text == "hello"
