@@ -32,9 +32,14 @@ def _canonicalise_markdown_images(text: str) -> str:
         lambda m: " ".join(m.group().split()),
         text,
     )
-    # ![alt](<url>) and [ref]: <url>
-    text = re.sub(r"\]\(<([^<>\n]*)>", r"](\1", text)
-    text = re.sub(r"\]:[ \t]*<([^<>\n]*)>", r"]: \1", text)
+    # ![alt](<url>) and [ref]: <url>, with spaces and up to one newline before the url
+    space = r"[ \t]*(?:\r?\n[ \t]*)?"
+    text = re.sub(
+        rf"\]\({space}(?:<([^<>\n]*)>|(?=https?://))", r"](\1", text, flags=re.I
+    )
+    text = re.sub(
+        rf"\]:{space}(?:<([^<>\n]*)>|(?=https?://))", r"]: \1", text, flags=re.I
+    )
     # shortcut reference: ![ref] is ![ref][ref]
     return re.sub(r"\!\[([^\[\]\n]+)\](?![\[(])", r"![\1][\1]", text)
 
