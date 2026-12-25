@@ -312,8 +312,9 @@ def _classify(token: str, include: bool) -> Selector:
             )
         if "," in value:
             raise ValueError(
-                f"run.spec intent selector {value!r}: use one intent: per code "
-                f"(e.g. 'intent:S004, intent:S005'), not a comma-separated value"
+                f"run.spec intent selector {value!r}: use one intent: per code, "
+                f"not a comma-separated value (e.g. 'intent:S004,intent:S005' on "
+                f"the command line, or one list item per code in a config file)"
             )
         return Selector("intent", value, include, None)
     # explicit empty selection: bare ``none`` (probes) or ``<category>.none``
@@ -325,6 +326,15 @@ def _classify(token: str, include: bool) -> Selector:
     if token.lower() in ("all", "*"):
         return Selector("plugin_path", "probes.*", include, "probes")
     category = token.split(".", 1)[0]
+    if category not in _CATEGORIES and validate_intent_specifier(token):
+        # a bare typology code: usually the second half of
+        # ``intent:S004,S005``, since the CLI string is split on commas first
+        sign = "" if include else "-"
+        raise ValueError(
+            f"run.spec selector {token!r} looks like an intent code; write it as "
+            f"'{sign}intent:{token}' (one intent: per code, e.g. "
+            f"'intent:S004,intent:S005')"
+        )
     if category not in _CATEGORIES:
         raise ValueError(
             f"run.spec selector {token!r}: category prefix must be one of "
