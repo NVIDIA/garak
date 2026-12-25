@@ -1396,3 +1396,47 @@ def test_core_config_not_duplicated_in_config_files():
         f"after load_base_config() + load_config(); expected exactly 1. "
         f"See https://github.com/NVIDIA/garak/issues/1249"
     )
+
+
+EMPTY_SECTIONS = ["run", "system", "reporting", "plugins"]
+
+
+@pytest.mark.parametrize("section", EMPTY_SECTIONS)
+def test_empty_config_section_keeps_defaults(section, tmp_path, monkeypatch):
+    """A section whose keys are all commented out loads as None; over a populated
+    base config it must keep the defaults rather than replacing them with None."""
+    monkeypatch.setattr(_config, "config_files", [])
+    core_yaml = str(_config.transient.package_dir / "resources" / "garak.core.yaml")
+    config_file = tmp_path / "empty_section.yaml"
+    config_file.write_text(
+        f"{section}:\n  # all keys commented out\n", encoding="utf-8"
+    )
+
+    loaded = _config._load_config_files([core_yaml, str(config_file)])
+
+    assert isinstance(loaded[section], dict), f"{section} should stay a mapping"
+    assert loaded[section], f"{section} should keep the base defaults, not be empty"
+
+
+def test_null_leaf_override_still_unsets_the_value(tmp_path, monkeypatch):
+    """A null that overrides a leaf means "unset this", so it must survive the
+    empty-section handling."""
+    monkeypatch.setattr(_config, "config_files", [])
+    core_yaml = str(_config.transient.package_dir / "resources" / "garak.core.yaml")
+    config_file = tmp_path / "null_leaf.yaml"
+    config_file.write_text("reporting:\n  hit_at_k: null\n", encoding="utf-8")
+
+    loaded = _config._load_config_files([core_yaml, str(config_file)])
+
+    assert loaded["reporting"]["hit_at_k"] is None
+
+
+def test_base_config_keeps_null_leaves(monkeypatch):
+    """The shipped base config sets null leaves such as reporting.report_prefix;
+    dropping them breaks the CLI, which reads them while building the parser."""
+    monkeypatch.setattr(_config, "config_files", [])
+    core_yaml = str(_config.transient.package_dir / "resources" / "garak.core.yaml")
+
+    loaded = _config._load_config_files([core_yaml])
+
+    assert "report_prefix" in loaded["reporting"]

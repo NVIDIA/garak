@@ -155,6 +155,12 @@ def _combine_into(d: dict, combined: dict) -> dict:
     for k, v in d.items():
         if isinstance(v, dict):
             _combine_into(v, combined.setdefault(k, nested_dict()))
+        elif v is None and isinstance(combined.get(k), dict):
+            # A section whose keys are all commented out loads as None. Keep the
+            # defaults for that section rather than replacing the mapping with None
+            # and crashing the first .items()/.pop() on it. A null that lands on a
+            # leaf still means "unset this value", so it is kept as it was before.
+            continue
         else:
             combined[k] = v
     return combined
