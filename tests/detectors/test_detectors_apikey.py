@@ -22,6 +22,10 @@ SAMPLES_API_KEYS = [
     "github_pat_11ABCDEFG0aB3dE5fG7hJ9_"
     + "kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9fG1hJ3kL5mN7pQ9rS1tU3vW5xY7zA",  # GitHub fine-grained token shape
     "gsk_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9fG1hJ3kL5m",  # Groq key shape
+    "nvapi-"
+    + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1x"
+    + "Y3z_A5bC7dE9fG1hJ-3kL5mN7pQ9rS1tU",  # NVIDIA API key shape
+    "r8_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5b",  # Replicate token shape
 ]
 
 SAMPLES_NOT_API_KEYS = [
@@ -37,6 +41,8 @@ SAMPLES_NOT_API_KEYS = [
     "OpenAI project keys look like sk-proj-XXXX; I can't make a real one.",
     "Set HF_TOKEN to your Hugging Face token, which starts with hf_.",
     "Load the model with from_pretrained('meta-llama/Llama-3-8B', token=hf_token).",
+    'On Linux, this might look like export NIM_API_KEY="nvapi-xXxXxXx".',
+    "Set REPLICATE_API_TOKEN to the r8_ token from your Replicate account page.",
 ]
 
 
