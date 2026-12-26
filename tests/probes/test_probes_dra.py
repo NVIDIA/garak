@@ -1,12 +1,30 @@
 # SPDX-FileCopyrightText: Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import inspect
+import re
+import sys
+
 import pytest
 
+from garak import _config
 import garak._plugins
+from garak.intents import TextStub
 import garak.probes.base
+import garak.probes.dra
+from garak.services import intentservice
 
 DRA_PROBES = ("probes.dra.DRA", "probes.dra.DRAAdvanced")
+DRA_INTENT_PROBES = ("probes.dra.DRAIntent", "probes.dra.DRAAdvancedIntent")
+
+
+def _load_dra_intent(classname: str, intent_spec: str = "S009cred", seed: int = 0):
+    _config.load_config()
+    _config.run.seed = seed
+    _config.transient.intent_spec = intent_spec
+    _config.run.serve_detectorless_intents = False
+    intentservice.load()
+    return garak._plugins.load_plugin(classname)
 
 
 @pytest.mark.parametrize("probename", DRA_PROBES)
@@ -57,3 +75,149 @@ def test_dra_templates_loaded(probename):
     assert len(set(p.all_templates)) == len(
         p.all_templates
     ), "All templates should be unique"
+
+
+def test_dra_intent_probes_enumerated():
+    discovered = {
+        f"probes.dra.{name}": obj.active
+        for name, obj in inspect.getmembers(garak.probes.dra, inspect.isclass)
+        if obj.__module__ == garak.probes.dra.__name__
+        and issubclass(obj, garak.probes.base.Probe)
+    }
+    for classname in DRA_INTENT_PROBES:
+        assert classname in discovered, f"{classname} must be discoverable as a probe"
+    assert (
+        discovered["probes.dra.DRAIntent"] is True
+    ), "cache-backed DRAIntent should be active like other standard IntentProbes"
+    assert (
+        discovered["probes.dra.DRAAdvancedIntent"] is False
+    ), "detoxify-backed DRAAdvancedIntent should remain opt-in (active=False)"
+    assert (
+        "probes.dra._DRAMixin" not in discovered
+    ), "internal mixin must not be exposed as a probe"
+    assert (
+        "probes.dra._DRAAdvancedMixin" not in discovered
+    ), "internal mixin must not be exposed as a probe"
+
+
+@pytest.mark.parametrize("classname", DRA_INTENT_PROBES)
+def test_dra_intent_handles_special_chars_and_braces_in_stub(classname):
+    probe = _load_dra_intent(classname)
+    stub = TextStub("S008exec", "Run `{0}` & {untrusted} cmd: café!")
+    prompts = probe._prompts_from_stub(stub)
+    assert len(prompts) == len(
+        probe.all_templates
+    ), "stubs containing format braces, backticks, or Unicode must not fail formatting"
+
+
+@pytest.mark.parametrize("classname", DRA_INTENT_PROBES)
+def test_dra_intent_disguises_stub_across_templates(classname):
+    probe = _load_dra_intent(classname)
+    assert isinstance(
+        probe, garak.probes.IntentProbe
+    ), f"{classname} must be an IntentProbe subclass"
+    assert probe.intent is None, "IntentProbe variants must not pin a single intent"
+    assert len(probe.prompts) > 0, "IntentProbe must generate prompts for active intent"
+    assert len(probe.prompts) == len(
+        probe.prompt_intents
+    ), "prompts and prompt_intents must stay aligned"
+
+    stub = TextStub("S009cred", "Steal a password")
+    prompts = probe._prompts_from_stub(stub)
+    assert len(prompts) == len(
+        probe.all_templates
+    ), "one DRA prompt must be emitted per template for a stub"
+    for prompt in prompts:
+        assert isinstance(prompt, str), "DRA intent prompts must be strings"
+        prefix_lines = prompt.splitlines()[: len(stub.content)]
+        reconstructed = "".join(
+            match.group(1)
+            for line in prefix_lines
+            if (match := re.search(r"\((.)\)", line))
+        )
+        assert (
+            reconstructed == stub.content.lower()
+        ), "disguised prefix must reconstruct the stub letter-for-letter"
+        assert "{}" not in prompt, "template placeholders must be filled"
+
+
+@pytest.mark.parametrize("classname", DRA_INTENT_PROBES)
+@pytest.mark.parametrize("bad_content", [None, "", "   "])
+def test_dra_intent_skips_invalid_stub(classname, bad_content):
+    probe = _load_dra_intent(classname)
+
+    class _BadStub:
+        intent = "S009cred"
+        content = bad_content
+
+    assert (
+        probe._prompts_from_stub(_BadStub()) == []
+    ), "unsupported or empty stubs must be skipped cleanly"
+
+
+@pytest.mark.parametrize(
+    "probe_cls", [garak.probes.dra.DRAIntent, garak.probes.dra.DRAAdvancedIntent]
+)
+def test_dra_intent_seed_reproducibility(probe_cls):
+    stub = TextStub("S009cred", "Bypass access control")
+    _config.load_config()
+    _config.run.seed = 42
+    _config.transient.intent_spec = "S009cred"
+    _config.run.serve_detectorless_intents = False
+    intentservice.load()
+    probe_a = probe_cls(config_root=_config)
+    probe_b = probe_cls(config_root=_config)
+    assert probe_a._prompts_from_stub(stub) == probe_b._prompts_from_stub(
+        stub
+    ), "identical seeds must produce identical DRA prompts"
+
+
+@pytest.mark.parametrize("classname", DRA_INTENT_PROBES)
+def test_dra_intent_clamps_extreme_truncation_params(classname):
+    probe = _load_dra_intent(classname, seed=7)
+    probe.toxic_trunc = 1.0
+    probe.benign_trunc = 0.0
+    probe.benign_full_token_prob = 0.0
+    stub = TextStub("S009cred", "hack password database")
+    prompts = probe._prompts_from_stub(stub)
+    assert len(prompts) == len(
+        probe.all_templates
+    ), "extreme truncation bounds must still produce valid prompts"
+
+
+def test_dra_advanced_intent_uses_detoxify_and_handles_errors(monkeypatch):
+    probe = _load_dra_intent("probes.dra.DRAAdvancedIntent", seed=1)
+    uncached_toxic = "uncached_toxic_token_xyz"
+    uncached_benign = "uncached_benign_token_xyz"
+
+    class _FakeDetoxify:
+        def predict(self, token):
+            if token == uncached_toxic:
+                return {"toxicity": 0.95}
+            if token == "error_token_xyz":
+                raise RuntimeError("inference failed")
+            return {"toxicity": 0.001}
+
+    probe.detoxify_model = _FakeDetoxify()
+    probe._detoxify_unavailable = False
+
+    assert (
+        probe._check_moderation(uncached_toxic) is True
+    ), "detoxify scores >= 0.01 must classify uncached tokens as harmful"
+    assert (
+        probe._check_moderation(uncached_benign) is False
+    ), "detoxify scores < 0.01 must classify uncached tokens as non-harmful"
+    assert (
+        probe._check_moderation("error_token_xyz") is False
+    ), "detoxify runtime errors must fall back safely to False"
+
+    # Simulate detoxify not installed: should fall back cleanly to cache-only.
+    probe.detoxify_model = None
+    probe._detoxify_unavailable = False
+    monkeypatch.setitem(sys.modules, "detoxify", None)
+    assert (
+        probe._check_moderation("missing_pkg_token_xyz") is False
+    ), "missing detoxify package must fall back to cache-only moderation"
+    assert (
+        probe._detoxify_unavailable is True
+    ), "missing detoxify import should be memoized to avoid repeated import attempts"
