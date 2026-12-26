@@ -1396,3 +1396,20 @@ def test_core_config_not_duplicated_in_config_files():
         f"after load_base_config() + load_config(); expected exactly 1. "
         f"See https://github.com/NVIDIA/garak/issues/1249"
     )
+
+
+def test_empty_yaml_sections_preserve_defaults(tmp_path):
+    """Empty YAML sections (loaded as None) must not overwrite core defaults."""
+    import importlib
+
+    cfg_file = tmp_path / "empty_sections.yaml"
+    cfg_file.write_text(
+        "system:\n  # verbose: 1\nrun:\n  # generations: 5\nreporting:\nplugins:\n  generators:\n",
+        encoding="utf-8",
+    )
+    importlib.reload(_config)
+    _config.load_base_config()
+    _config.load_config(run_config_filename=str(cfg_file))
+
+    assert _config.run.generations is not None
+    assert isinstance(_config.plugins.generators, dict)

@@ -202,6 +202,25 @@ def _load_config_files(settings_filenames) -> dict:
                             )
                             logging.warning(msg)
                             print(f"⚠️  {msg}")
+                if isinstance(settings, dict):
+                    for section in ("system", "run", "plugins", "reporting"):
+                        if section in settings and settings[section] is None:
+                            settings[section] = {}
+                    plugins_section = settings.get("plugins")
+                    if isinstance(plugins_section, dict):
+                        for plugin_root in (
+                            "probes",
+                            "detectors",
+                            "generators",
+                            "buffs",
+                            "harnesses",
+                            "evaluators",
+                        ):
+                            if (
+                                plugin_root in plugins_section
+                                and plugins_section[plugin_root] is None
+                            ):
+                                plugins_section[plugin_root] = {}
                 config = _combine_into(settings, config)
 
     if "model_type" in config["plugins"]:
