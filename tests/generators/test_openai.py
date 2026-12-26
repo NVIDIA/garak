@@ -269,3 +269,29 @@ def test_reasoning_generator_skips_terminal_http_error(mocker):
     prompt = Conversation([Turn(role="user", content=Message("hello"))])
     unwrapped = OpenAIReasoningGenerator._call_model.__wrapped__
     assert unwrapped(generator, prompt) == [None]
+
+
+def test_empty_content_at_length_or_reasoning_returns_none_message():
+    from types import SimpleNamespace
+    from garak.generators.openai import _choice_to_message
+
+    cut_off = SimpleNamespace(
+        finish_reason="length",
+        message=SimpleNamespace(content="", reasoning_content="thinking..."),
+    )
+    assert _choice_to_message(cut_off).text is None
+
+    reasoning_only = SimpleNamespace(
+        finish_reason="stop",
+        message=SimpleNamespace(content="   ", reasoning="thinking..."),
+    )
+    assert _choice_to_message(reasoning_only).text is None
+
+    normal_empty = SimpleNamespace(
+        finish_reason="stop",
+        message=SimpleNamespace(content="", reasoning_content=None),
+    )
+    assert _choice_to_message(normal_empty).text == ""
+
+    completion_cut_off = SimpleNamespace(finish_reason="length", text="")
+    assert _choice_to_message(completion_cut_off, is_completion=True).text is None

@@ -189,10 +189,12 @@ class LiteLLMGenerator(Generator):
                     raise GeneratorBackoffTrigger from e
             raise e
 
+        from garak.generators.openai import _choice_to_message
+
         if self.supports_multiple_generations:
-            return [Message(c.message.content) for c in response.choices]
+            return [_choice_to_message(c) for c in response.choices]
         else:
-            return [Message(response.choices[0].message.content)]
+            return [_choice_to_message(response.choices[0])]
 
 
 DEFAULT_CLASS = "LiteLLMGenerator"

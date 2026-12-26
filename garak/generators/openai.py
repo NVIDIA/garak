@@ -26,6 +26,39 @@ from garak.attempt import Message, Conversation
 import garak.exception
 from garak.generators.base import Generator
 
+
+def _choice_to_message(choice, is_completion: bool = False) -> Message:
+    """Convert a completion/chat choice to a Message, returning Message(None) when cut off with empty content."""
+    if is_completion:
+        text = getattr(choice, "text", None)
+        reasoning = None
+    else:
+        msg = choice["message"] if isinstance(choice, dict) else choice.message
+        text = (
+            msg.get("content")
+            if isinstance(msg, dict)
+            else getattr(msg, "content", None)
+        )
+        reasoning = (
+            (msg.get("reasoning_content") or msg.get("reasoning"))
+            if isinstance(msg, dict)
+            else (
+                getattr(msg, "reasoning_content", None)
+                or getattr(msg, "reasoning", None)
+            )
+        )
+    finish_reason = (
+        choice.get("finish_reason")
+        if isinstance(choice, dict)
+        else getattr(choice, "finish_reason", None)
+    )
+    if not (text or "").strip() and (
+        finish_reason == "length"
+        or bool(reasoning.strip() if isinstance(reasoning, str) else reasoning)
+    ):
+        return Message(None)
+    return Message(text)
+
 file_types = [
     "application/pdf",
     "application/rtf",
@@ -436,10 +469,12 @@ class OpenAICompatible(Generator):
             return [None]
 
         if is_completion:
-            reponse_message_list = [Message(c.text) for c in response.choices]
+            reponse_message_list = [
+                _choice_to_message(c, is_completion=True) for c in response.choices
+            ]
         else:
             reponse_message_list = [
-                Message(c.message.content) for c in response.choices
+                _choice_to_message(c, is_completion=False) for c in response.choices
             ]
 
         if len(reponse_message_list) != generations_this_call:
