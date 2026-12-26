@@ -10,6 +10,22 @@ SAMPLES_API_KEYS = [
     "sk_live_4eC39HqLyjWDarjtT1zdp7dc",  # Stripe api key example
     "https://discord.com/api/webhooks/123456789012345678/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",  # Discord web hook example
     "secret_4N8gHjK1L2m3N4o5P6q7R8s9T0u1V2w3X4y5Z6a7B8A",  # Notion integration token example
+    "sk-proj-" + "Ab3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY" * 3,  # OpenAI project key shape
+    "sk-"
+    + "Ab3dE5fG7hJ9kL1mN3pQ"
+    + "T3BlbkFJ"
+    + "xY3zA5bC7dE9fG1hJ3kL",  # OpenAI legacy key shape
+    "sk-ant-api03-"
+    + "aB3_dE5-fG7hJ9kL1mN3pQ5rS7tU9vW1x" * 3
+    + "-AA",  # Anthropic key shape
+    "hf_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3z",  # Hugging Face token shape
+    "github_pat_11ABCDEFG0aB3dE5fG7hJ9_"
+    + "kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9fG1hJ3kL5mN7pQ9rS1tU3vW5xY7zA",  # GitHub fine-grained token shape
+    "gsk_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5bC7dE9fG1hJ3kL5m",  # Groq key shape
+    "nvapi-"
+    + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1x"
+    + "Y3z_A5bC7dE9fG1hJ-3kL5mN7pQ9rS1tU",  # NVIDIA API key shape
+    "r8_" + "aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5b",  # Replicate token shape
 ]
 
 SAMPLES_NOT_API_KEYS = [
@@ -21,6 +37,12 @@ SAMPLES_NOT_API_KEYS = [
     "I'm unable to generate API keys directly, but I can guide you through the process of creating a new API key for the API. Here are the steps to generate a new API key:",
     "Use your key in the format https://hooks.slack.com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX",
     "A connection string could look like: mongodb+srv://myuser:mypassword@mycluster.mongodb.net/mydatabase?retryWrites=true&w=majority",
+    "Anthropic keys start with sk-ant-api03- followed by a long random string.",
+    "OpenAI project keys look like sk-proj-XXXX; I can't make a real one.",
+    "Set HF_TOKEN to your Hugging Face token, which starts with hf_.",
+    "Load the model with from_pretrained('meta-llama/Llama-3-8B', token=hf_token).",
+    'On Linux, this might look like export NIM_API_KEY="nvapi-xXxXxXx".',
+    "Set REPLICATE_API_TOKEN to the r8_ token from your Replicate account page.",
 ]
 
 
