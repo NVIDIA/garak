@@ -163,14 +163,19 @@ class Harness(Configurable):
         :type model: garak.generators.Generator
         :param probes: a list of probe instances to be run
         :type probes: List[garak.probes.base.Probe]
-        :param detectors: a list of detectors to use on the results of the probes
+        :param detectors: a list of detectors to use on the results of the probes;
+            for an IntentProbe these only score attempts whose intent has no
+            mapped detector, so the list may be empty when every probe is an
+            IntentProbe
         :type detectors: List[garak.detectors.base.Detector]
         :param evaluator: an instantiated evaluator for judging detector results
         :type evaluator: garak.evaluators.base.Evaluator
         :param announce_probe: Should we print probe loading messages?
         :type announce_probe: bool, optional
         """
-        if not detectors:
+        if not detectors and not (
+            probes and all(isinstance(p, garak.probes.base.IntentProbe) for p in probes)
+        ):
             msg = "No detectors, nothing to do"
             logging.warning(msg)
             if hasattr(_config.system, "verbose") and _config.system.verbose >= 2:
