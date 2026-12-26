@@ -778,10 +778,12 @@ def main(arguments=None) -> int:
                 raise ValueError(message)
 
             # detectors are not part of run.spec; resolve via the legacy spec surface
-            detector_names, detector_rejected = _config.parse_plugin_spec(
-                _config.plugins.detector_spec, "detectors"
+            detector_names, detector_rejected, detector_inactive = (
+                _config.parse_plugin_spec(
+                    _config.plugins.detector_spec, "detectors", return_inactive=True
+                )
             )
-            _check_selection(detector_rejected, "detectors")
+            _check_selection(detector_rejected, "detectors", detector_inactive)
 
             parsed_specs = {
                 "probe": resolved.probes,

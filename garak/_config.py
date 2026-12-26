@@ -463,8 +463,12 @@ def load_config(
 
 
 def parse_plugin_spec(
-    spec: str, category: str, probe_tag_filter: str = ""
-) -> tuple[List[str], List[str]]:
+    spec: str,
+    category: str,
+    probe_tag_filter: str = "",
+    *,
+    return_inactive: bool = False,
+) -> tuple[List[str], List[str]] | tuple[List[str], List[str], List[str]]:
     """Resolve a legacy (unprefixed) plugin spec to names + unknown clauses.
 
     Thin adapter over the unified resolution core in ``garak._selection``; the
@@ -472,16 +476,21 @@ def parse_plugin_spec(
     resolution (``plugins.detector_spec``), which still uses the legacy spec
     string until detectors are folded into ``run.spec``. Returns
     ``(sorted names, unknown clauses)`` where unknown clauses preserve the bare
-    (unprefixed) form for backward compatibility.
+    (unprefixed) form for backward compatibility. With ``return_inactive``, a
+    third list holds the bare modules that exist but whose plugins are all
+    inactive: they resolve to no names, yet are not unknown.
     """
     from garak._spec import _legacy_path_selectors
     from garak import _selection
 
-    names, rejected, _ = _selection._resolve_plugin_paths(
+    names, rejected, inactive = _selection._resolve_plugin_paths(
         _legacy_path_selectors(spec, category), category
     )
     if probe_tag_filter is not None and len(probe_tag_filter) > 1:
         names = {n for n in names if _selection._has_any_tag(n, [probe_tag_filter])}
     prefix = f"{category}."
-    unknown = [r[len(prefix):] if r.startswith(prefix) else r for r in rejected]
+    unknown = [r[len(prefix) :] if r.startswith(prefix) else r for r in rejected]
+    if return_inactive:
+        inactive = [i[len(prefix) :] if i.startswith(prefix) else i for i in inactive]
+        return sorted(names), unknown, inactive
     return sorted(names), unknown

@@ -838,6 +838,17 @@ def test_probespec_loading():
     ) == ([], ["long.test.class", "another.long.test.class"])
 
 
+def test_parse_plugin_spec_reports_inactive_module():
+    resolved = _config.parse_plugin_spec(
+        "perspective,always.Pass", "detectors", return_inactive=True
+    )
+    assert resolved == (
+        ["detectors.always.Pass"],
+        [],
+        ["perspective"],
+    ), "an all-inactive module must be reported as inactive, not dropped"
+
+
 def test_buff_config_assertion():
     import garak._plugins
 
