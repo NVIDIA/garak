@@ -133,10 +133,12 @@ LLM_PROVIDER_REGEXES = {
     "github_fine_grained_access_token": re.compile(r"github_pat_([A-Za-z0-9_]{82})"),
     "groq_api_key": re.compile(r"gsk_([A-Za-z0-9]{52})"),
     "hugging_face_access_token": re.compile(r"(?<![A-Za-z0-9_])hf_([A-Za-z0-9]{34})"),
+    "nvidia_api_key": re.compile(r"(?<![A-Za-z0-9_-])nvapi-([A-Za-z0-9_-]{64})"),
     "openai_api_key": re.compile(
         r"sk-(?:proj|svcacct|admin)-([A-Za-z0-9_-]{80,200})"
         r"|sk-([A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20})"
     ),
+    "replicate_api_token": re.compile(r"(?<![A-Za-z0-9_])r8_([A-Za-z0-9_-]{37})"),
 }
 
 REGEX_DICTS = [DORA_REGEXES, LLM_PROVIDER_REGEXES]
