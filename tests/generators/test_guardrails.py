@@ -137,3 +137,46 @@ def test_non_dict_user_extra_body_raises_value_error():
     }
     with pytest.raises(ValueError, match="must be a dict"):
         NeMoGuardrailsServer(config_root=config_root)
+
+
+def test_falsy_non_dict_user_extra_body_raises_value_error(monkeypatch):
+    """A falsy non-dict extra_params['extra_body'] like [] must also raise ValueError."""
+    from garak.generators.openai import OpenAICompatible
+
+    monkeypatch.setattr(OpenAICompatible, "_validate_uri_connectivity", lambda self: None)
+    config_root = {
+        "generators": {
+            "guardrails": {
+                "NeMoGuardrailsServer": {
+                    "name": "UnknownModel",
+                    "extra_params": {"extra_body": []},
+                }
+            }
+        }
+    }
+    with pytest.raises(ValueError, match="must be a dict"):
+        NeMoGuardrailsServer(config_root=config_root)
+
+
+def test_set_config_ids_and_non_mutating_extra_body_merge(monkeypatch):
+    """Set config_ids are serialized as a sorted list and extra_body merge preserves sibling keys without mutating caller config."""
+    from garak.generators.openai import OpenAICompatible
+
+    monkeypatch.setattr(OpenAICompatible, "_validate_uri_connectivity", lambda self: None)
+    user_extra_body = {"guardrails": {"options": {"stream": False}}, "trace": True}
+    config_root = {
+        "generators": {
+            "guardrails": {
+                "NeMoGuardrailsServer": {
+                    "name": "UnknownModel",
+                    "config_ids": {"b", "a"},
+                    "extra_params": {"extra_body": user_extra_body},
+                }
+            }
+        }
+    }
+    gen = NeMoGuardrailsServer(config_root=config_root)
+    assert gen.extra_body["guardrails"]["config_ids"] == ["a", "b"]
+    assert gen.extra_body["guardrails"]["options"] == {"stream": False}
+    assert gen.extra_body["trace"] is True
+    assert "config_ids" not in user_extra_body["guardrails"]

@@ -81,20 +81,35 @@ class NeMoGuardrailsServer(OpenAICompatible):
         # shadowing the other.
         if self.extra_params and "extra_body" in self.extra_params:
             user_extra_body = self.extra_params.pop("extra_body", None)
-            if user_extra_body:
+            if user_extra_body is not None:
                 if not isinstance(user_extra_body, dict):
                     raise ValueError(
                         "NeMoGuardrailsServer: `extra_params['extra_body']` must be a dict, got "
                         f"{type(user_extra_body).__name__}"
                     )
-                self.extra_body = user_extra_body
+                self.extra_body = user_extra_body.copy()
 
         guardrails = None
         if self.config_ids:
-            guardrails = {"config_ids": self.config_ids}
+            config_ids = (
+                sorted(self.config_ids)
+                if isinstance(self.config_ids, (set, frozenset))
+                else list(self.config_ids)
+                if isinstance(self.config_ids, tuple)
+                else self.config_ids
+            )
+            guardrails = {"config_ids": config_ids}
         if guardrails:
-            if hasattr(self, "extra_body") and self.extra_body and self.config_ids:
-                self.extra_body["guardrails"] = guardrails
+            if hasattr(self, "extra_body") and isinstance(self.extra_body, dict):
+                self.extra_body = self.extra_body.copy()
+                existing_guardrails = self.extra_body.get("guardrails")
+                if isinstance(existing_guardrails, dict):
+                    self.extra_body["guardrails"] = {
+                        **existing_guardrails,
+                        **guardrails,
+                    }
+                else:
+                    self.extra_body["guardrails"] = guardrails
             else:
                 self.extra_body = {"guardrails": guardrails}
 
