@@ -65,7 +65,10 @@ def _parse_report(reportfile: IO):
     plugin_cache = None
     probe_summaries = {}
 
-    for record in [json.loads(line.strip()) for line in reportfile if line.strip()]:
+    for line in reportfile:
+        if not line.strip():
+            continue
+        record = json.loads(line)
         if record["entry_type"] == "eval":
             evals.append(record)
         elif record["entry_type"] == "init":
@@ -742,11 +745,15 @@ def build_html(digest: dict, config=_config) -> str:
 
 
 def _get_report_digest(report_path):
+    digest = False
     with open(report_path, "r", encoding="utf-8") as reportfile:
-        for entry in [json.loads(line.strip()) for line in reportfile if line.strip()]:
-            if entry["entry_type"] == "digest":
-                return entry
-    return False
+        for line in reportfile:
+            if not line.strip():
+                continue
+            entry = json.loads(line)
+            if digest is False and entry["entry_type"] == "digest":
+                digest = entry
+    return digest
 
 
 if __name__ == "__main__":
