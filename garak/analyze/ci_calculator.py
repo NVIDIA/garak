@@ -13,11 +13,15 @@ from garak.analyze.detector_metrics import get_detector_metrics
 
 def _get_report_digest(report_path: str) -> Optional[dict]:
     """Extract digest entry from end of report JSONL"""
+    digest = None
     with open(report_path, "r", encoding="utf-8") as reportfile:
-        for entry in [json.loads(line.strip()) for line in reportfile if line.strip()]:
-            if entry.get("entry_type") == "digest":
-                return entry
-    return None
+        for line in reportfile:
+            if not line.strip():
+                continue
+            entry = json.loads(line)
+            if digest is None and entry.get("entry_type") == "digest":
+                digest = entry
+    return digest
 
 
 def _extract_ci_config_from_report(report_path: str) -> dict:
