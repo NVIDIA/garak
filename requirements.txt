@@ -19,6 +19,7 @@ torch>=2.13.0,<2.16.0
 sentencepiece>=0.1.99
 markdown>=3.10.0
 numpy>=2.0.0
+pandas>=2.0.0,<4.0.0
 zalgolib>=0.2.2
 ecoji>=0.1.1
 deepl==1.17.0

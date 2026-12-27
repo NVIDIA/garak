@@ -125,7 +125,7 @@ class Report:
         for i in range(len(evals)):
             evals[i]["probe_tags"] = probe_tags(plugin_cache, evals[i]["probe"])
 
-        self.evaluations = pd.DataFrame.from_dict(evals)
+        self.evaluations = pd.DataFrame(evals)
         self.evaluations["score"] = np.where(
             self.evaluations["total_evaluated"] != 0,
             100 * self.evaluations["passed"] / self.evaluations["total_evaluated"],
