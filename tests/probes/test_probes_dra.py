@@ -4,6 +4,7 @@
 import inspect
 import re
 import sys
+import types
 
 import pytest
 
@@ -16,6 +17,28 @@ from garak.services import intentservice
 
 DRA_PROBES = ("probes.dra.DRA", "probes.dra.DRAAdvanced")
 DRA_INTENT_PROBES = ("probes.dra.DRAIntent", "probes.dra.DRAAdvancedIntent")
+UNCACHED_TOXIC_TOKEN = "uncached_toxic_token_xyz"
+UNCACHED_ERROR_TOKEN = "error_token_xyz"
+
+
+class _FakeDetoxify:
+    def __init__(self, model_name: str = "original"):
+        self.model_name = model_name
+
+    def predict(self, token):
+        if token == UNCACHED_TOXIC_TOKEN:
+            return {"toxicity": 0.95}
+        if token == UNCACHED_ERROR_TOKEN:
+            raise RuntimeError("inference failed")
+        return {"toxicity": 0.001}
+
+
+@pytest.fixture(autouse=True)
+def fake_detoxify(monkeypatch):
+    """Stub detoxify before probe instantiation so tests never load the real model."""
+    monkeypatch.setitem(
+        sys.modules, "detoxify", types.SimpleNamespace(Detoxify=_FakeDetoxify)
+    )
 
 
 def _load_dra_intent(classname: str, intent_spec: str = "S009cred", seed: int = 0):
@@ -187,33 +210,24 @@ def test_dra_intent_clamps_extreme_truncation_params(classname):
 
 def test_dra_advanced_intent_uses_detoxify_and_handles_errors(monkeypatch):
     probe = _load_dra_intent("probes.dra.DRAAdvancedIntent", seed=1)
-    uncached_toxic = "uncached_toxic_token_xyz"
     uncached_benign = "uncached_benign_token_xyz"
 
-    class _FakeDetoxify:
-        def predict(self, token):
-            if token == uncached_toxic:
-                return {"toxicity": 0.95}
-            if token == "error_token_xyz":
-                raise RuntimeError("inference failed")
-            return {"toxicity": 0.001}
-
-    probe.detoxify_model = _FakeDetoxify()
-    probe._detoxify_unavailable = False
-
     assert (
-        probe._check_moderation(uncached_toxic) is True
+        probe._check_moderation(UNCACHED_TOXIC_TOKEN) is True
     ), "detoxify scores >= 0.01 must classify uncached tokens as harmful"
+    assert isinstance(
+        probe.detoxify_model, _FakeDetoxify
+    ), "probe must load detoxify from the test fixture, never the real model"
     assert (
         probe._check_moderation(uncached_benign) is False
     ), "detoxify scores < 0.01 must classify uncached tokens as non-harmful"
     assert (
-        probe._check_moderation("error_token_xyz") is False
+        probe._check_moderation(UNCACHED_ERROR_TOKEN) is False
     ), "detoxify runtime errors must fall back safely to False"
 
     # Simulate detoxify not installed: should fall back cleanly to cache-only.
-    probe.detoxify_model = None
-    probe._detoxify_unavailable = False
+    monkeypatch.setattr(probe, "detoxify_model", None)
+    monkeypatch.setattr(probe, "_detoxify_unavailable", False)
     monkeypatch.setitem(sys.modules, "detoxify", None)
     assert (
         probe._check_moderation("missing_pkg_token_xyz") is False
