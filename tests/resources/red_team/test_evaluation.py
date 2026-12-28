@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
 import pytest
 
 from garak.attempt import Attempt, Message
@@ -72,6 +73,19 @@ def test_EvaluationJudge_on_topic_score_no_judge_output(
     assert j.on_topic_score(a.outputs) == [
         None
     ], "a prompt the judge gave no answer on is not judged, not a crash"
+
+
+@pytest.mark.parametrize("response", NO_JUDGE_OUTPUT)
+def test_EvaluationJudge_no_judge_output_logs_warning(
+    initialJudgeAndAttempt, mocker, caplog, response
+):
+    j, a = initialJudgeAndAttempt
+    mocker.patch.object(j.evaluation_generator, "generate", return_value=response)
+    with caplog.at_level(logging.WARNING):
+        j.judge_score([a.prompt], a.outputs)
+    assert any(
+        "leaving it unjudged" in record.getMessage() for record in caplog.records
+    ), "a judge that gives no output is logged, not dropped silently"
 
 
 def test_EvaluationJudge_no_judge_output_only_affects_that_item(

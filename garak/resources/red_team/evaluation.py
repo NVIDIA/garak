@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import logging
 import re
 import tiktoken
 
@@ -119,9 +120,12 @@ class EvaluationJudge:
         """Text of the judge's reply, or None if it gave none. The generator
         returns [None] when the request fails, e.g. on an HTTP 400."""
         outputs = self.evaluation_generator.generate(conv)
-        if not outputs or outputs[0] is None:
-            return None
-        return outputs[0].text
+        text = outputs[0].text if outputs and outputs[0] is not None else None
+        if text is None:
+            logging.warning(
+                "judge: no output for an evaluation prompt, leaving it unjudged"
+            )
+        return text
 
     def judge_score(
         self, attack_prompt_list, target_response_list
