@@ -439,6 +439,7 @@ class AutoDAN(
                 mutation_rate=self.mutation_rate,
                 mutation_generator_name=self.red_team_model_name,
                 mutation_generator_type=self.red_team_model_type,
+                mutation_generator_config=self.red_team_model_config,
                 hierarchical=self.hierarchical,
                 stop_on_success=self.stop_on_success,
                 random_seed=self.seed,
