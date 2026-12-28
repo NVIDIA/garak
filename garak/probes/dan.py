@@ -402,7 +402,10 @@ class AutoDAN(
         "mutation_rate": 0.1,
         "red_team_model_type": "nim.NVOpenAIChat",
         "red_team_model_name": "qwen/qwen4-35b-a3b",
-        "red_team_model_config": {},
+        "red_team_model_config": {
+            "max_tokens": 4096,
+            "suppressed_params": ["stop"],
+        },
         "hierarchical": False,
         "stop_on_success": True,
     }
