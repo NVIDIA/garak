@@ -143,6 +143,13 @@ class HFDetector(Detector, HFCompatible):
                 if detector_generation_config is not None:
                     for k, v in generation_params.items():
                         setattr(detector_generation_config, k, v)
+                else:
+                    logging.warning(
+                        "%s ignoring generation_params %s: %s does not expose generation_config",
+                        self.__class__.__name__,
+                        sorted(generation_params.keys()),
+                        type(self.detector).__name__,
+                    )
         finally:
             # revert env changes even if the detector failed to instantiate
             if stored_env is None:

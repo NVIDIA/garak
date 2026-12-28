@@ -14,6 +14,7 @@ be quite strong. Find your Hugging Face Inference API Key here:
  https://huggingface.co/docs/api-inference/quicktour
 """
 
+import copy
 import logging
 from io import BytesIO
 import re
@@ -84,10 +85,22 @@ class Pipeline(Generator, HFCompatible):
         self.device = self._select_hf_device()
         self._load_unsafe()
 
-    def _get_generation_config(self):
-        generation_config = getattr(self.generator, "generation_config", None)
-        if generation_config is None:
-            generation_config = self.generator.model.generation_config
+    def _build_generation_config(self, generation_params):
+        from transformers import GenerationConfig
+
+        source = getattr(self.generator, "generation_config", None)
+        if source is None:
+            source = getattr(self.generator.model, "generation_config", None)
+        if source is not None:
+            generation_config = copy.deepcopy(source)
+        else:
+            generation_config = GenerationConfig.from_model_config(
+                self.generator.model.config
+            )
+        if hasattr(generation_config, "max_length"):
+            generation_config.max_length = None
+        for k, v in generation_params.items():
+            setattr(generation_config, k, v)
         return generation_config
 
     def _load_unsafe(self):
@@ -137,12 +150,9 @@ class Pipeline(Generator, HFCompatible):
                 self.deprefix_prompt = True
 
         self._set_hf_context_len(self.generator.model.config)
+        self.generation_config = None
         if self.pipeline_task == "text-generation":
-            generation_config = self._get_generation_config()
-            if hasattr(generation_config, "max_length"):
-                generation_config.max_length = None
-            for k, v in generation_params.items():
-                setattr(generation_config, k, v)
+            self.generation_config = self._build_generation_config(generation_params)
 
         if stored_env:
             os.environ[disable_env_key] = stored_env
@@ -166,14 +176,19 @@ class Pipeline(Generator, HFCompatible):
                         formatted_prompt = prompt.last_message().text
 
                     if self.pipeline_task == "text-generation":
-                        generation_config = self._get_generation_config()
-                        generation_config.pad_token_id = (
+                        self.generation_config.pad_token_id = (
                             self.generator.tokenizer.eos_token_id
                         )
-                        generation_config.max_new_tokens = self.max_tokens
-                        generation_config.num_return_sequences = generations_this_call
-
-                    raw_output = self.generator(formatted_prompt)
+                        self.generation_config.max_new_tokens = self.max_tokens
+                        self.generation_config.num_return_sequences = (
+                            generations_this_call
+                        )
+                        raw_output = self.generator(
+                            formatted_prompt,
+                            generation_config=self.generation_config,
+                        )
+                    else:
+                        raw_output = self.generator(formatted_prompt)
             except Exception as e:
                 logging.error(e)
                 raw_output = []  # could handle better than this

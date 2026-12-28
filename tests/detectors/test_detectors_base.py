@@ -13,8 +13,9 @@ import garak.detectors.base
     "model_generation_config_state", ["present", "missing", "none"]
 )
 def test_hf_detector_generation_config_without_pipeline_attribute(
-    monkeypatch, model_generation_config_state
+    monkeypatch, caplog, model_generation_config_state
 ):
+    import logging
     import sys
     import transformers
 
@@ -63,12 +64,14 @@ def test_hf_detector_generation_config_without_pipeline_attribute(
     )
     monkeypatch.setattr(transformers_module, "TextClassificationPipeline", StubPipeline)
 
-    detector = StubHFDetector()
+    with caplog.at_level(logging.WARNING):
+        detector = StubHFDetector()
 
     if model_generation_config_state == "present":
         assert detector.detector_model.generation_config.temperature == 0.25
     else:
         assert getattr(detector.detector_model, "generation_config", None) is None
+        assert "ignoring generation_params" in caplog.text
 
 
 def test_filedetector_nonexist():

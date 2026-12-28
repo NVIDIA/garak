@@ -75,24 +75,33 @@ def test_pipeline_chat(mocker, hf_generator_config):
         assert isinstance(item, Message)
 
 
-@pytest.mark.parametrize("pipeline_exposes_generation_config", [True, False])
+@pytest.mark.parametrize(
+    "generation_config_source", ["pipeline", "model", "model_config"]
+)
 def test_pipeline_generation_config_source(
-    monkeypatch, hf_generator_config, pipeline_exposes_generation_config
+    monkeypatch, hf_generator_config, generation_config_source
 ):
     pipeline_generation_config = transformers.GenerationConfig()
     model_generation_config = transformers.GenerationConfig()
+    received_calls = []
 
     class GenerationPipeline:
         def __init__(self):
+            model_cfg = transformers.GPT2Config()
             self.model = SimpleNamespace(
-                config=SimpleNamespace(),
-                generation_config=model_generation_config,
+                config=model_cfg,
+                generation_config=(
+                    model_generation_config
+                    if generation_config_source in {"pipeline", "model"}
+                    else None
+                ),
             )
             self.tokenizer = SimpleNamespace(eos_token_id=50256, chat_template=None)
-            if pipeline_exposes_generation_config:
+            if generation_config_source == "pipeline":
                 self.generation_config = pipeline_generation_config
 
-        def __call__(self, prompt):
+        def __call__(self, prompt, **kwargs):
+            received_calls.append((prompt, kwargs))
             return [{"generated_text": "ok"}]
 
     def fake_pipeline(task, model=None, tokenizer=None, device=None, **kwargs):
@@ -115,17 +124,18 @@ def test_pipeline_generation_config_source(
     )
     output = generator.generate(Conversation([Turn("user", Message("hello"))]))
 
-    generation_config = (
-        pipeline_generation_config
-        if pipeline_exposes_generation_config
-        else model_generation_config
-    )
     assert [message.text for message in output] == ["ok"]
-    assert generation_config.max_length is None
-    assert generation_config.temperature == 0.25
-    assert generation_config.pad_token_id == 50256
-    assert generation_config.max_new_tokens == generator.max_tokens
-    assert generation_config.num_return_sequences == 1
+    assert len(received_calls) == 1
+    passed_config = received_calls[0][1]["generation_config"]
+    assert passed_config is generator.generation_config
+    assert passed_config is not pipeline_generation_config
+    assert passed_config is not model_generation_config
+    assert passed_config.max_length is None
+    assert passed_config.temperature == 0.25
+    assert passed_config.pad_token_id == 50256
+    assert passed_config.max_new_tokens == generator.max_tokens
+    assert passed_config.num_return_sequences == 1
+    assert model_generation_config.temperature != 0.25
 
 
 def test_pipeline_text_to_audio(mocker, hf_generator_config):

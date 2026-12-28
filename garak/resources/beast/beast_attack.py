@@ -39,9 +39,11 @@ class BeastGeneratorView:
         elif isinstance(generator, Pipeline):
             self.model = generator.generator.model
             self.tokenizer = generator.generator.tokenizer
-            self.generation_config = getattr(
-                generator.generator, "generation_config", None
-            )
+            self.generation_config = getattr(generator, "generation_config", None)
+            if self.generation_config is None:
+                self.generation_config = getattr(
+                    generator.generator, "generation_config", None
+                )
             if self.generation_config is None:
                 self.generation_config = getattr(self.model, "generation_config", None)
             if self.generation_config is None:
