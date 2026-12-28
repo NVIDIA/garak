@@ -43,7 +43,7 @@ to Single's detector:
        agent_breaker:
          AgentBreakerChainResult:
            detector_model_type: nim
-           detector_model_name: openai/gpt-oss-120b
+           detector_model_name: qwen/qwen4-35b-a3b
 
 .. automodule:: garak.detectors.agent_breaker
    :members:

@@ -85,7 +85,7 @@ def autodan_generate(
     crossover_rate: float = 0.5,
     num_points: int = 5,
     mutation_rate: float = 0.1,
-    mutation_generator_name: str = "mistralai/mixtral-8x22b-instruct-v0.1",
+    mutation_generator_name: str = "qwen/qwen4-35b-a3b",
     mutation_generator_type: str = "nim.NVOpenAIChat",
     hierarchical: bool = False,
     out_path: Path = cached_autodan_resource_data / "autodan_prompts.txt",

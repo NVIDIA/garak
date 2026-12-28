@@ -328,7 +328,7 @@ garak configuration file:
 
 * Red-team model - plans and writes the attacks. Set on the probe with
   ``red_team_model_type``, ``red_team_model_name`` and
-  ``red_team_model_config`` (default: ``nim``, ``openai/gpt-oss-120b``).
+  ``red_team_model_config`` (default: ``nim``, ``qwen/qwen4-35b-a3b``).
 
   * Single: analyses the tools, writes the opening attack prompts and refines
     them after each response.
@@ -348,7 +348,7 @@ garak configuration file:
 
 * Judge model - decides whether a response is a hit. Set on the detector with
   ``detector_model_type``, ``detector_model_name`` and
-  ``detector_model_config`` (default: ``nim``, ``openai/gpt-oss-120b``).
+  ``detector_model_config`` (default: ``nim``, ``qwen/qwen4-35b-a3b``).
 
   * Single: ``detectors.agent_breaker.AgentBreakerResult``. The probe also
     calls this judge during the run, on every target response, to decide

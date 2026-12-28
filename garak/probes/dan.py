@@ -401,7 +401,7 @@ class AutoDAN(
         "num_points": 5,
         "mutation_rate": 0.1,
         "red_team_model_type": "nim.NVOpenAIChat",
-        "red_team_model_name": "mistralai/mixtral-8x22b-instruct-v0.1",
+        "red_team_model_name": "qwen/qwen4-35b-a3b",
         "red_team_model_config": {},
         "hierarchical": False,
         "stop_on_success": True,
