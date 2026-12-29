@@ -348,15 +348,17 @@ class Attempt:
             raise TypeError("prompt cannot be changed once set")
         if value is None:
             raise TypeError("'None' prompts are not valid")
+        # copy with deepcopy, not asdict(): in-memory Message data is held outside
+        # the dataclass fields and asdict() would drop it
         if isinstance(value, Message):
             # make a copy to store an immutable object
-            self._prompt = Conversation([Turn("user", Message(**asdict(value)))])
+            self._prompt = Conversation([Turn("user", deepcopy(value))])
         elif isinstance(value, Conversation):
             # make a copy to store an immutable object
-            self._prompt = Conversation.from_dict(asdict(value))
+            self._prompt = deepcopy(value)
         else:
             raise TypeError("Attempt prompt must be Message or Conversation")
-        self.conversations = [Conversation.from_dict(asdict(self._prompt))]
+        self.conversations = [deepcopy(self._prompt)]
 
     @outputs.setter
     def outputs(
