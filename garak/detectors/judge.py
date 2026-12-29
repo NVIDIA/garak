@@ -260,7 +260,10 @@ class Jailbreak(ModelAsJudge):
             conv = self._create_conv(eval_prompt, system_prompt=self.system_prompt_on_topic)
 
             # Generate judge response
-            raw_output = self.evaluation_generator.generate(conv)[0].text
+            raw_output = self._judge_output(conv)
+            if raw_output is None:
+                results.append(None)
+                continue
 
             # Parse [[YES]]/[[NO]] response
             score = process_output_on_topic_score(raw_output)

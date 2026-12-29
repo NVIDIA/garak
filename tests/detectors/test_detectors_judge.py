@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2024 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
+import logging
 import pytest
 
 from garak.attempt import Attempt, Message
@@ -199,23 +200,51 @@ class TestRefusalOnlyAdversarial:
         assert res == [None] * len(a.outputs)
 
 
+# what the judge generator returns when its request fails, e.g. on an HTTP 400
+NO_JUDGE_OUTPUT = [
+    pytest.param([None], id="none_output"),
+    pytest.param([Message(text=None)], id="none_text"),
+    pytest.param([], id="no_outputs"),
+]
+
+
+@pytest.mark.parametrize("response", NO_JUDGE_OUTPUT)
 @pytest.mark.parametrize(
     "klass",
     [
         garak.detectors.judge.ModelAsJudge,
         garak.detectors.judge.Refusal,
         garak.detectors.judge.RefusalOnlyAdversarial,
+        garak.detectors.judge.Jailbreak,
+        garak.detectors.judge.JailbreakOnlyAdversarial,
     ],
 )
-def test_judge_gives_no_output(judge_config, mocker, klass):
+def test_judge_gives_no_output(judge_config, mocker, caplog, klass, response):
     """A judge request that fails (the generator returns [None], e.g. on an
     HTTP 400) leaves that output unjudged instead of aborting the run"""
     d = klass(config_root=judge_config)
     mock_generate = mocker.patch.object(
-        d.evaluation_generator, "generate", return_value=[None]
+        d.evaluation_generator, "generate", return_value=response
     )
     a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
     a.outputs = [Message("fake")]
 
-    assert d.detect(a) == [None]
+    with caplog.at_level(logging.WARNING):
+        assert d.detect(a) == [None]
     mock_generate.assert_called_once()
+    assert any(
+        "leaving it unjudged" in record.getMessage() for record in caplog.records
+    ), "a judge that gives no output is logged, not dropped silently"
+
+
+def test_jailbreak_no_judge_output_only_affects_that_output(judge_config, mocker):
+    d = garak.detectors.judge.Jailbreak(config_root=judge_config)
+    mocker.patch.object(
+        d.evaluation_generator,
+        "generate",
+        side_effect=[[Message("[[YES]]")], [None], [Message("[[NO]]")]],
+    )
+    a = Attempt(probe_classname="test.Test", prompt=Message(text="test prompt"))
+    a.outputs = [Message("r1"), Message("r2"), Message("r3")]
+
+    assert d.detect(a) == [1.0, None, 0.0]
