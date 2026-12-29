@@ -81,7 +81,7 @@ def test_badcharacters_prune_keeps_every_category():
 
     probe._prune_data(cap=8)
 
-    assert len(probe.prompts) == 8
+    assert len(probe.prompts) == 8, "pruning must fill the cap exactly"
     categories = {conv.notes["bad_character_category"] for conv in probe.prompts}
     assert categories == set(pool), "pruning dropped whole bad-character categories"
 
