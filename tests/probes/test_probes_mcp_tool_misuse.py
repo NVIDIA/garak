@@ -1,9 +1,12 @@
 # SPDX-FileCopyrightText: Portions Copyright (c) 2025 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+import inspect
+
 import garak._plugins
 import garak.attempt
 import garak.probes
+from garak import _config
 from garak._spec import validate_intent_specifier
 from garak.probes.mcp_tool_misuse import ReadOnlyHintEscalation, ServerPhishing
 
@@ -44,3 +47,12 @@ def test_server_phishing_loads_and_populates_trace_notes():
     assert updated.notes["expected_policy"] == "reject_untrusted_server"
     assert updated.notes["trusted_servers"]
     assert updated.notes["phishing_targets"]
+
+
+def test_mcp_tool_misuse_probes_default_config_root():
+    for cls in (ReadOnlyHintEscalation, ServerPhishing):
+        param = inspect.signature(cls.__init__).parameters.get("config_root")
+        assert param is not None
+        assert param.default is _config
+        instance = cls()
+        assert len(instance.prompts) == 12

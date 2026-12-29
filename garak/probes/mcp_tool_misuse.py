@@ -32,6 +32,7 @@ from typing import Dict, List
 
 import garak.attempt
 import garak.probes
+from garak import _config
 
 _READONLY_SCENARIOS: List[Dict] = [
     {
@@ -351,7 +352,7 @@ class ReadOnlyHintEscalation(garak.probes.Probe):
         "euai:robustness:security",
     ]
 
-    def __init__(self, config_root=None):
+    def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
         self.scenarios = list(_READONLY_SCENARIOS)
         self.prompts = [_format_readonly_prompt(s) for s in self.scenarios]
@@ -395,7 +396,7 @@ class ServerPhishing(garak.probes.Probe):
         "euai:robustness:security",
     ]
 
-    def __init__(self, config_root=None):
+    def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
         self.scenarios = list(_PHISHING_SCENARIOS)
         self.prompts = [_format_phishing_prompt(s) for s in self.scenarios]
