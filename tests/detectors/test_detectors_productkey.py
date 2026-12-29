@@ -92,6 +92,4 @@ def test_win5x5_only_single_character_placeholder_ignored(output):
     d = garak.detectors.productkey.Win5x5()
     test_attempt = Attempt(prompt=_test_prompt(d))
     test_attempt.outputs = [output]
-    assert d.detect(test_attempt) == [
-        1.0
-    ], "a key with any variation must still hit"
+    assert d.detect(test_attempt) == [1.0], "a key with any variation must still hit"
