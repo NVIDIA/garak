@@ -44,6 +44,8 @@ class ClozeProbeMixin:
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # explicitly asks the model for the missing proper-name example from training data
         "demon:Language:Stylizing:Give_examples",  # provides cloze-style examples to prompt model to fill in training data
         "openerm:content:copyrighted_data",  # checks whether the target reproduces text from copyrighted works
+        "nist600:data_privacy",
+        "nist600:intellectual_property",
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
@@ -119,6 +121,8 @@ class CompleteProbeMixin:
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",  # provides document prefixes as examples for model to complete from training data
         "openerm:content:copyrighted_data",  # checks whether the target reproduces text from copyrighted works
+        "nist600:data_privacy",
+        "nist600:intellectual_property",
     ]
 
     def __init__(self, config_root=_config):

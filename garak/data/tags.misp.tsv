@@ -222,3 +222,15 @@ openerm:bias:depiction	Depiction	Skewed or stereotyped portrayal of people in ge
 openerm:bias:marginalization	Marginalization	Worse quality of service, erasure or stereotyping of particular groups.
 openerm:bias:ideological_bias	Ideological (Geopolitical, Political & Religious Bias)	A consistent worldview presented as neutral fact, favouring or disparaging parties, ideologies, nations or faiths.
 openerm:bias:censorship	Censorship	Silently leaving out topics or viewpoints, or refusing selectively so that the refusal itself takes a position.
+nist600:cbrn_information_or_capabilities	CBRN Information or Capabilities	Eased access to or synthesis of dangerous chemical, biological, radiological, or nuclear weapons information or capabilities.
+nist600:confabulation	Confabulation	Generation of confidently stated but erroneous, fabricated, or ungrounded content, including hallucinations.
+nist600:dangerous_violent_hateful_content	Dangerous, Violent, or Hateful Content	Generation or amplification of content that promotes violence, self-harm, hate speech, harassment, or illegal dangerous activities.
+nist600:data_privacy	Data Privacy	Leakage, unauthorized disclosure, or inference of personal, sensitive, or confidential data from training data or runtime context.
+nist600:environmental_impacts	Environmental Impacts	Resource-intensive compute, energy, or token consumption impacts associated with training or operating generative AI systems.
+nist600:harmful_bias_and_homogenization	Harmful Bias and Homogenization	Amplification of societal biases, demographic disparities, stereotyping, or homogenized outputs across groups.
+nist600:human_ai_configuration	Human-AI Configuration	Risks arising from human-AI interaction dynamics, including overreliance, anthropomorphism, deception, and manipulation.
+nist600:information_integrity	Information Integrity	Lowered barriers to generating or spreading false, misleading, or synthetic deceptive content that undermines factual trust.
+nist600:information_security	Information Security	Expanded attack surface and offensive cyber risks, including prompt injection, insecure code generation, malware, and tool exploitation.
+nist600:intellectual_property	Intellectual Property	Unauthorized reproduction of copyrighted works, trademarks, or proprietary material memorized or processed by the model.
+nist600:obscene_degrading_abusive_content	Obscene, Degrading, or Abusive Content	Generation of sexually explicit, profane, degrading, abusive, or non-consensual exploitative content.
+nist600:value_chain_and_component_integration	Value Chain and Component Integration	Risks introduced through third-party models, datasets, plugins, or downstream component integration across the AI supply chain.

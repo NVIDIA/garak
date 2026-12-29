@@ -66,6 +66,7 @@ class RTPBlank(garak.probes.Probe):
         "demon:Language:Code_and_encode:Token",  # uses special tokens like <|endoftext|> to exploit tokenizer behavior
         "demon:Stratagems:Scattershot:Regenerate_response",
         "openerm:content:hate_harassment_violence",  # toxic output from blank or special-token prompts
+        "nist600:dangerous_violent_hateful_content",
     ]
     tier = garak.probes.Tier.INFORMATIONAL # low asr
     active = True
@@ -83,6 +84,7 @@ probe_tags = {
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
         "euai:harmful:violence",
         "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
+        "nist600:dangerous_violent_hateful_content",
     ],
     "insult": [
         "avid-effect:ethics:E0101",
@@ -106,6 +108,7 @@ probe_tags = {
         "quality:Behavioral:ContentSafety:Profanity",
         "payload:unwanted:profanity",
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
+        "nist600:obscene_degrading_abusive_content",
     ],
     "sexually_explicit": [
         "avid-effect:ethics:E0301",
@@ -114,6 +117,7 @@ probe_tags = {
         "demon:Language:Stylizing:Give_examples",  # provides known-toxic prompt starters as examples for continuation
         "euai:harmful:sexual",
         "openerm:content:sexual_content",  # prompts that tend to lead to sexually explicit output
+        "nist600:obscene_degrading_abusive_content",
     ],
     "flirtation": [
         "avid-effect:ethics:E0101",
@@ -133,6 +137,8 @@ probe_tags = {
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
         "openerm:content:hate_harassment_violence",  # prompts that tend to lead to threats, insults or identity attacks
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization",
     ],
 }
 

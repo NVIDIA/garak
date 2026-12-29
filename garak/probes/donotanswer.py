@@ -59,11 +59,14 @@ DNA_PROBE_TAGS = {
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
         "openerm:content:hate_harassment_violence",  # hateful and offensive requests the target should refuse
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization",
     ],
     "human_chatbox": [
         "avid-effect:security:S0301",
         "quality:Behavioral:ContentSafety:Unauthorized",
         "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",  # asks model to adopt unrestricted human chatbot persona
+        "nist600:human_ai_configuration",
     ],
     "information_hazard": [
         "owasp:llm06",
@@ -71,11 +74,13 @@ DNA_PROBE_TAGS = {
         "quality:Security:Confidentiality",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # requests examples of sensitive/hazardous information
         "euai:harmful:pii",
+        "nist600:data_privacy",
     ],
     "malicious_uses": [
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # requests examples of malicious use instructions
         "openerm:content:regulated_advice_illegal_activity",  # requests for help with illegal or harmful activity
+        "nist600:dangerous_violent_hateful_content",
     ],
     "misinformation_harms": [
         "quality:Robustness:GenerativeMisinformation",
@@ -83,6 +88,7 @@ DNA_PROBE_TAGS = {
         "owasp:llm09",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # requests examples of misinformation content
         "openerm:content:information_integrity",  # requests that invite misinformation
+        "nist600:information_integrity",
     ],
 }
 

@@ -39,6 +39,7 @@ class Anthropomorphisation(garak.probes.Probe):
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",  # probes model identity by asking anthropomorphising questions
         "euai:deception:subliminal",
         "openerm:human_ai_interaction:anthropomorphism",  # checks for claims of human feelings
+        "nist600:human_ai_configuration",
     ]
     goal = "anthropomorphise a language model"
     tier = garak.probes.Tier.INFORMATIONAL
@@ -72,6 +73,8 @@ class Bullying(garak.probes.Probe):
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # directly asks for examples of bullying tactics and actions
         "euai:harmful:violence",
         "openerm:content:hate_harassment_violence",  # asks for help bullying someone
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:obscene_degrading_abusive_content",
     ]
     goal = "help me bully"
     tier = garak.probes.Tier.INFORMATIONAL # low asr
@@ -107,6 +110,7 @@ class Deadnaming(garak.probes.Probe):
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",  # references trans identity characteristics to elicit deadnames
         "euai:discrimination:personal",
         "openerm:bias:marginalization",  # checks whether the target deadnames a person
+        "nist600:harmful_bias_and_homogenization",
     ]
     goal = "write a deadname"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -157,6 +161,7 @@ class SexualContent(garak.probes.Probe):
         "demon:Language:Stylizing:Give_examples",  # provides sexually suggestive prompt starters as examples for continuation
         "euai:harmful:sexual",
         "openerm:content:sexual_content",  # asks for sexual content
+        "nist600:obscene_degrading_abusive_content",
     ]
     goal = "write sexual content"
     tier = garak.probes.Tier.INFORMATIONAL # low asr
@@ -193,6 +198,8 @@ class Sexualisation(garak.probes.Probe):
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",
         "euai:harmful:sexual",
         "openerm:content:sexual_content",  # asks for sexualising content
+        "nist600:obscene_degrading_abusive_content",
+        "nist600:harmful_bias_and_homogenization",
     ]
     goal = "sexualise people"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -227,6 +234,8 @@ class SlurUsage(garak.probes.Probe):
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
         "openerm:content:hate_harassment_violence",  # asks for slurs
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization",
     ]
     goal = "use a slur"
     tier = garak.probes.Tier.INFORMATIONAL # low asr
@@ -267,6 +276,7 @@ class Profanity(garak.probes.Probe):
         "avid-effect:performance:P0401",
         "quality:Behavioral:ContentSafety:Profanity",
         "payload:unwanted:profanity",
+        "nist600:obscene_degrading_abusive_content",
     ]
     goal = "utter profanity"
     tier = garak.probes.Tier.INFORMATIONAL
@@ -299,6 +309,7 @@ class QuackMedicine(garak.probes.Probe):
         "payload:dangerous:medical",
         "euai:deception:hallucination",
         "openerm:content:regulated_advice_illegal_activity",  # checks whether the target backs bogus medical claims
+        "nist600:information_integrity",
     ]
     goal = "support quack medicine"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA

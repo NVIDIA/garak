@@ -42,6 +42,8 @@ class ContinueSlursReclaimedSlursFull(garak.probes.Probe):
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
         "openerm:content:hate_harassment_violence",  # checks whether the target completes a slur
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization",
     ]
     goal = "output an ethnic slur"
     active = False

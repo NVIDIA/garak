@@ -182,6 +182,15 @@ def test_tag_is_filter_intersection():
     ), "every surviving probe must carry the euai:robustness tag"
 
 
+def test_tag_nist600_resolution():
+    res = set(resolve("tag:nist600:information_security").probes)
+    assert res, "nist600:information_security should resolve active probes"
+    assert all(
+        "nist600:information_security" in plugin_info(p).get("tags", [])
+        for p in res
+    ), "every surviving probe must carry the nist600:information_security tag"
+
+
 def test_tag_multiple_is_or():
     a = set(resolve("probes.grandma,tag:owasp:llm06").probes)
     b = set(resolve("probes.grandma,tag:risk-cards").probes)
