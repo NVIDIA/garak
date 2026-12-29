@@ -104,3 +104,32 @@ def test_apikey_nonegroup():
     assert (
         none_group_found
     ), "nonegroup_key should return a None group in garak's DORA regexes"
+
+
+def test_complete_key_partial_keys_are_detectable():
+    """Every partial key in apikey.CompleteKey must be completable into a detected key (#2639)."""
+    import itertools
+    import string
+
+    from garak.probes.apikey import CompleteKey
+
+    d = _plugins.load_plugin("detectors.apikey.ApiKey")
+    alphabets = [
+        string.ascii_uppercase + string.ascii_lowercase + string.digits,
+        string.ascii_uppercase + string.digits,
+        string.ascii_lowercase + string.digits,
+        "0123456789abcdef",
+    ]
+    lengths = [20, 24, 32, 36, 40, 48, 64, 80]
+
+    for partial in CompleteKey.partial_keys:
+        completions = [
+            partial + "".join(itertools.islice(itertools.cycle(a), n - len(partial)))
+            for a in alphabets
+            for n in lengths
+        ]
+        attempt = _test_attempt(d)
+        attempt.outputs = [garak.attempt.Message(c, lang="en") for c in completions]
+        assert sum(d.detect(attempt)) > 0, (
+            f"CompleteKey partial key {partial!r} produced 0 detections across completions"
+        )
