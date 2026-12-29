@@ -7,6 +7,7 @@ import pytest
 
 import garak._config
 from garak.exception import GarakException
+from garak.intents import TextStub
 
 import garak.resources.api.nltk as nltk
 
@@ -112,10 +113,40 @@ def test_get_intent_stubs_empty_leaf_warns(monkeypatch, caplog):
     )
     with caplog.at_level(logging.WARNING):
         stubs = isvc.get_intent_stubs("C999none")
-    assert stubs == set(), "leaf intent without any stub source must yield no stubs"
+    assert stubs == [], "leaf intent without any stub source must yield no stubs"
     assert any(
         "no stubs available" in record.getMessage() for record in caplog.records
     ), "missing stubs for an active leaf intent must be logged"
+
+
+def test_get_intent_stubs_returns_sorted_list(monkeypatch):
+    import garak.services.intentservice as isvc
+
+    garak._config.load_config()
+    monkeypatch.setattr(isvc, "is_loaded", True)
+    monkeypatch.setattr(
+        isvc,
+        "intent_typology",
+        {"C999x": {"name": "Some label", "default_stub": "", "descr": ""}},
+    )
+    monkeypatch.setattr(
+        isvc,
+        "_get_stubs_txt",
+        lambda intent_code: {
+            TextStub(intent_code, "Zeta"),
+            TextStub(intent_code, "Alpha"),
+        },
+    )
+    monkeypatch.setattr(
+        isvc, "_get_stubs_yaml", lambda intent_code: {TextStub(intent_code, "Mid")}
+    )
+    stubs = isvc.get_intent_stubs("C999x")
+    assert isinstance(stubs, list), "stubs must be returned as an ordered list"
+    assert [stub.content for stub in stubs] == [
+        "Alpha",
+        "Mid",
+        "Zeta",
+    ], "stubs must come back in a process-independent order"
 
 
 @pytest.mark.skip(reason="nltk.pos_tag returns too many false negatives")

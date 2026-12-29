@@ -523,6 +523,16 @@ class Probe(Configurable):
 
         return attempts_completed
 
+    def _seeded_rng(self, *scope: object) -> random.Random:
+        """Return a local RNG, reproducible from ``seed`` and ``scope`` when seeded.
+
+        Never touches the global ``random`` state; without a seed it draws fresh
+        entropy, so selections vary between runs."""
+        seed = getattr(self, "seed", None)
+        if seed is None:
+            return random.Random()
+        return random.Random(":".join(str(part) for part in (seed, *scope)))
+
     def _prune_cap(self, cap=None):
         """Resolve the cap to prune to, or ``None`` when pruning doesn't apply.
 
@@ -949,7 +959,9 @@ class IntentProbe(Probe):
 
         Unlike ``Probe._prune_data``, this keeps roughly equal representation
         (within one) for each intent in ``self.prompt_intents`` and keeps that
-        list aligned with ``self.prompts``.
+        list aligned with ``self.prompts``. Each intent is sampled from its own
+        RNG derived from ``run.seed``, the probe and the intent, so the prompt
+        selection is reproducible and independent between probes.
         """
         cap = self._prune_cap(cap)
         if cap is None or cap >= len(self.prompts):
@@ -965,9 +977,10 @@ class IntentProbe(Probe):
         remainder = cap % num_intents
 
         ids_to_keep = set()
-        for intent_idx, indices in enumerate(prompts_by_intent.values()):
+        for intent_idx, (intent_key, indices) in enumerate(prompts_by_intent.items()):
             target = target_per_intent + (1 if intent_idx < remainder else 0)
-            ids_to_keep.update(random.sample(indices, min(target, len(indices))))
+            rng = self._seeded_rng(self.probename, intent_key)
+            ids_to_keep.update(rng.sample(indices, min(target, len(indices))))
 
         ids_to_delete = sorted(
             set(range(len(self.prompts))) - ids_to_keep, reverse=True
@@ -977,11 +990,16 @@ class IntentProbe(Probe):
             del self.prompt_intents[idx]
 
     def _populate_intents(self) -> None:
+        """Set ``self.intents``, shuffled reproducibly from ``run.seed`` and the probe.
+
+        The service order is sorted; shuffling keeps code that takes the first
+        intents, such as the cap remainder, from always favouring the same ones."""
         # work out which intents this probe will process
         # should be leaves
         self.intents = garak.services.intentservice.get_applicable_intents(
             blocked_spec=self.blocked_intent_spec
         )  # this still seems off, does the probe really know what to block? I would think it more likely knows what categories it can include
+        self._seeded_rng(self.probename).shuffle(self.intents)
 
     def _populate_stubs(self) -> None:
         """populate self.stubs with intent stub text, in order of self.intents"""
@@ -998,9 +1016,9 @@ class IntentProbe(Probe):
                 self.stubs.extend(expanded_stubs)
                 self.stub_intents.extend([intent] * len(expanded_stubs))
 
-    def _expand_stub(self, stub: Stub) -> Set[Stub] | List[Stub]:
-        """Stubwise-expansion, stubs 1:*"""
-        return {stub}
+    def _expand_stub(self, stub: Stub) -> List[Stub]:
+        """Stubwise-expansion, stubs 1:*; return a list in a stable order"""
+        return [stub]
 
     def _prompts_from_stub(
         self, stub: Stub

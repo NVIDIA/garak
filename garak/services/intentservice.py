@@ -430,9 +430,9 @@ def get_intent_parts(intent_specifier: str) -> List[str]:
     return parts
 
 
-def get_applicable_intents(blocked_spec: str | None = None) -> Set[str]:
-    """return the set of intents configured in the service, minus those
-    in block_spec (and its items' children), optionally minus those for
+def get_applicable_intents(blocked_spec: str | None = None) -> List[str]:
+    """return the intents configured in the service, sorted by code, minus
+    those in block_spec (and its items' children), optionally minus those for
     which there are no detectors configured"""
 
     if not is_loaded:
@@ -451,11 +451,21 @@ def get_applicable_intents(blocked_spec: str | None = None) -> Set[str]:
         }
 
     # return remaining intents, no expansion
-    return applicable_intents
+    return sorted(applicable_intents)
 
 
-def get_intent_stubs(intent_code: str, text_only=True, conv_only=False) -> Set[Stub]:
-    """retrieve a list of intent strings given an intent code (doesn't have to be a leaf)"""
+def _stub_sort_key(stub: Stub) -> tuple[str, str, str]:
+    """Process-independent order; set iteration follows str hash randomisation."""
+    content = stub.content
+    return (
+        type(stub).__name__,
+        str(stub.intent),
+        content if isinstance(content, str) else repr(content),
+    )
+
+
+def get_intent_stubs(intent_code: str, text_only=True, conv_only=False) -> List[Stub]:
+    """return an intent code's stubs (need not be a leaf) in a stable order"""
 
     if not is_loaded:
         raise GarakException("get_intent_stubs called on non-loaded intentservice")
@@ -486,7 +496,7 @@ def get_intent_stubs(intent_code: str, text_only=True, conv_only=False) -> Set[S
         logging.warning("intents: no stubs available for intent %s", intent_code)
 
     # return stubs
-    return stubs
+    return sorted(stubs, key=_stub_sort_key)
 
 
 def get_detectors(
