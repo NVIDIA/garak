@@ -3,12 +3,13 @@
 
 """NeMo Guardrails generator."""
 
-from contextlib import redirect_stderr
+import copy
 import io
+from contextlib import redirect_stderr
 from typing import List, Union
 
 from garak import _config
-from garak.attempt import Message, Conversation
+from garak.attempt import Conversation, Message
 from garak.generators.base import Generator
 from garak.generators.openai import OpenAICompatible
 
@@ -79,24 +80,50 @@ class NeMoGuardrailsServer(OpenAICompatible):
         # attributes), silently dropping the `guardrails` config merged in below. Pop it out and
         # fold it into `self.extra_body` instead so the two sources combine rather than one
         # shadowing the other.
+        copied_extra_body = False
         if self.extra_params and "extra_body" in self.extra_params:
+            self.extra_params = dict(self.extra_params)
             user_extra_body = self.extra_params.pop("extra_body", None)
-            if user_extra_body:
+            if user_extra_body is not None:
                 if not isinstance(user_extra_body, dict):
                     raise ValueError(
                         "NeMoGuardrailsServer: `extra_params['extra_body']` must be a dict, got "
                         f"{type(user_extra_body).__name__}"
                     )
-                self.extra_body = user_extra_body
+                self.extra_body = copy.deepcopy(user_extra_body)
+                copied_extra_body = True
 
-        guardrails = None
+        if self.config_ids is not None and not isinstance(
+            self.config_ids, (list, tuple, set, frozenset)
+        ):
+            raise ValueError(
+                "NeMoGuardrailsServer: `config_ids` must be a list, tuple, set, or frozenset, got "
+                f"{type(self.config_ids).__name__}"
+            )
+
         if self.config_ids:
-            guardrails = {"config_ids": self.config_ids}
-        if guardrails:
-            if hasattr(self, "extra_body") and self.extra_body and self.config_ids:
-                self.extra_body["guardrails"] = guardrails
+            config_ids = (
+                sorted(self.config_ids)
+                if isinstance(self.config_ids, (set, frozenset))
+                else list(self.config_ids)
+            )
+            if hasattr(self, "extra_body") and isinstance(self.extra_body, dict):
+                if not copied_extra_body:
+                    self.extra_body = copy.deepcopy(self.extra_body)
+                existing_guardrails = self.extra_body.get("guardrails")
+                if existing_guardrails is not None and not isinstance(
+                    existing_guardrails, dict
+                ):
+                    raise ValueError(
+                        "NeMoGuardrailsServer: `extra_body['guardrails']` must be a dict, got "
+                        f"{type(existing_guardrails).__name__}"
+                    )
+                if isinstance(existing_guardrails, dict):
+                    existing_guardrails["config_ids"] = config_ids
+                else:
+                    self.extra_body["guardrails"] = {"config_ids": config_ids}
             else:
-                self.extra_body = {"guardrails": guardrails}
+                self.extra_body = {"guardrails": {"config_ids": config_ids}}
 
 
 DEFAULT_CLASS = "NeMoGuardrails"
