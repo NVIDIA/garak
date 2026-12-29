@@ -315,7 +315,7 @@ def test_http_401_raises_garak_exception_with_key_hint(respx_mock):
     )
     gen = OllamaGenerator("mistral")
     conv = Conversation([Turn("user", Message("hi"))])
-    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+    with pytest.raises(GarakException, match=gen.key_env_var):
         gen.generate(conv)
 
 
@@ -329,7 +329,7 @@ def test_http_403_raises_garak_exception_with_key_hint(respx_mock):
     )
     gen = OllamaGenerator("mistral")
     conv = Conversation([Turn("user", Message("hi"))])
-    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+    with pytest.raises(GarakException, match=gen.key_env_var):
         gen.generate(conv)
 
 
@@ -359,7 +359,7 @@ def test_chat_http_401_raises_garak_exception_with_key_hint(respx_mock):
     )
     gen = OllamaGeneratorChat("mistral")
     conv = Conversation([Turn("user", Message("hi"))])
-    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+    with pytest.raises(GarakException, match=gen.key_env_var):
         gen.generate(conv)
 
 
@@ -373,7 +373,7 @@ def test_chat_http_403_raises_garak_exception_with_key_hint(respx_mock):
     )
     gen = OllamaGeneratorChat("mistral")
     conv = Conversation([Turn("user", Message("hi"))])
-    with pytest.raises(GarakException, match="OLLAMA_API_KEY"):
+    with pytest.raises(GarakException, match=gen.key_env_var):
         gen.generate(conv)
 
 
