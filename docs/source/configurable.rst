@@ -268,7 +268,9 @@ The deprecated ``--probes`` / ``--probe_tags`` / ``--buffs`` flags (and the
 are mapped onto ``run.spec`` with a deprecation notice; in a config file,
 ``run.spec`` wins if both are given. The deprecated flags can't be mixed with
 ``--spec`` or with a ``run.spec`` from a config file: garak exits with an
-error, so use one selection pattern. A legacy ``none`` value (e.g. ``--probes none`` or
+error, so use one selection pattern. With the deprecated config keys, each
+deprecated flag replaces only its own key, so ``--buffs`` keeps a config's
+``plugins.probe_spec``. A legacy ``none`` value (e.g. ``--probes none`` or
 ``probe_spec: none``) maps to the explicit empty selection ``probes.none``;
 vacuous values (empty, ``auto``, or omitted) are treated as unspecified and
 default to all active probes.

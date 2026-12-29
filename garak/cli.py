@@ -447,11 +447,13 @@ def main(arguments=None) -> int:
             print(f"❌ invalid --spec: {e}")
             return int(ExitCode.UNSPECIFIED_EXCEPTION)
     elif _legacy_selection_flags:
+        # each flag replaces only its own deprecated config key; the rest are kept
+        config_keys = _config.transient.legacy_selection_in_config
         try:
             spec = legacy_selection_spec(
-                getattr(args, "probes", None),
-                getattr(args, "buffs", None),
-                getattr(args, "probe_tags", None),
+                getattr(args, "probes", config_keys.get("probes")),
+                getattr(args, "buffs", config_keys.get("buffs")),
+                getattr(args, "probe_tags", config_keys.get("probe_tags")),
             )
         except ValueError as e:
             logging.error(e)

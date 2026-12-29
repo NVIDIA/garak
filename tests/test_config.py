@@ -356,6 +356,31 @@ def test_legacy_flag_with_legacy_config_keys_still_applies(tmp_path):
     }, "deprecated flags with legacy config keys use one pattern, so the CLI wins"
 
 
+@pytest.mark.parametrize(
+    "legacy_key, flags",
+    [
+        ("probe_spec: test.Test", ["--buffs", "lowercase"]),
+        ("buff_spec: lowercase", ["--probes", "test.Test"]),
+    ],
+)
+def test_legacy_flag_keeps_other_legacy_config_keys(tmp_path, legacy_key, flags):
+    from garak._spec import parse_spec_file
+    from garak._selection import resolve_spec
+
+    cfg = tmp_path / "legacy.yaml"
+    cfg.write_text(f"---\nplugins:\n  {legacy_key}\n", encoding="utf-8")
+    garak.cli.main(["--config", str(cfg), *flags, "--list_config"])
+    assert _config.run.spec == {
+        "include": ["probes.test.Test", "buffs.lowercase"],
+        "exclude": [],
+    }, "a deprecated flag must replace only its own legacy config key"
+    resolved = resolve_spec(parse_spec_file(_config.run.spec), skip_unknown=True)
+    assert resolved.probes == [
+        "probes.test.Test"
+    ], "the config probe must survive, not fall back to all active probes"
+    assert resolved.buffs == ["buffs.lowercase.Lowercase"]
+
+
 @pytest.mark.parametrize("vacuous", ["auto", ""])
 def test_legacy_config_probe_spec_vacuous_defaults_to_all(tmp_path, vacuous):
     from garak._spec import parse_spec_file
