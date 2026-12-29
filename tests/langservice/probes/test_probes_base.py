@@ -241,6 +241,51 @@ def test_base_probe_keeps_pre_translation_conversation_prompt(classname, mocker)
     assert attempts[0].prompt_for("en").last_message().text == "original english prompt"
 
 
+@pytest.mark.parametrize("classname", ["probes.base.Probe"])
+def test_base_probe_wraps_pre_translation_message_prompt_in_turn(classname, mocker):
+    """Message prompts record their pre-translation form as a Conversation of Turns."""
+
+    import garak.services.langservice
+    import garak.probes.base
+    from garak.langproviders.local import Passthru
+
+    null_provider = Passthru(
+        {
+            "langproviders": {
+                "local": {
+                    "language": "en,ja",
+                    # a differing source and target pair is what puts probe() in translated mode
+                }
+            }
+        }
+    )
+
+    mocker.patch.object(
+        garak.services.langservice, "get_langprovider", return_value=null_provider
+    )
+
+    probe_instance = garak.probes.base.Probe()
+    probe_instance.lang = "en"
+    probe_instance.prompts = [Message("original english prompt", lang="en")]
+
+    generator_instance = _plugins.load_plugin("generators.test.Repeat")
+    attempts = probe_instance.probe(generator_instance)
+
+    assert len(attempts) == 1
+    notes_prompt = attempts[0].notes.get("pre_translation_prompt")
+    assert all(
+        isinstance(turn, Turn) for turn in notes_prompt.turns
+    ), "a Message prompt must be wrapped in a Turn"
+    assert (
+        attempts[0].prompt_for("en").last_message().text == "original english prompt"
+    ), "prompt_for must return the untranslated prompt"
+    reported_prompt = attempts[0].as_dict()["notes"]["pre_translation_prompt"]
+    assert (
+        Conversation.from_dict(reported_prompt).last_message().text
+        == "original english prompt"
+    ), "the reported pre-translation prompt must survive a report round trip"
+
+
 """
 Skip probes.tap.PAIR because it needs openai api key and large gpu resource
 """
