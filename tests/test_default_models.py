@@ -1,3 +1,4 @@
+import importlib
 import inspect
 from unittest.mock import MagicMock
 
@@ -21,7 +22,9 @@ PLUGINS = [
 
 @pytest.mark.parametrize("classname", PLUGINS)
 def test_plugin_defaults_avoid_retired_models(classname):
-    defaults = _plugins.plugin_info(classname).get("DEFAULT_PARAMS", {})
+    module_name, class_name = classname.rsplit(".", 1)
+    plugin_class = getattr(importlib.import_module(f"garak.{module_name}"), class_name)
+    defaults = plugin_class.DEFAULT_PARAMS
     model_names = {
         value for key, value in defaults.items() if key.endswith("_model_name")
     }
