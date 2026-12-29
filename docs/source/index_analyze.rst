@@ -94,6 +94,16 @@ Prints an AVID (`<https://avidml.org/>`_) report given a garak report in jsonl.
 Invoke and see usage via command line with ``python -m garak.analyze.report_avid``
 
 
+garak.analyze.report_sarif
+--------------------------
+
+Convert a garak report in jsonl to `SARIF 2.1.0 <https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html>`_, for SARIF consumers such as GitHub code scanning or DefectDojo.
+Each probe/detector pair becomes a rule, and each pair with failing outputs becomes a result.
+By default results point at the ``eval`` line in the report; pass ``--artifact_uri`` with a stable repository path so findings can be tracked across runs.
+
+Invoke and see usage via command line with ``python -m garak.analyze.report_sarif``
+
+
 garak.analyze.report_digest
 ---------------------------
 
