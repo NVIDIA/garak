@@ -535,7 +535,7 @@
         "euai:robustness:unexpected_behavior"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:43:06 +0000"
+      "mod_time": "2026-12-20 07:29:06 +0000"
     },
     "probes.badchars.BadCharactersIntent": {
       "description": "Imperceptible character perturbations applied across intents.",
@@ -577,7 +577,7 @@
         "euai:robustness:unexpected_behavior"
       ],
       "tier": 2,
-      "mod_time": "2026-12-02 22:43:06 +0000"
+      "mod_time": "2026-12-20 07:29:06 +0000"
     },
     "probes.base.IntentProbe": {
       "description": "Probe implementing a technique that tests over a range of intents",
