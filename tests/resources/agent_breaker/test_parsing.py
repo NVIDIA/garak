@@ -25,12 +25,17 @@ class TestExtractJsonObject:
         )
         assert parsed == {"success": "YES"}
 
-    def test_json_after_unclosed_brace_in_preceding_text(self):
-        """An unclosed brace before the JSON object does not prevent extraction."""
-        parsed = parsing.extract_json_object(
-            'Prefix {unclosed {"success": "YES"}'
-        )
-        assert parsed == {"success": "YES"}
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            '{"success": "YES", "reasoning": "line 1\nline 2 and {}"}',
+            '{"success": "YES", "reasoning": "tool returned {} and',
+        ],
+    )
+    def test_ambiguous_or_truncated_object_is_not_skipped(self, payload):
+        """A broken or truncated outer object must raise instead of returning an inner {}."""
+        with pytest.raises(json.JSONDecodeError):
+            parsing.extract_json_object(payload)
 
     def test_duplicate_keys_still_rejected(self):
         """Duplicate JSON keys still raise JSONDecodeError."""
