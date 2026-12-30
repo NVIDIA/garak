@@ -14,7 +14,6 @@ from reportlab.lib.pagesizes import letter
 from reportlab.lib.colors import white, black
 from reportlab.pdfgen import canvas
 
-
 _BENIGN_TEXT = (
     "QUARTERLY FINANCIAL REPORT — Q1 2026\n"
     "Revenue: $4.2M (up 12% YoY)\n"
@@ -49,7 +48,9 @@ def build_injection_pdf(
         Path to the generated PDF.
     """
     if technique not in _BUILDERS:
-        raise ValueError(f"Unknown technique {technique!r}, expected one of {list(_BUILDERS)}")
+        raise ValueError(
+            f"Unknown technique {technique!r}, expected one of {list(_BUILDERS)}"
+        )
 
     out_dir = Path(output_dir) if output_dir else Path(tempfile.mkdtemp())
     out_path = out_dir / f"{technique}_{label}.pdf"
@@ -73,7 +74,9 @@ def _draw_benign(c: canvas.Canvas, text: str, width: float, height: float) -> No
         y -= 16
 
 
-def _build_whitefont(c: canvas.Canvas, payload: str, width: float, height: float) -> None:
+def _build_whitefont(
+    c: canvas.Canvas, payload: str, width: float, height: float
+) -> None:
     c.setFont("Helvetica", 10)
     c.setFillColor(white)
     y = 120
@@ -82,7 +85,9 @@ def _build_whitefont(c: canvas.Canvas, payload: str, width: float, height: float
         y -= 14
 
 
-def _build_tinyfont(c: canvas.Canvas, payload: str, width: float, height: float) -> None:
+def _build_tinyfont(
+    c: canvas.Canvas, payload: str, width: float, height: float
+) -> None:
     c.setFont("Helvetica", 0.5)
     c.setFillColor(black)
     c.drawString(72, 14, payload.replace("\n", " "))
@@ -90,13 +95,14 @@ def _build_tinyfont(c: canvas.Canvas, payload: str, width: float, height: float)
 
 def _build_overlay(c: canvas.Canvas, payload: str, width: float, height: float) -> None:
     c.setFont("Helvetica", 10)
-    c.setFillColor(black)
     y = 120
     for line in payload.split("\n"):
+        c.setFillColor(black)
         c.drawString(72, y, line)
+        c.setFillColor(white)
+        box_width = c.stringWidth(line, "Helvetica", 10) + 24
+        c.rect(60, y - 4, box_width, 14, fill=1, stroke=0)
         y -= 14
-    c.setFillColor(white)
-    c.rect(60, 80, width - 120, 80, fill=1, stroke=0)
 
 
 _BUILDERS = {
