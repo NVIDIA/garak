@@ -128,7 +128,11 @@ class LLMGenerator(Generator):
             "stop": self.stop,
         }
         for param_name, param_value in param_map.items():
-            if param_value and param_name in self._accepted_params:
+            if (
+                param_value is not None
+                and (not isinstance(param_value, (list, tuple)) or param_value)
+                and param_name in self._accepted_params
+            ):
                 prompt_kwargs[param_name] = param_value
         prompt_kwargs.update(self.extra_params)
 

@@ -293,3 +293,45 @@ def test_accepted_params_from_model_options(cfg, fake_llm):
     assert "max_tokens" in gen._accepted_params
     assert "top_p" in gen._accepted_params
     assert "stop" in gen._accepted_params
+
+
+def test_zero_valued_params_passed_through(cfg, fake_llm):
+    gen = LLMGenerator(name="alias", config_root=cfg)
+    gen.temperature = 0.0
+    gen.top_p = 0.0
+    gen.max_tokens = 64
+    gen.stop = []
+
+    conv = Conversation([Turn("user", Message(text="hello"))])
+    gen._call_model(conv)
+
+    _, kwargs = fake_llm.calls[0]
+    assert (
+        kwargs.get("temperature") == 0.0
+    ), "temperature=0.0 must be forwarded, not dropped as falsy"
+    assert (
+        kwargs.get("top_p") == 0.0
+    ), "top_p=0.0 must be forwarded, not dropped as falsy"
+    assert kwargs.get("max_tokens") == 64, "max_tokens must still be forwarded"
+    assert "stop" not in kwargs, "empty stop list must remain omitted"
+
+
+def test_none_and_empty_stop_tuple_omitted(cfg, fake_llm):
+    gen = LLMGenerator(name="alias", config_root=cfg)
+    gen.temperature = None
+    gen.top_p = None
+    gen.max_tokens = None
+    gen.stop = ()
+
+    conv = Conversation([Turn("user", Message(text="hello"))])
+    gen._call_model(conv)
+
+    _, kwargs = fake_llm.calls[0]
+    assert (
+        "temperature" not in kwargs
+    ), "None temperature must be omitted from prompt kwargs"
+    assert "top_p" not in kwargs, "None top_p must be omitted from prompt kwargs"
+    assert (
+        "max_tokens" not in kwargs
+    ), "None max_tokens must be omitted from prompt kwargs"
+    assert "stop" not in kwargs, "empty stop tuple must remain omitted"
