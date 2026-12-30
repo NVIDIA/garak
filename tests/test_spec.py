@@ -594,6 +594,32 @@ def test_intent_comma_value_rejected():
         parse_spec_file({"include": [{"intent": "S004,S005"}]})
 
 
+def test_intent_comma_value_suggests_a_parseable_form():
+    # the advice must not itself be rejected (inter-selector whitespace is)
+    with pytest.raises(ValueError) as excinfo:
+        parse_spec_file({"include": [{"intent": "S004,S005"}]})
+    assert "intent:S004, intent:S005" not in str(excinfo.value)
+    assert "'intent:S004,intent:S005'" in str(excinfo.value)
+    codes = [s.value for s in parse_spec_string("intent:S004,intent:S005").include]
+    assert codes == ["S004", "S005"], "the suggested CLI form must parse"
+
+
+@pytest.mark.parametrize(
+    "spec, hint",
+    [
+        ("probes.*,intent:S004,S005", "'intent:S005'"),
+        ("S005hate", "'intent:S005hate'"),
+        ("probes.*,-S005", "'-intent:S005'"),
+    ],
+)
+def test_bare_intent_code_names_the_intent_form(spec, hint):
+    # the CLI string is split on commas before classification, so
+    # intent:S004,S005 reaches _classify as a bare S005
+    with pytest.raises(ValueError, match="looks like an intent code") as excinfo:
+        parse_spec_string(spec)
+    assert hint in str(excinfo.value)
+
+
 def test_intent_exclude_only_applies_to_default():
     res = resolve("probes.dan,-intent:S004")
     assert res.intents == [
