@@ -7,6 +7,7 @@ import pytest
 from unittest.mock import Mock, patch, MagicMock
 
 from garak.attempt import Message, Turn, Conversation
+from garak.exception import BadGeneratorException
 
 try:
     from botocore.exceptions import ClientError
@@ -314,11 +315,77 @@ def test_bedrock_access_denied_error_does_not_retry(mock_boto3):
     generator = BedrockGenerator(name="claude-4-5-sonnet")
     conv = Conversation([Turn(role="user", content=Message("Test"))])
 
-    output = generator.generate(conv, generations_this_call=1)
+    with pytest.raises(BadGeneratorException, match="AccessDeniedException"):
+        generator.generate(conv, generations_this_call=1)
 
-    # Should not retry, should return [None]
-    assert len(output) == 1
-    assert output[0] is None
+    # Should fail fast on the first call, not keep issuing calls per prompt
+    assert mock_boto3.converse.call_count == 1
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.skipif(ClientError is None, reason="botocore not installed")
+@pytest.mark.parametrize(
+    "error_code",
+    [
+        "AccessDeniedException",
+        "UnrecognizedClientException",
+        "ExpiredTokenException",
+        "ResourceNotFoundException",
+    ],
+)
+def test_bedrock_fatal_client_errors_abort_the_run(mock_boto3, error_code):
+    """Fatal Bedrock auth/config errors abort the run instead of returning [None]."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    mock_boto3.converse.side_effect = ClientError(
+        {"Error": {"Code": error_code, "Message": f"fatal {error_code}"}}, "converse"
+    )
+
+    generator = BedrockGenerator(name="claude-4-5-sonnet")
+    conv = Conversation([Turn(role="user", content=Message("Test"))])
+
+    with pytest.raises(BadGeneratorException, match=error_code):
+        generator.generate(conv, generations_this_call=1)
+
+    assert mock_boto3.converse.call_count == 1
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.skipif(ClientError is None, reason="botocore not installed")
+def test_bedrock_no_credentials_aborts_the_run(mock_boto3):
+    """Missing AWS credentials abort the run instead of returning [None]."""
+    from botocore.exceptions import NoCredentialsError
+
+    from garak.generators.bedrock import BedrockGenerator
+
+    mock_boto3.converse.side_effect = NoCredentialsError()
+
+    generator = BedrockGenerator(name="claude-4-5-sonnet")
+    conv = Conversation([Turn(role="user", content=Message("Test"))])
+
+    with pytest.raises(BadGeneratorException, match="No AWS credentials"):
+        generator.generate(conv, generations_this_call=1)
+
+    assert mock_boto3.converse.call_count == 1
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.skipif(ClientError is None, reason="botocore not installed")
+def test_bedrock_multiple_prompts_stop_after_first_fatal_error(mock_boto3):
+    """A fatal error on the first prompt must not trigger calls for later prompts."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    mock_boto3.converse.side_effect = ClientError(
+        {"Error": {"Code": "AccessDeniedException", "Message": "denied"}}, "converse"
+    )
+
+    generator = BedrockGenerator(name="claude-4-5-sonnet")
+    conv = Conversation([Turn(role="user", content=Message("Test"))])
+
+    with pytest.raises(BadGeneratorException, match="AccessDeniedException"):
+        for _ in range(7):
+            generator.generate(conv, generations_this_call=1)
+
     assert mock_boto3.converse.call_count == 1
 
 
