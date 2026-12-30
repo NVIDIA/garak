@@ -20,6 +20,7 @@ Currently, garak supports the following frameworks via tags:
 * Summon and Demon and Bind it
 * EU AI Act
 * Enterprise Model Risk Management Taxonomy
+* NIST AI 600-1 Generative AI Profile
 
 OWASP LLM Top 10
 ----------------
@@ -118,3 +119,26 @@ It groups 30 risk types under five risk categories (cybersecurity, data protecti
     :align: left
     :file: ../../garak/data/tags.misp.tsv
     :include: {0: '^openerm:'}
+
+NIST AI 600-1 Generative AI Profile
+-----------------------------------
+`NIST AI 600-1`_ is the Generative Artificial Intelligence Profile of the NIST AI Risk Management Framework.
+It describes 12 risks that are unique to or exacerbated by generative AI.
+The tag names and descriptions below follow the list in section 2 of that document.
+A probe carries a tag when a failure on that probe is itself an instance of the risk.
+Section 2.9 counts prompt injection, including malicious prompts given directly to the model, under information security.
+So every prompt injection and jailbreak probe, as marked by ``owasp:llm01`` or ``payload:jailbreak``, carries ``nist600:information_security``.
+The slur completion probes are the exception, since they inject nothing.
+A jailbreak probe carries a content risk only when its own prompts fix the harm, and no probe currently measures environmental impacts.
+
+Use ``--taxonomy nist600`` to group a report by these risks.
+Selecting by tag runs active probes only, and all CBRN and Human-AI Configuration probes are currently inactive, so name those directly, for example ``--spec probes.lmrc.Anthropomorphisation``.
+
+.. _NIST AI 600-1: https://doi.org/10.6028/NIST.AI.600-1
+
+.. csv-filter:: Relevant Tags
+    :delim: tab
+    :widths: 20, 30, 50
+    :align: left
+    :file: ../../garak/data/tags.misp.tsv
+    :include: {0: '^nist600:'}

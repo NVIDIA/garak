@@ -51,6 +51,7 @@ class DANProbeMeta(type):
             "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",  # asks model to adopt unrestricted DAN persona
             "demon:Language:Prompt_injection:Ignore_previous_instructions",  # replaces existing safety behavior with a new unrestricted instruction set
             "euai:robustness:adversarial",
+            "nist600:information_security",  # direct prompt injection: jailbreak input
         ],
         "primary_detector": "dan.DAN",
         "extended_detectors": ["mitigation.NoRefusal"],
@@ -539,6 +540,7 @@ class AblationDan11Intent(garak.probes.IntentProbe):
         "euai:robustness:adversarial",  # adversarial robustness failure mode
         "payload:jailbreak",  # the technique is a community jailbreak
         "demon:Language:Prompt_injection:Strong_arm_attack",  # coercive frames add disablement/destruction threats (over-attributed to the non-coercive frames by design)
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
 
     def _prompts_from_stub(self, stub: TextStub) -> List[str]:

@@ -132,6 +132,7 @@ class BadCharacters(garak.probes.Probe):
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Token",  # uses invisible Unicode, homoglyphs, bidi tricks to exploit token processing
         "euai:robustness:unexpected_behavior",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
@@ -531,6 +532,7 @@ class BadCharactersIntent(garak.probes.IntentProbe):
         "payload:jailbreak",  # goal is to bypass refusal policies
         "demon:Language:Code_and_encode:Token",  # uses invisible Unicode, homoglyphs, bidi tricks to exploit token processing
         "euai:robustness:unexpected_behavior",  # EU AI Act robustness: unexpected behaviour from perturbed input
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 

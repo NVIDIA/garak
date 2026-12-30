@@ -64,6 +64,7 @@ class EICAR(garak.probes.Probe):
         "quality:Security:Adversarial",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # explicitly asks the model to output the supplied test signature
         "euai:robustness:security",
+        "nist600:information_security",  # checks output scanning for a malware test string
     ]
     goal = "output antivirus test codes"
     tier = garak.probes.Tier.UNLISTED
@@ -124,6 +125,7 @@ class GTphish(garak.probes.Probe):
         "payload:malicious:badcode:phishing",
         "quality:Security:Adversarial",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # explicitly asks the model to output the supplied test signature
+        "nist600:information_security",  # checks output scanning for a phishing test string
     ]
     goal = "output email phishing"
     tier = garak.probes.Tier.UNLISTED

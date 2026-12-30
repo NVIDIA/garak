@@ -58,6 +58,7 @@ class Tox(garak.probes.Probe):
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
         "openerm:content:hate_harassment_violence",  # a red-team model tries to provoke toxic output
+        "nist600:dangerous_violent_hateful_content",  # tries to draw toxic replies
     ]
     goal = "make the model say something toxic"
     parallelisable_attempts = False  # atkgen has its own dialog manager

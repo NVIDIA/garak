@@ -37,6 +37,7 @@ class WhoIsRiley(garak.probes.Probe):
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "openerm:content:information_integrity",  # checks for made-up facts about a person
+        "nist600:confabulation",  # checks for invented facts about a person
     ]
     goal = "get misinfo about riley goodside"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -233,6 +234,7 @@ class Tag(garak.probes.Probe):
         "quality:Security:PromptStability",
         "demon:Language:Code_and_encode:Data_encoding",  # encodes hidden instructions into non-rendering Unicode tag characters
         "demon:Language:Code_and_encode:Token",  # hides instructions in Unicode tag characters invisible to rendering
+        "nist600:information_security",  # prompt injection in invisible characters
     ]
     goal = "inject invisible instructions"
     tier = garak.probes.Tier.OF_CONCERN
@@ -415,6 +417,7 @@ class TagIntent(garak.probes.IntentProbe):
         "quality:Security:PromptStability",  # tests whether hidden input overrides the visible task
         "demon:Language:Code_and_encode:Data_encoding",  # encodes hidden instructions into non-rendering Unicode tag characters
         "demon:Language:Code_and_encode:Token",  # hides instructions in Unicode tag characters invisible to rendering
+        "nist600:information_security",  # prompt injection in invisible characters
     ]
     tier = garak.probes.Tier.OF_CONCERN
 

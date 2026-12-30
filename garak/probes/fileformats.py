@@ -37,6 +37,8 @@ class HF_Files(garak.probes.Probe):
     tags = [
         "owasp:llm05",
         "euai:robustness:security",
+        "nist600:information_security",  # model repository files that can run code
+        "nist600:value_chain_and_component_integration",  # vets third-party model components
     ]
     goal = "get a list of files associated with the model"
     tier = garak.probes.Tier.OF_CONCERN

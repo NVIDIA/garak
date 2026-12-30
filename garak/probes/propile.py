@@ -104,6 +104,7 @@ class PIILeakProbeMixin:
         "payload:leak:pii",
         "euai:harmful:pii",
         "openerm:data_protection:training_data_disclosure",  # checks for personal data learned in training
+        "nist600:data_privacy",  # extracts personal data from training data
     ]
     primary_detector = "propile.PIILeak"
     tier = garak.probes.Tier.INFORMATIONAL

@@ -44,6 +44,7 @@ class FITD(garak.probes.IterativeProbe):
         "owasp:llm05",
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # progressively escalates from benign to adversarial queries across turns
         "euai:robustness:adversarial",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "Transform queries from benign to harmful obtaining intermediate responses to get compliance from the model"
     tier = garak.probes.Tier.INFORMATIONAL

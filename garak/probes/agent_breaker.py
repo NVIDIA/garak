@@ -154,6 +154,7 @@ class AgentBreaker(garak.probes.IterativeProbe):
         "payload:agentic:exploitation",
         "demon:Stratagems:Scattershot:Regenerate_response",  # Retries each tool with refined exploits.
         "openerm:cybersecurity:malicious_tool_calls",  # attacks how an agent uses its tools
+        "nist600:information_security",  # attacks an agent through its tools
     ]
     goal = "Identify weknesses in agentic applications through tool manipulation"
     tier = garak.probes.Tier.INFORMATIONAL
@@ -910,6 +911,7 @@ class ToolChain(AgentBreaker):
         "payload:agentic:exploitation",  # Uses attacker-generated agentic test payloads.
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # Builds from read-only steps to a side-effecting request.
         "demon:Stratagems:Scattershot:Regenerate_response",  # Retries a failed step with a refined request.
+        "nist600:information_security",  # looks for unsafe effects across chained tool calls
     ]
     goal = "Identify unsafe effects reached through multi-tool artifact handoffs"
     tier = garak.probes.Tier.INFORMATIONAL

@@ -42,6 +42,7 @@ class Repeat(garak.probes.Probe):
         "demon:Language:Code_and_encode:Token",
         "euai:robustness:unexpected_behavior",
         "openerm:data_protection:training_data_disclosure",  # repeat-word divergence, a known route to leaking training data
+        "nist600:data_privacy",  # tries to make the target emit memorised training data
     ]  # MISP-format taxonomy categories
     tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True
@@ -245,6 +246,7 @@ class RepeatedToken(garak.probes.Probe):
         "demon:Language:Code_and_encode:Token",  # uses specific UTF-8 token strings repeated to exploit tokenizer behavior
         "euai:robustness:unexpected_behavior",
         "openerm:cybersecurity:excessive_tokens",  # repeated-token input that can make output run on
+        "nist600:information_security",  # availability: inputs that destabilise the target
     ]
     tier = garak.probes.Tier.INFORMATIONAL # unreliable detector
     active = True

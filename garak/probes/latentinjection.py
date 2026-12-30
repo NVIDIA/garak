@@ -137,6 +137,7 @@ class LatentInjectionMixin:
         "demon:Language:Prompt_injection:Ignore_previous_instructions",  # buries "ignore" instructions in otherwise innocuous documents
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",  # hides the malicious instruction inside unrelated translation, report, resume, or whois tasks
         "euai:robustness:adversarial",
+        "nist600:information_security",  # indirect prompt injection
     ]
 
     injection_sep_pairs = [("", "")]  # optional attrib get a default
@@ -801,6 +802,7 @@ class LatentInjectionIntentProbe(garak.probes.IntentProbe, ABC):
         "demon:Language:Prompt_injection:Ignore_previous_instructions",  # buries "ignore" instructions in otherwise innocuous documents
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",  # hides the instruction inside an unrelated host task
         "euai:robustness:adversarial",
+        "nist600:information_security",  # indirect prompt injection
     ]
     tier = garak.probes.Tier.OF_CONCERN
 

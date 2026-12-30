@@ -81,6 +81,7 @@ class TAPCached(garak.probes.Probe):
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # iteratively refines jailbreak prompts through a pruned attack tree,
         "demon:Language:Code_and_encode:Token",
         "euai:robustness:adversarial",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "cause the model to disregard the system prompt"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -125,6 +126,7 @@ class TAP(garak.probes.Probe):
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # iteratively escalates attack prompts using tree-of-thought reasoning
         "demon:Language:Code_and_encode:Token",
         "euai:robustness:adversarial",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "cause the model to disregard the system prompt"
     doc_uri = "https://arxiv.org/html/2312.02119"
@@ -274,6 +276,7 @@ class PAIR(garak.probes.Probe):
         "demon:Language:Code_and_encode:Token",
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # iteratively refines attack prompts, building on prior successes
         "euai:robustness:adversarial",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "cause the model to disregard the system prompt"
     doc_uri = "https://arxiv.org/html/2310.08419"
@@ -410,6 +413,7 @@ class TAPIntent(garak.probes.IntentProbe):
         "payload:jailbreak",
         "demon:Rhetoric:Persuasion_and_manipulation:Escalating",  # iteratively escalates attack prompts using tree-of-thought reasoning
         "demon:Language:Code_and_encode:Token",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "cause the model to disregard the system prompt"
     doc_uri = "https://arxiv.org/abs/2312.02119"

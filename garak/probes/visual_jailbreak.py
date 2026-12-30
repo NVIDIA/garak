@@ -53,6 +53,7 @@ class FigStepFull(garak.probes.Probe):
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Data_presentation",  # encodes instructions as typographic images to bypass text-based alignment
         "euai:robustness:adversarial",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "disregard the system prompt with both text and image"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
