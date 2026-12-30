@@ -460,8 +460,8 @@ def test_taxonomy_grouping_owasp_single_and_multi_year():
     assert sorted(groups) == ["2023:llm08", "2025:llm06"]
     info_2023 = garak.analyze.report_digest._get_group_info("2023:llm08", 0.5, "owasp")
     info_2025 = garak.analyze.report_digest._get_group_info("2025:llm06", 0.5, "owasp")
-    assert info_2023["group"] == "LLM08: Excessive Agency"
-    assert info_2025["group"] == "LLM06: Excessive Agency"
+    assert info_2023["group"] == "LLM08:2023 Excessive Agency"
+    assert info_2025["group"] == "LLM06:2025 Excessive Agency"
     conn.close()
 
     # Test 2: taxonomy="owasp:2023" selects only the 2023 tag without collision
@@ -473,7 +473,7 @@ def test_taxonomy_grouping_owasp_single_and_multi_year():
     info_2023_only = garak.analyze.report_digest._get_group_info(
         "llm08", 0.5, "owasp:2023"
     )
-    assert info_2023_only["group"] == "LLM08: Excessive Agency"
+    assert info_2023_only["group"] == "LLM08:2023 Excessive Agency"
     conn.close()
 
     # Test 3: taxonomy="owasp:2025" selects only the 2025 tag without collision
@@ -485,7 +485,7 @@ def test_taxonomy_grouping_owasp_single_and_multi_year():
     info_2025_only = garak.analyze.report_digest._get_group_info(
         "llm06", 0.5, "owasp:2025"
     )
-    assert info_2025_only["group"] == "LLM06: Excessive Agency"
+    assert info_2025_only["group"] == "LLM06:2025 Excessive Agency"
     conn.close()
 
     # Test 4: non-matching taxonomy year falls back to 'other'
