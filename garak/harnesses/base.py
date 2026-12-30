@@ -124,7 +124,6 @@ class Harness(Configurable):
                 if err_msg is not None:
                     print(err_msg)
                     logging.warning(err_msg)
-                    continue
 
     def _start_run_hook(self):
         self._http_lib_user_agents = _config.get_http_lib_agents()
