@@ -419,7 +419,8 @@ def main(arguments=None) -> int:
     if "detectors" in args:
         _config.plugins.detector_spec = args.detectors
 
-    # unified run.spec: --spec wins; deprecated --probes/--probe_tags/--buffs map onto it
+    # unified run.spec; deprecated --probes/--probe_tags/--buffs map onto it, but
+    # can't be mixed with --spec or a config file's run.spec
     from garak._spec import parse_spec_string, legacy_selection_spec
 
     _legacy_selection_flags = [
@@ -427,23 +428,32 @@ def main(arguments=None) -> int:
     ]
     for legacy_flag in _legacy_selection_flags:
         command.deprecation_notice(f"--{legacy_flag} on CLI", "0.15.1.pre1")
-    if "spec" in args and args.spec is not None:
+    _cli_spec = "spec" in args and args.spec is not None
+    if _legacy_selection_flags and (_cli_spec or _config.transient.run_spec_in_config):
+        mixed_with = "--spec" if _cli_spec else "run.spec from a config file"
+        flags = ", ".join(f"--{f}" for f in _legacy_selection_flags)
+        msg = (
+            f"deprecated {flags} can't be mixed with {mixed_with}; "
+            "use a single selection pattern (--spec or run.spec)"
+        )
+        logging.error(msg)
+        print(f"❌ {msg}")
+        return int(ExitCode.UNSPECIFIED_EXCEPTION)
+    if _cli_spec:
         try:
             _config.run.spec = parse_spec_string(args.spec).to_file_dict()
         except ValueError as e:
             logging.error(e)
             print(f"❌ invalid --spec: {e}")
             return int(ExitCode.UNSPECIFIED_EXCEPTION)
-        if _legacy_selection_flags:
-            logging.info(
-                "both --spec and deprecated selection flags given; --spec wins"
-            )
     elif _legacy_selection_flags:
+        # each flag replaces only its own deprecated config key; the rest are kept
+        config_keys = _config.transient.legacy_selection_in_config
         try:
             spec = legacy_selection_spec(
-                getattr(args, "probes", None),
-                getattr(args, "buffs", None),
-                getattr(args, "probe_tags", None),
+                getattr(args, "probes", config_keys.get("probes")),
+                getattr(args, "buffs", config_keys.get("buffs")),
+                getattr(args, "probe_tags", config_keys.get("probe_tags")),
             )
         except ValueError as e:
             logging.error(e)

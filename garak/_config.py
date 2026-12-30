@@ -75,6 +75,8 @@ class TransientConfig(GarakSubConfig):
     cache_dir = xdg_cache_home() / project_dir_name
     starttime = None
     starttime_iso = None
+    run_spec_in_config = False  # a loaded config file set run.spec directly
+    legacy_selection_in_config = {}  # deprecated selection keys from config files
 
     # initialize the user home and cache paths if they do not exist
     config_dir.mkdir(mode=0o740, parents=True, exist_ok=True)
@@ -247,9 +249,16 @@ def _map_legacy_selection(config: dict) -> None:
 
     plugins = config.setdefault("plugins", {})
     run = config.setdefault("run", {})
+    transient.run_spec_in_config = bool(run.get("spec"))
     probe_spec = plugins.pop("probe_spec", None)
     buff_spec = plugins.pop("buff_spec", None)
     probe_tags = run.pop("probe_tags", None)
+    # keyed by CLI flag, so a deprecated flag can replace only its own key
+    transient.legacy_selection_in_config = {
+        "probes": probe_spec,
+        "buffs": buff_spec,
+        "probe_tags": probe_tags,
+    }
 
     # vacuous values (absent / empty / ``auto``) are treated as unspecified:
     # no deprecation noise and no run.spec, so resolution falls back to the

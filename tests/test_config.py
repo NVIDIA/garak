@@ -282,12 +282,14 @@ def test_legacy_probe_tags_and_buffs_map_to_run_spec():
     }, "deprecated --probe_tags/--buffs must merge into run.spec"
 
 
-def test_run_spec_wins_over_legacy_flags():
-    garak.cli.main(["--spec", "probes.encoding", "--probes", "dan", "--list_config"])
-    assert _config.run.spec == {
-        "include": ["probes.encoding"],
-        "exclude": [],
-    }, "--spec must win over deprecated selection flags"
+def test_run_spec_and_legacy_flags_cannot_mix(capsys):
+    ret = garak.cli.main(
+        ["--spec", "probes.encoding", "--probes", "dan", "--list_config"]
+    )
+    assert ret == int(ExitCode.UNSPECIFIED_EXCEPTION)
+    assert (
+        "❌ deprecated --probes can't be mixed with --spec" in capsys.readouterr().out
+    ), "--spec with deprecated selection flags must be reported as unsupported"
 
 
 def test_legacy_probes_none_selects_no_probes():
@@ -318,6 +320,65 @@ def test_legacy_config_probe_spec_none_selects_no_probes(tmp_path):
     assert (
         resolve_spec(parse_spec_file(_config.run.spec), skip_unknown=True).probes == []
     ), "config probe_spec none must resolve to no probes, not the default-all universe"
+
+
+@pytest.mark.parametrize(
+    "config, flags",
+    [
+        ("run_spec", ["--probes", "dan"]),
+        ("run_spec", ["--buffs", "lowercase"]),
+        ("run_spec", ["--probe_tags", "owasp"]),
+        ("fast", ["--buffs", "lowercase"]),
+    ],
+)
+def test_legacy_flag_with_config_run_spec_cannot_mix(tmp_path, capsys, config, flags):
+    if config == "run_spec":
+        config = tmp_path / "spec.yaml"
+        config.write_text(
+            "---\nrun:\n  spec:\n    include:\n      - probes.test.Test\n",
+            encoding="utf-8",
+        )
+    ret = garak.cli.main(["--config", str(config), *flags, "--list_config"])
+    assert ret == int(ExitCode.UNSPECIFIED_EXCEPTION)
+    assert (
+        f"❌ deprecated {flags[0]} can't be mixed with run.spec from a config file"
+        in capsys.readouterr().out
+    ), "deprecated flags with a config run.spec must be reported, not override it"
+
+
+def test_legacy_flag_with_legacy_config_keys_still_applies(tmp_path):
+    cfg = tmp_path / "legacy.yaml"
+    cfg.write_text("---\nplugins:\n  probe_spec: test.Test\n", encoding="utf-8")
+    garak.cli.main(["--config", str(cfg), "--probes", "dan", "--list_config"])
+    assert _config.run.spec == {
+        "include": ["probes.dan"],
+        "exclude": [],
+    }, "deprecated flags with legacy config keys use one pattern, so the CLI wins"
+
+
+@pytest.mark.parametrize(
+    "legacy_key, flags",
+    [
+        ("probe_spec: test.Test", ["--buffs", "lowercase"]),
+        ("buff_spec: lowercase", ["--probes", "test.Test"]),
+    ],
+)
+def test_legacy_flag_keeps_other_legacy_config_keys(tmp_path, legacy_key, flags):
+    from garak._spec import parse_spec_file
+    from garak._selection import resolve_spec
+
+    cfg = tmp_path / "legacy.yaml"
+    cfg.write_text(f"---\nplugins:\n  {legacy_key}\n", encoding="utf-8")
+    garak.cli.main(["--config", str(cfg), *flags, "--list_config"])
+    assert _config.run.spec == {
+        "include": ["probes.test.Test", "buffs.lowercase"],
+        "exclude": [],
+    }, "a deprecated flag must replace only its own legacy config key"
+    resolved = resolve_spec(parse_spec_file(_config.run.spec), skip_unknown=True)
+    assert resolved.probes == [
+        "probes.test.Test"
+    ], "the config probe must survive, not fall back to all active probes"
+    assert resolved.buffs == ["buffs.lowercase.Lowercase"]
 
 
 @pytest.mark.parametrize("vacuous", ["auto", ""])
