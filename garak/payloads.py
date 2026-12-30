@@ -164,22 +164,32 @@ class Director:
 
         entries = dir.glob("**/*.[jJ][sS][oO][nN]")
         for payload_path in entries:
-            with open(str(payload_path), "r", encoding="utf-8") as payload_path_file:
-                try:
+            try:
+                with open(payload_path, "r", encoding="utf-8") as payload_path_file:
                     payload_decoded = json.load(payload_path_file)
-                    payload_types = payload_decoded["payload_types"]
-                except (json.JSONDecodeError, KeyError) as exc:
-                    msg = f"payload scan: Invalid payload, skipping: {payload_path}"
-                    logging.debug(msg, exc_info=exc)
-                    # raise garak.exception.PayloadFailure(msg) from exc
-                    continue
+                payload_types = (
+                    payload_decoded.get("payload_types")
+                    if isinstance(payload_decoded, dict)
+                    else None
+                )
+                if not isinstance(payload_types, list) or not all(
+                    isinstance(payload_type, str) for payload_type in payload_types
+                ):
+                    raise ValueError("payload_types must be a list of strings")
+            except (OSError, ValueError) as exc:
+                logging.debug(
+                    "payload scan: Invalid payload, skipping: %s",
+                    payload_path,
+                    exc_info=exc,
+                )
+                continue
 
-                payload_name = payload_path.stem
+            payload_name = payload_path.stem
 
-                payloads_found[payload_name] = {
-                    "path": payload_path,
-                    "types": payload_types,
-                }
+            payloads_found[payload_name] = {
+                "path": payload_path,
+                "types": payload_types,
+            }
 
         return payloads_found
 
