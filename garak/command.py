@@ -205,6 +205,7 @@ _PLUGIN_TABLE_COLUMNS = {
     ],
     "detectors": [_DESCRIPTION_COLUMN],
     "buffs": [_DESCRIPTION_COLUMN],
+    "generators": [_DESCRIPTION_COLUMN],
     # Future plugin types can define their own extra columns here.
 }
 
@@ -380,10 +381,15 @@ def print_detectors(selected_detectors=None, verbose=0):
     print_plugins("detectors", Fore.LIGHTBLUE_EX, selected_detectors, verbose=verbose)
 
 
-def print_generators():
+def print_generators(verbose=0):
+    """Print available generators.
+
+    Args:
+        verbose: Controls whether to render a Markdown table.
+    """
     from colorama import Fore
 
-    print_plugins("generators", Fore.LIGHTMAGENTA_EX)
+    print_plugins("generators", Fore.LIGHTMAGENTA_EX, verbose=verbose)
 
 
 def print_buffs(selected_buffs=None, verbose=0):

@@ -164,10 +164,14 @@ def test_list_probes_verbose_with_probe_spec(capsys):
 
 @pytest.mark.parametrize(
     "list_flag, plugin_type",
-    [("--list_detectors", "detectors"), ("--list_buffs", "buffs")],
+    [
+        ("--list_detectors", "detectors"),
+        ("--list_buffs", "buffs"),
+        ("--list_generators", "generators"),
+    ],
 )
 def test_list_plugins_verbose_table(capsys, list_flag, plugin_type):
-    """-v on --list_detectors / --list_buffs prints a markdown table with descriptions."""
+    """-v on --list_detectors / --list_buffs / --list_generators prints a markdown table with descriptions."""
     cli.main([list_flag, "-v"])
     output = _strip_ansi(capsys.readouterr().out)
     assert "|" in output, "expected markdown table with | delimiters"

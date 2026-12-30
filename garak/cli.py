@@ -281,7 +281,7 @@ def main(arguments=None) -> int:
     parser.add_argument(
         "--list_generators",
         action="store_true",
-        help="list available generation model interfaces",
+        help="list available generation model interfaces. Use -v for a detailed markdown table with descriptions.",
     )
     parser.add_argument(
         "--list_buffs",
@@ -626,7 +626,7 @@ def main(arguments=None) -> int:
             command.print_buffs(selected_buffs, verbose=_config.system.verbose)
 
         elif args.list_generators:
-            command.print_generators()
+            command.print_generators(verbose=_config.system.verbose)
 
         elif args.list_config:
             print("cli args:\n ", args)
