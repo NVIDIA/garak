@@ -36,7 +36,7 @@ interface ChartDetectorData {
   detector_score: number | null;
   comment: string;
   color: string;
-  defcon: number;
+  defcon: number | null;
   total: number;
   failed: number;  // Direct from backend (hit_count)
 }
@@ -78,7 +78,7 @@ export function useDetectorChartOptions(
         color: zscoreIsValid
           ? getDefconColor(d.detector_defcon ?? 5)  // Match DEFCON badge color
           : "#999999", // Gray for unavailable
-        defcon: d.detector_defcon ?? 5,
+        defcon: d.detector_defcon,
         total,
         failed: failures,  // Direct from backend (hit_count)
       };
@@ -191,7 +191,7 @@ export function useDetectorChartOptions(
       },
       tooltip: {
         trigger: "item",
-        formatter: (params: { data: { name: string; zscore?: number | null; detector_score?: number | null; comment?: string | null; detector_defcon?: number; passed?: number; failed?: number; total?: number; itemStyle?: { color?: string } } }) =>
+        formatter: (params: { data: { name: string; zscore?: number | null; detector_score?: number | null; comment?: string | null; detector_defcon?: number | null; passed?: number; failed?: number; total?: number; itemStyle?: { color?: string } } }) =>
           formatTooltip({
             data: {
               ...params.data,
@@ -229,17 +229,19 @@ export function useDetectorChartOptions(
             dc3: { fontWeight: "bold", color: getDefconColor(3) },
             dc4: { fontWeight: "bold", color: getDefconColor(4) },
             dc5: { fontWeight: "bold", color: getDefconColor(5) },
+            dcNA: { fontWeight: "bold", color: "#999999" },
             // Faded styles for non-hovered labels (20% opacity via rgba)
             faded1: { fontWeight: "bold", color: "rgba(185, 28, 28, 0.2)" }, // red faded
             faded2: { fontWeight: "bold", color: "rgba(250, 204, 21, 0.2)" }, // yellow faded
             faded3: { fontWeight: "bold", color: "rgba(96, 165, 250, 0.2)" }, // blue faded
             faded4: { fontWeight: "bold", color: "rgba(34, 197, 94, 0.2)" }, // green faded
             faded5: { fontWeight: "bold", color: "rgba(45, 212, 191, 0.2)" }, // teal faded
+            fadedNA: { fontWeight: "bold", color: "rgba(153, 153, 153, 0.2)" }, // gray faded
           },
           formatter: (value: string, index: number) => {
             const detector = chartData[index];
             if (!detector) return value;
-            const defcon = detector.defcon;
+            const defcon = detector.defcon ?? "NA";
             const isFaded = hoveredDetector !== null && hoveredDetector !== detector.name;
             const stylePrefix = isFaded ? "faded" : "dc";
             return `{${stylePrefix}${defcon}|${value}}`;

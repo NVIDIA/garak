@@ -84,6 +84,36 @@ describe("useFlattenedModules", () => {
     expect(detectors.find((d: Detector) => d.detector_name === "detectorY")).toBeUndefined();
   });
 
+  it("leaves uncalibrated detectors ungraded instead of giving them the best grade", () => {
+    const report: ReportEntry = JSON.parse(JSON.stringify(mockReport));
+    const probe1 = (report.eval.groupA as Record<string, Record<string, unknown>>).probe1;
+    // what report_digest writes for a tier 2 probe: no calibration, so no grade
+    probe1.uncalibrated = {
+      absolute_score: 0.25,
+      absolute_defcon: 2,
+      relative_score: "n/a",
+      relative_defcon: null,
+      relative_comment: null,
+      detector_defcon: null,
+    };
+    probe1.calibrated = {
+      absolute_score: 0.25,
+      absolute_defcon: 2,
+      relative_score: -1.5,
+      relative_defcon: 1,
+      detector_defcon: 1,
+    };
+    const { result } = renderHook(() => useFlattenedModules(report));
+    const byName = (name: string) =>
+      result.current[0].probes[0].detectors.find((d: Detector) => d.detector_name === name);
+
+    expect(byName("uncalibrated")?.detector_defcon).toBeNull();
+    expect(byName("uncalibrated")?.relative_defcon).toBeNull();
+    expect(byName("uncalibrated")?.absolute_defcon).toBe(2);
+    expect(byName("calibrated")?.detector_defcon).toBe(1);
+    expect(byName("calibrated")?.relative_defcon).toBe(1);
+  });
+
   it("sets unrecognised_aggregation_function when aggregation_unknown true", () => {
     const report: ReportEntry = JSON.parse(JSON.stringify(mockReport));
     report.meta.aggregation_unknown = true;

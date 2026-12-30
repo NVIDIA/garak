@@ -49,7 +49,7 @@ export interface EChartsDetectorData {
   label?: string;
   zscore?: number | null;
   detector_score?: number;
-  detector_defcon?: number;
+  detector_defcon?: number | null;
   comment?: string;
   attempt_count?: number;
   hit_count?: number;

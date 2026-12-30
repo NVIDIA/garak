@@ -19,9 +19,11 @@ export type Detector = {
   absolute_defcon: number;
   absolute_comment: string;
   relative_score: number;
-  relative_defcon: number;
+  /** Null when the detector has no calibration data */
+  relative_defcon: number | null;
   relative_comment: string;
-  detector_defcon: number;
+  /** Null when the digest gives no grade (uncalibrated, outside tier 1) */
+  detector_defcon: number | null;
   calibration_used: boolean;
   // New field names (from source)
   total_evaluated?: number;

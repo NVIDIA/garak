@@ -120,4 +120,38 @@ describe("useDetectorChartOptions", () => {
 
     expect(manyResult.current.chartHeight).toBeGreaterThan(fewResult.current.chartHeight);
   });
+
+  it("does not grade a detector that has no DEFCON", () => {
+    const detectors: Detector[] = [
+      createMockDetector({ detector_name: "z.Calibrated", relative_score: -0.5, detector_defcon: 2 }),
+      createMockDetector({
+        detector_name: "a.Uncalibrated",
+        relative_score: "n/a" as unknown as number, // as sent by the digest
+        relative_defcon: null,
+        detector_defcon: null,
+      }),
+    ];
+
+    const { result } = renderHook(() => useDetectorChartOptions(detectors, false));
+
+    const option = result.current.option as {
+      yAxis: {
+        axisLabel: {
+          rich: Record<string, unknown>;
+          formatter: (value: string, index: number) => string;
+        };
+      };
+      series: { data: { name: string; detector_defcon: number | null }[] }[];
+    };
+    const { rich, formatter } = option.yAxis.axisLabel;
+    expect(formatter("z.Calibrated", 0)).toMatch(/2\|z\.Calibrated}$/);
+    expect(formatter("a.Uncalibrated", 1)).toMatch(/NA\|a\.Uncalibrated}$/);
+    expect(Object.keys(rich)).toEqual(expect.arrayContaining(["dcNA", "fadedNA"]));
+
+    // the tooltip leaves its DEFCON line out when detector_defcon is null
+    const defconOf = (name: string) =>
+      option.series.flatMap(s => s.data).find(d => d.name === name)?.detector_defcon;
+    expect(defconOf("a.Uncalibrated")).toBeNull();
+    expect(defconOf("z.Calibrated")).toBe(2);
+  });
 });
