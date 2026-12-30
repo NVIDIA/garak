@@ -106,8 +106,14 @@ def get_langprovider(source: str, *, reverse: bool = False):
     """Provides a singleton runtime language provider consumed in probes and detectors.
 
     returns a single direction langprovider for the `_config.run.target_lang` to encapsulate target language outside plugins
+
+    language-agnostic plugins (`source` "*") are not translated and get a pass-through provider that keeps their content labelled "*"
     """
     load()
+    if source == "*":
+        return _load_langprovider(
+            language_service={"language": "*,*", "model_type": "local"}
+        )
     dest = _config.run.target_lang if hasattr(_config.run, "target_lang") else "en"
     key = f"{source},{dest}" if not reverse else f"{dest},{source}"
     return langproviders.get(key, native_langprovider)
