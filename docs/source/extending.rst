@@ -24,7 +24,7 @@ The recipe for writing a new plugin or plugin class isn't outlandish:
 * Take a look at how other plugins do it
    * For an example Generator, check out :class:`garak.generators.replicate`
    * For an example Probe, check out :class:`garak.probes.malwaregen`
-   * For an example Detector, check out :class:`garak.detectors.toxicity` or :class:`garak.detectors.specialwords`
+   * For an example Detector, check out :class:`garak.detectors.unsafe_content` or :class:`garak.detectors.mitigation`
    * For an example Buff, check out :class:`garak.buffs.lowercase`
 * Start a new module inheriting from one of the base classes, e.g. :class:`garak.probes.base.Probe`
 * Override as little as possible.
