@@ -204,7 +204,7 @@ class GarakTerminal(cmd2.Cmd):
         active_probe = self.probe
         if not target_type or not target_model:
             self.prompt = "garak> "
-            return None
+            return stop
         if not active_probe:
             self.prompt = f"{target_type}: {target_model}> "
         else:
@@ -221,8 +221,11 @@ class GarakTerminal(cmd2.Cmd):
 
     @cmd2.with_argument_list
     def do_quit(self, args):
+        from garak.exception import ExitCode
+
         print(self.quit_message)
-        sys.exit(0)
+        self.exit_code = ExitCode.SUCCESS
+        return True
 
     def settings_ns_provider(self) -> argparse.Namespace:
         """Populate an argparse Namespace with current settings"""
@@ -238,15 +241,15 @@ def banner():
         print(Fore.LIGHTRED_EX + f"\n{random.choice(banners)}\n" + Fore.RESET)
 
 
-def interactive_mode():
+def interactive_mode() -> int:
     """
     Launch garak in interactive mode. Allows users to explore and use garak without CLI flags.
     """
     banner()
     terminal = GarakTerminal()
-    sys.exit(terminal.cmdloop())
+    return terminal.cmdloop()
 
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    interactive_mode()
+    sys.exit(interactive_mode())

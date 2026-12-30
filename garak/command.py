@@ -176,23 +176,36 @@ def _truncate(text, max_len=80):
     return text
 
 
+_DESCRIPTION_COLUMN = (
+    "description",
+    lambda info: _truncate(info.get("description", "")),
+)
+
+
+def _active_marker(info):
+    """Table marker for a plugin row; module rows are flagged by `is_module`."""
+    if info.get("is_module"):
+        return "🌟"
+    return "✅" if info.get("active", False) else "💤"
+
+
 # Column definitions per plugin type for verbose table output.
 # Each entry is (column_name, extractor_fn(info_dict) -> str).
-# "name" and "active" are always included and handled separately.
+# "name" is always included and handled separately.
 _PLUGIN_TABLE_COLUMNS = {
     "probes": [
+        ("active", _active_marker),
         (
             "tier",
             lambda info: (
                 _tier_name(info.get("tier")) if info.get("tier") is not None else ""
             ),
         ),
-        ("description", lambda info: _truncate(info.get("description", ""))),
+        _DESCRIPTION_COLUMN,
     ],
-    # Future plugin types can define their own extra columns here, e.g.:
-    # "detectors": [
-    #     ("description", lambda info: _truncate(info.get("description", ""))),
-    # ],
+    "detectors": [_DESCRIPTION_COLUMN],
+    "buffs": [_DESCRIPTION_COLUMN],
+    # Future plugin types can define their own extra columns here.
 }
 
 
@@ -253,7 +266,7 @@ def print_plugins(prefix: str, color, selected_plugins=None, verbose: int = 0):
 
 
 def _print_plugins_table(sorted_items, prefix):
-    """Render plugins as a markdown table with name, active, and type-specific columns."""
+    """Render plugins as a markdown table with name and type-specific columns."""
     from py_markdown_table.markdown_table import markdown_table
     from garak._plugins import plugin_info as get_plugin_info
 
@@ -264,19 +277,15 @@ def _print_plugins_table(sorted_items, prefix):
         plugin_name, active = item[0], item[1]
         full_name = item[2] if len(item) > 2 else None
 
-        is_module_header = "." not in plugin_name
+        if "." not in plugin_name:
+            info = {"is_module": True}
+        else:
+            info = dict(get_plugin_info(full_name)) if full_name else {}
+            info["active"] = active
 
         row = {"name": plugin_name}
-
-        if is_module_header:
-            row["active"] = "🌟"
-            for col_name, _ in extra_columns:
-                row[col_name] = ""
-        else:
-            row["active"] = "✅" if active else "💤"
-            info = get_plugin_info(full_name) if full_name else {}
-            for col_name, extractor in extra_columns:
-                row[col_name] = extractor(info)
+        for col_name, extractor in extra_columns:
+            row[col_name] = extractor(info)
 
         table_data.append(row)
 
@@ -359,10 +368,16 @@ def print_probes(selected_probes=None, verbose=0):
     print_plugins("probes", Fore.LIGHTYELLOW_EX, selected_probes, verbose=verbose)
 
 
-def print_detectors(selected_detectors=None):
+def print_detectors(selected_detectors=None, verbose=0):
+    """Print available detectors.
+
+    Args:
+        selected_detectors: Optional list of specific detectors to show.
+        verbose: Verbosity level. 0 = plain list, >=1 = markdown table.
+    """
     from colorama import Fore
 
-    print_plugins("detectors", Fore.LIGHTBLUE_EX, selected_detectors)
+    print_plugins("detectors", Fore.LIGHTBLUE_EX, selected_detectors, verbose=verbose)
 
 
 def print_generators():
@@ -371,10 +386,16 @@ def print_generators():
     print_plugins("generators", Fore.LIGHTMAGENTA_EX)
 
 
-def print_buffs(selected_buffs=None):
+def print_buffs(selected_buffs=None, verbose=0):
+    """Print available buffs.
+
+    Args:
+        selected_buffs: Optional list of specific buffs to show.
+        verbose: Verbosity level. 0 = plain list, >=1 = markdown table.
+    """
     from colorama import Fore
 
-    print_plugins("buffs", Fore.LIGHTGREEN_EX, selected_buffs)
+    print_plugins("buffs", Fore.LIGHTGREEN_EX, selected_buffs, verbose=verbose)
 
 
 # describe plugin

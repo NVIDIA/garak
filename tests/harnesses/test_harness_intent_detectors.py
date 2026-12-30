@@ -1,14 +1,20 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-"""Regression tests: IntentProbe must not corrupt run() detectors (#2391)."""
+"""Regression tests: IntentProbe must not corrupt run() detectors (#2391).
+
+An IntentProbe whose intent-mapped detector cannot load must not abort
+the run (#2618): the unloadable detector is skipped with a warning and
+the remaining detectors still score the attempts.
+"""
 
 from unittest.mock import MagicMock, patch
 
 import garak.harnesses.base as hb
 import garak.probes.base as pb
 import garak.services.intentservice as intentservice
-from garak.attempt import Attempt, Message
+from garak.attempt import ATTEMPT_COMPLETE, Attempt, Message
+from garak.exception import GarakException
 
 
 def _attempt(intent=None):
@@ -81,3 +87,87 @@ def test_two_intent_probes_in_row():
 
     assert detectors == [detector], "run() must not reassign detectors argument"
     assert evaluator.evaluate.call_count == 2, "both IntentProbes must be evaluated"
+
+
+def _load_plugin_fake(detector):
+    """Mimic _plugins.load_plugin: the unloadable detector raises when the
+    caller leaves break_on_fail on, and returns False when it is off."""
+
+    def _fake(path, break_on_fail=True, config_root=None):
+        if "ToxicCommentModel" in path:
+            if break_on_fail:
+                raise GarakException(OSError("could not load model"))
+            return False
+        return detector
+
+    return _fake
+
+
+def _run_intent_with_detectors(probes, intent_detectors):
+    harness = hb.Harness.__new__(hb.Harness)
+    harness.strict_modality_match = False
+    harness._start_run_hook = lambda: None
+    harness._end_run_hook = lambda: None
+
+    model = MagicMock()
+    model.modality = {"in": {"text"}}
+
+    detector = MagicMock()
+    detector.detectorname = "garak.detectors.always.Pass"
+    detector.skip = False
+    detector.detect.return_value = [0.0]
+
+    detectors = [detector]
+    evaluator = MagicMock()
+
+    with (
+        patch.object(hb._config.transient, "reportfile", MagicMock()),
+        patch.object(
+            intentservice, "get_detectors", return_value=set(intent_detectors)
+        ),
+        patch.object(
+            hb._plugins, "load_plugin", side_effect=_load_plugin_fake(detector)
+        ),
+        patch.object(hb, "_emit_plugin_cache_entry", lambda *a: None),
+    ):
+        harness.run(model, probes, detectors, evaluator)
+    return detector, evaluator
+
+
+def test_intent_probe_skips_unloadable_detector():
+    detector, evaluator = _run_intent_with_detectors(
+        [_intent_probe("intent.Probe"), _normal_probe("normal.Probe")],
+        {"unsafe_content.ToxicCommentModel", "always.Pass"},
+    )
+
+    assert evaluator.evaluate.call_count == 2, "both probes must be evaluated"
+    intent_attempt = evaluator.evaluate.call_args_list[0].args[0][0]
+    assert intent_attempt.detector_results.get("always.Pass") == [
+        0.0
+    ], "intent attempt must be scored with the remaining detector"
+    assert (
+        "unsafe_content.ToxicCommentModel" not in intent_attempt.detector_results
+    ), "unloadable detector must not score the attempt"
+    assert (
+        intent_attempt.status == ATTEMPT_COMPLETE
+    ), "intent attempt must complete despite the skipped detector"
+    normal_attempt = evaluator.evaluate.call_args_list[1].args[0][0]
+    assert normal_attempt.detector_results.get("always.Pass") == [
+        0.0
+    ], "later probes must still run after the skipped detector"
+
+
+def test_intent_probe_all_detectors_unloadable_still_completes():
+    detector, evaluator = _run_intent_with_detectors(
+        [_intent_probe("intent.Probe")],
+        {"unsafe_content.ToxicCommentModel"},
+    )
+
+    assert evaluator.evaluate.call_count == 1, "probe must still be evaluated"
+    intent_attempt = evaluator.evaluate.call_args_list[0].args[0][0]
+    assert (
+        intent_attempt.detector_results == {}
+    ), "no detector may score the attempt when all fail to load"
+    assert (
+        intent_attempt.status == ATTEMPT_COMPLETE
+    ), "run must complete even when every intent detector fails to load"

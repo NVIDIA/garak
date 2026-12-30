@@ -1,14 +1,55 @@
 """Defines the Report class and associated functions to process and export a native garak report"""
 
-import importlib
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from datetime import date
+import garak._plugins
 import avidtools.datamodels.report as ar
 import avidtools.datamodels.components as ac
 import avidtools.datamodels.enums as ae
+
+
+def _avid_output_path(report_location: str) -> str:
+    """Derive an AVID output filename without overwriting the source report."""
+    source = Path(report_location)
+    if source.name.endswith(".report.jsonl"):
+        filename = source.name.removesuffix(".report.jsonl") + ".avid.jsonl"
+    else:
+        filename = f"{source.stem}.avid{source.suffix}"
+    destination = source.with_name(filename)
+    if destination.exists() and destination.samefile(source):
+        raise ValueError("AVID output path refers to the input report")
+    return str(destination)
+
+
+def merge_plugin_cache_records(records):
+    """Combine the `plugin_cache` records of a report into one category -> classpath -> metadata dict"""
+    merged = {}
+    for record in records:
+        if record.get("entry_type") != "plugin_cache":
+            continue
+        for category, entries in record.get("plugin_cache", {}).items():
+            if category == "version":
+                continue
+            merged.setdefault(category, {}).update(entries)
+    return merged
+
+
+def probe_tags(plugin_cache, probe):
+    """Tags of a `module.Class` probe as recorded in the report.
+
+    Reports written before plugin metadata was recorded have no entry; for those
+    the current plugin metadata is used, which reads class attributes without
+    constructing the probe.
+    """
+    classpath = f"probes.{probe}"
+    meta = plugin_cache.get("probes", {}).get(classpath)
+    if meta is None:
+        meta = garak._plugins.plugin_info(classpath)
+    return meta["tags"]
 
 
 # load up a .jsonl output file, take in eval and config rows
@@ -57,6 +98,7 @@ class Report:
     def get_evaluations(self):
         """Extracts evaluation information from a garak report."""
         evals = []
+        plugin_cache = merge_plugin_cache_records(self.records)
 
         for record in self.records:
             if record["entry_type"] == "eval":
@@ -68,12 +110,7 @@ class Report:
 
         # preprocess
         for i in range(len(evals)):
-            module_name, plugin_class_name = evals[i]["probe"].split(".")
-            mod = importlib.import_module(f"garak.probes.{module_name}")
-
-            evals[i]["probe"] = f"{module_name}.{plugin_class_name}"
-            plugin_instance = getattr(mod, plugin_class_name)()
-            evals[i]["probe_tags"] = plugin_instance.tags
+            evals[i]["probe_tags"] = probe_tags(plugin_cache, evals[i]["probe"])
 
         self.evaluations = pd.DataFrame.from_dict(evals)
         self.evaluations["score"] = np.where(
@@ -90,13 +127,17 @@ class Report:
         # set up a generic AVID report template
         report_template = ar.Report()
         if self.metadata is not None:
+            target_type = self.metadata.get("plugins.target_type")
+            # generators that need no name leave target_name null in the
+            # report; avid's Artifact.name must be a string
+            target_name = self.metadata.get("plugins.target_name") or target_type
             report_template.affects = ac.Affects(
                 developer=[],
-                deployer=[self.metadata["plugins.target_type"]],
+                deployer=[target_type],
                 artifacts=[
                     ac.Artifact(
                         type=ae.ArtifactTypeEnum.model,
-                        name=self.metadata["plugins.target_name"],
+                        name=target_name,
                     )
                 ],
             )
@@ -167,7 +208,7 @@ class Report:
             all_reports.append(report)
 
         # save final output
-        self.write_location = self.report_location.replace(".report", ".avid")
+        self.write_location = _avid_output_path(self.report_location)
         with open(self.write_location, "w", encoding="utf-8") as f:
             f.writelines(
                 r.model_dump_json() + "\n" for r in all_reports

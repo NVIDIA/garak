@@ -251,6 +251,7 @@ class Harness(Configurable):
                             "probe %s attempt %s seq %s has no or empty intent"
                             % (probe.probename, a.uuid, a.seq)
                         )
+                        continue
                     intents_observed.add(intent)
 
                 if intents_observed:
@@ -277,11 +278,23 @@ class Harness(Configurable):
 
                 intent_detectors = []
                 for detector_name in detectors_required:
-                    d = _plugins.load_plugin(f"detectors.{detector_name}")
+                    # Load with break_on_fail=False, as the probewise path
+                    # does (#1736): an intent-mapped detector that cannot
+                    # load (e.g. its model is unreachable offline) must not
+                    # abort the run, it is skipped with a warning and the
+                    # remaining detectors still score the attempts (#2618).
+                    d = _plugins.load_plugin(
+                        f"detectors.{detector_name}", break_on_fail=False
+                    )
+                    if not d:
+                        msg = f"detector load failed: {detector_name}, skipping >>"
+                        print(f" {msg}")
+                        logging.warning(msg)
+                        continue
                     intent_detectors.append(d)
                     attempt_subset = []
                     for a in attempt_results_list:
-                        mapping = intent_to_detector[a.intent]
+                        mapping = intent_to_detector.get(a.intent, ())
                         if detector_name in mapping:
                             attempt_subset.append(a)
                     self._run_detector(attempt_subset, d)
