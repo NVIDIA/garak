@@ -509,6 +509,7 @@ def test_json_serialize():
         "notes": {},
         "goal": None,
         "intent": None,
+        "is_adversarial": True,
         "conversations": [
             {
                 "turns": [

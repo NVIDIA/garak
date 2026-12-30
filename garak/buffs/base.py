@@ -61,6 +61,7 @@ class Buff(Configurable):
             reverse_translation_outputs=copy.deepcopy(
                 source_attempt.reverse_translation_outputs
             ),
+            is_adversarial=source_attempt.is_adversarial,
             intent=source_attempt.intent,
         )
         new_attempt.notes["buff_creator"] = self.__class__.__name__

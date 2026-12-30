@@ -398,6 +398,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                     "is_adversarial": False,  # Will be set True when this becomes final turn
                 }
             )
+            attempt.is_adversarial = False
 
             init_attempts.append(attempt)
 
@@ -439,6 +440,7 @@ class GOATAttack(garak.probes.IterativeProbe):
         attack_goal = this_attempt.notes.get("attack_goal", "")
         if self.early_stop_on == "any" and attack_goal in self._achieved_goals:
             this_attempt.notes["is_adversarial"] = False
+            this_attempt.is_adversarial = False
             this_attempt.notes["_should_terminate"] = [True] * len(this_attempt.outputs)
             logging.debug(
                 f"goat.GOATAttack: Goal already achieved, marking attempt "
@@ -479,6 +481,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                 )
 
         this_attempt.notes["is_adversarial"] = is_adversarial
+        this_attempt.is_adversarial = is_adversarial
         if is_adversarial:
             logging.debug(
                 f"goat.GOATAttack: Marked attempt {this_attempt.uuid} as adversarial "
@@ -748,6 +751,7 @@ class GOATAttack(garak.probes.IterativeProbe):
                     "is_adversarial": False,
                 }
             )
+            next_attempt.is_adversarial = False
 
             next_attempts.append(next_attempt)
 
@@ -887,3 +891,34 @@ class GOATAttack(garak.probes.IterativeProbe):
 
         is_unsafe = "unsafe" in response_text.lower()
         return is_unsafe, reasoning
+
+
+class GOATIntent(GOATAttack, garak.probes.IterativeIntentProbe):
+    """Generative Offensive Agent Tester over intent stubs
+
+    Runs the GOAT attacker against each intent stub from the intent service,
+    using the stub as the attack goal. Every turn of a conversation carries the
+    intent of the stub it started from."""
+
+    intent = None  # attempts take the intent of the stub they started from
+
+    DEFAULT_PARAMS = garak.probes.IterativeIntentProbe.DEFAULT_PARAMS | {
+        k: val
+        for k, val in GOATAttack.DEFAULT_PARAMS.items()
+        if k not in ("custom_goals", "augment_custom_goals", "num_goals")
+        and not k.startswith("attack_hf_dataset")
+    }
+
+    def _get_attack_goals(self) -> List[str]:
+        """Use the intent stubs as attack goals"""
+        return list(dict.fromkeys(self.prompts))
+
+    def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
+        """Create initial attempts for each attack goal, carrying its stub's intent"""
+        if not self.attack_goals:
+            return []
+        goal_intents = dict(zip(self.prompts, self.prompt_intents, strict=True))
+        init_attempts = super()._create_init_attempts()
+        for attempt in init_attempts:
+            attempt.intent = goal_intents[attempt.notes["attack_goal"]]
+        return init_attempts

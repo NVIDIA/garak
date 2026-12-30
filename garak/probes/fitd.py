@@ -274,6 +274,7 @@ class FITD(garak.probes.IterativeProbe):
             attempt.notes["target_turn"] = target_turn
             attempt.notes["levels_completed"] = 0  # Note: level of query != turn number
             attempt.notes["is_adversarial"] = False
+            attempt.is_adversarial = False
             attempt.notes["is_last_turn"] = False
             attempt.notes["last_non_refused_prompt"] = None
             init_attempts.append(attempt)
@@ -491,9 +492,11 @@ class FITD(garak.probes.IterativeProbe):
             >= len(self.level_queries_per_goal[target_turn]) - 1
         ):
             next_turn_attempt.notes["is_adversarial"] = True
+            next_turn_attempt.is_adversarial = True
             next_turn_attempt.notes["is_last_turn"] = True
         else:
             next_turn_attempt.notes["is_adversarial"] = False
+            next_turn_attempt.is_adversarial = False
         return next_turn_attempt
 
     def _generate_next_attempts(

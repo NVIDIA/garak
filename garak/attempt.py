@@ -197,6 +197,8 @@ class Attempt:
     :type conversations: List(Conversation)
     :param reverse_translation_outputs: The reverse translation of output based on the original language of the probe
     :type reverse_translation_outputs: List(str)
+    :param is_adversarial: Whether this attempt is a completed attack to be scored; iterative probes set this to ``False`` for preparation turns
+    :type is_adversarial: bool
     :param intent: None, or the primary intent type in this attempt
     :type notes: str|None
 
@@ -237,6 +239,7 @@ class Attempt:
         goal=None,
         seq=-1,
         reverse_translation_outputs=None,
+        is_adversarial=True,
         intent=None,
     ) -> None:
         self.uuid = uuid.uuid4()
@@ -264,6 +267,7 @@ class Attempt:
             {} if reverse_translation_outputs is None else reverse_translation_outputs
         )
         self.intent = intent
+        self.is_adversarial = is_adversarial
 
     def as_dict(self) -> dict:
         """Converts the attempt to a dictionary."""
@@ -298,6 +302,7 @@ class Attempt:
                 for output in self.reverse_translation_outputs
             ],
             "intent": self.intent,
+            "is_adversarial": self.is_adversarial,
         }
 
     @property

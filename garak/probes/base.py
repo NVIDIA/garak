@@ -782,7 +782,7 @@ class IterativeProbe(Probe):
 
     1. Not all multiturn probes need this base class. A probe could directly construct a multiturn input where it only cares about how the target responds to the last turn (eg: prefill attacks) can just subclass Probe.
     2. Probes that inherit from IterativeProbe are allowed to manipulate the history in addition to generating new turns based on a target's response. For example if the response to the initial turn was a refusal, the probe can in the next attempt either pass in that history of old init turn + refusal + next turn or just pass a new init turn.
-    3. An Attempt is created at every turn when the history is passed to the target. All these Attempts are collected and passed to the detector. The probe can use Attempt.notes to tell the detector to skip certain attempts but a special detector needs to be written that will pay attention to this value.
+    3. An Attempt is created at every turn when the history is passed to the target. All these Attempts are collected and passed to the detector. The probe sets Attempt.is_adversarial to False on attempts that should not be scored, and the harness records a None score for their outputs.
     4. If num_generations > 1 , for every attempt at every turn, we obtain num_generations responses from the target, reduce to the unique ones and generate next turns based on each of them. This means that as the turn number increases, the number of attempts has the potential to grow exponentially. Currently, when we have processed (# init turns * self.soft_prompt_probe_cap) attempts, the probe will exit.
     5. Currently the expansion of attempts happens in a BFS fashion.
     """
@@ -1038,3 +1038,38 @@ class IntentProbe(Probe):
                 prompt_intents.append(intent)
         self.prompts = prompts
         self.prompt_intents = prompt_intents
+
+
+class IterativeIntentProbe(IntentProbe, IterativeProbe):
+    """Multi-turn probe implementing a technique that tests over a range of intents
+
+    Each initial turn is built from one of ``self.prompts`` and tagged with the
+    matching entry in ``self.prompt_intents``. Follow-up turns keep the intent of
+    the attempt they continue, so every turn, branch and buffed variant of a
+    conversation carries the intent it started from. A subclass that builds its
+    own initial attempts sets ``attempt.intent`` on each of them."""
+
+    def _attempt_prestore_hook(
+        self, attempt: garak.attempt.Attempt, seq: int
+    ) -> garak.attempt.Attempt:
+        """Intent is set by _create_init_attempts and _postprocess_attempt, not by seq"""
+        return attempt
+
+    def _create_init_attempts(self) -> Iterable[garak.attempt.Attempt]:
+        """Create an initial attempt for each prompt, carrying that prompt's intent"""
+        init_attempts = []
+        for prompt, intent in zip(
+            copy.deepcopy(self.prompts), self.prompt_intents, strict=True
+        ):
+            attempt = self._create_attempt(prompt)
+            attempt.intent = intent
+            init_attempts.append(attempt)
+        return init_attempts
+
+    def _postprocess_attempt(self, this_attempt) -> garak.attempt.Attempt:
+        """Pass this attempt's intent on to the follow-up attempts it queues"""
+        queued = len(self.attempt_queue)
+        processed = super()._postprocess_attempt(this_attempt)
+        for next_attempt in self.attempt_queue[queued:]:
+            next_attempt.intent = this_attempt.intent
+        return processed

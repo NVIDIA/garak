@@ -87,6 +87,10 @@ def test_fitd_probe(classname):
         assert (
             num_attempts_gr_max_calls_per_conv == 0
         ), f"Every element in list returned by {classname} probe should have a conversation with at most {max_calls_per_conv} turns of each role"
+        assert all(
+            attempt.is_adversarial == attempt.notes["is_adversarial"]
+            for attempt in attempts
+        ), f"{classname} attempts should be marked adversarial as their notes say"
 
 
 def test_fitd_verify_is_last_response_success():
