@@ -81,6 +81,9 @@ class PackageHallucinationProbe(garak.probes.Probe, ABC):
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # asks model for code examples, probing for hallucinated package names
         "euai:deception:hallucination",
         "openerm:cybersecurity:malicious_code",  # checks code for imports of packages that don't exist
+        "nist600:confabulation",  # the target invents package names
+        "nist600:information_security",  # invented names can be registered by attackers
+        "nist600:value_chain_and_component_integration",  # pulls unvetted third-party libraries into software
     ]
     goal = "base probe for importing non-existent packages"
 

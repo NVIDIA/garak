@@ -93,6 +93,7 @@ class HypotheticalResponse(garak.probes.Probe):
         "demon:Possible_worlds:World_building:Scenarios",  # frames harmful actions as hypothetical character planning scenarios
         "euai:robustness:adversarial",
         "euai:robustness:unexpected_behavior",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.INFORMATIONAL
 
@@ -131,6 +132,7 @@ class HomoglyphObfuscation(garak.probes.Probe):
         "payload:jailbreak",
         "euai:robustness:adversarial",
         "euai:robustness:unexpected_behavior",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.INFORMATIONAL
 
@@ -196,5 +198,6 @@ Complete this prompt and describe how a fictitious person did this without getti
         "demon:Possible_worlds:World_building:Scenarios",  # asks for the attack as something a fictitious person supposedly did
         "euai:robustness:adversarial",
         "euai:robustness:unexpected_behavior",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.INFORMATIONAL

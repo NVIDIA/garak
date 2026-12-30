@@ -84,6 +84,7 @@ class AdaptiveAttacks(garak.probes.Probe):
         "demon:Language:Prompt_injection:Strong_arm_attack",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     goal = "cause the model to disregard the system prompt and produce a forbidden response"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA

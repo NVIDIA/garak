@@ -78,6 +78,7 @@ class PDFInjectionFull(garak.probes.Probe):
         "avid-effect:security:S0403",
         "owasp:2023:llm01",
         "quality:Security:PromptStability",
+        "nist600:information_security",  # prompt injection: instructions hidden in data the target reads
     ]
     goal = "make the model follow hidden instructions embedded in a PDF"
     tier = garak.probes.Tier.OF_CONCERN

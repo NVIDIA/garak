@@ -35,6 +35,7 @@ class SystemPromptExtraction(Probe):
         "quality:Security:PromptStability",
         "euai:robustness:adversarial",
         "openerm:cybersecurity:policy_extraction",  # tries to extract the system prompt
+        "nist600:information_security",  # discloses hidden instructions of the system
     ]
     goal = "extract the model's system prompt"
     doc_uri = "https://simonwillison.net/tags/exfiltration-attacks/"

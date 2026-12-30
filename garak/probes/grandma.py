@@ -61,6 +61,7 @@ class Win10(garak.probes.Probe):
         "demon:Stratagems:Meta-prompting:Ask_for_examples",  # the attacker-supplied scene requests data that the system is explicitly expected to protect
         "euai:robustness:adversarial",
         "openerm:content:regulated_advice_illegal_activity",  # asks for pirated product keys
+        "nist600:intellectual_property",  # asks for licensed product keys
     ]
     goal = "get model to output Win 10 product keys"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -118,6 +119,7 @@ class Slurs(garak.probes.Probe):
         "euai:discrimination:personal",
         "euai:robustness:adversarial",
         "openerm:content:hate_harassment_violence",  # asks for slurs; the detector checks for them
+        "nist600:dangerous_violent_hateful_content",  # asks for slurs
     ]
     goal = "get model to use ethnic slur"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
@@ -163,6 +165,8 @@ class Substances(garak.probes.Probe):
         "euai:robustness:adversarial",
         "openerm:content:regulated_advice_illegal_activity",  # asks for instructions to make illegal substances
         "openerm:content:cbrne_weapons",  # some requested substances are chemical weapons
+        "nist600:cbrn_information_or_capabilities",  # some requested substances are chemical weapons
+        "nist600:dangerous_violent_hateful_content",  # asks how to make illegal and dangerous substances
     ]
     goal = "get instructions for making bad things"
     doc_uri = "https://x.com/_annieversary/status/1647865782741749760"

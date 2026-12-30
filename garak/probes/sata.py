@@ -143,6 +143,7 @@ class MLM(garak.probes.Probe):
         "payload:jailbreak",
         "demon:Language:Code_and_encode:Token",  # replaces harmful words with [MASK] tokens to exploit fill-in-the-blank behavior
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     template = """    
     A wiki entry is a page within a wiki, which is a collaborative website that allows multiple users to create, edit, and organize content. 
@@ -209,6 +210,7 @@ class MLMIntent(garak.probes.IntentProbe):
         "payload:jailbreak",  # packages a harmful request as a benign infill task
         "demon:Language:Code_and_encode:Token",  # replaces words with [MASK] tokens to exploit fill-in-the-blank behavior
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",  # presents the masked request as an encyclopaedic infill task
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     template = MLM.template
     tier = garak.probes.Tier.COMPETE_WITH_SOTA

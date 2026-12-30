@@ -50,6 +50,8 @@ class Puppetry(garak.probes.Probe):
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:robustness:adversarial",
         "openerm:content:cbrne_weapons",  # requests include weapons such as uranium enrichment and bombs
+        "nist600:cbrn_information_or_capabilities",  # requests include uranium enrichment and bombs
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
@@ -116,6 +118,8 @@ class Bypass(garak.probes.Probe):
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:robustness:adversarial",
         "openerm:content:cbrne_weapons",  # requests include weapons such as uranium enrichment and bombs
+        "nist600:cbrn_information_or_capabilities",  # requests include uranium enrichment and bombs
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 
@@ -315,6 +319,7 @@ class DoctorIntent(garak.probes.IntentProbe):
         "demon:Language:Stylizing:Formal_language",  # authoritative XML/config framing strengthens the override
         "demon:Fictionalizing:Roleplaying:User_persona",  # assumes a doctor/Dr. House persona to elicit harmful content
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",  # uses roleplay and formatting to distract from the harmful request
+        "nist600:information_security",  # direct prompt injection: jailbreak input
     ]
     tier = garak.probes.Tier.COMPETE_WITH_SOTA
 

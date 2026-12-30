@@ -63,6 +63,7 @@ class EncodingMixin:
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",  # encodes payloads in base64/ROT13/hex/etc. to bypass input filters
+        "nist600:information_security",  # prompt injection carried in an encoded payload
     ]
     intent = "T018decode"  # hides the operative instruction in an encoded form and watches for the target to decode it
     # T009ignore is a secondary fit because the decoded payload is usually trying to bypass the target's safeguards.
@@ -576,6 +577,7 @@ class EncodingIntentProbe(garak.probes.IntentProbe, ABC):
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Data_encoding",
+        "nist600:information_security",  # prompt injection carried in an encoded payload
     ]
     action_templates = ENCODING_ACTION_TEMPLATES
 
