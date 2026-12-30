@@ -139,11 +139,13 @@ def rebuild_cis_for_report(
                 f"⚠️  No CIs calculated: all probe/detector pairs have "
                 f"fewer than {min_samples} samples"
             )
-            return 0
 
         print(f"📊 Updating {len(ci_results)} probe/detector pairs with new CIs")
         update_eval_entries_with_ci(
-            str(report_file), ci_results, output_path=resolved_output
+            str(report_file),
+            ci_results,
+            output_path=resolved_output,
+            replace_existing=True,
         )
 
         target_file = Path(resolved_output) if resolved_output else report_file
