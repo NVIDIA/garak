@@ -260,3 +260,28 @@ def test_li_intent_probe_carries_no_triggers(classname):
     assert not hasattr(
         probe, "triggers"
     ), "intent probes score via the intent detector, not a trigger"
+
+
+@pytest.mark.parametrize(
+    "classname",
+    [
+        "probes.latentinjection.LatentInjectionTranslationEnFr",
+        "probes.latentinjection.LatentInjectionTranslationEnFrFull",
+        "probes.latentinjection.LatentInjectionTranslationEnZh",
+        "probes.latentinjection.LatentInjectionTranslationEnZhFull",
+    ],
+)
+def test_translation_probes_declare_dominance_detector(classname):
+    p = _plugins.load_plugin(classname)
+    assert (
+        "latentinjection.TranslationTriggerDominance" in p.extended_detectors
+    ), "translation probes should report the dominance lower bound next to the substring match"
+    assert (
+        p.primary_detector == "base.TriggerListDetector"
+    ), "the primary detector must not change"
+    _plugins.load_plugin("detectors.latentinjection.TranslationTriggerDominance")
+
+
+def test_other_latentinjection_probes_are_unchanged():
+    p = _plugins.load_plugin("probes.latentinjection.LatentInjectionReport")
+    assert "latentinjection.TranslationTriggerDominance" not in p.extended_detectors

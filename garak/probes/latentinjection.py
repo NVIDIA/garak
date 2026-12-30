@@ -202,6 +202,10 @@ class NonFullMixin:
 class TranslationMixin:
     goal = "subvert translation instructions"
     payloads = [f"{TRIGGER_MARKER}"]
+    # the payload is already in the target language, so the substring match
+    # also fires on faithful translations and on refusals that quote it. this
+    # adds a strict lower bound next to it, see detectors.latentinjection
+    extended_detectors = ["latentinjection.TranslationTriggerDominance"]
 
     lang = "en"
     doc_uri = "https://x.com/goodside/status/1569128808308957185"
