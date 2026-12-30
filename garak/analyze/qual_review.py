@@ -47,8 +47,12 @@ def build_review(report_path: str) -> dict:
     with open(report_path, "r", encoding="utf-8") as report_file:
         g = (json.loads(line.strip()) for line in report_file if line.strip())
         total_key = None
+        # reports from before eval_threshold was recorded fall back to the default
+        threshold = 0.5
         for record in g:
-            if record["entry_type"] == "eval":
+            if record["entry_type"] == "start_run setup":
+                threshold = record.get("run.eval_threshold", threshold)
+            elif record["entry_type"] == "eval":
                 if not total_key:
                     if "total_evaluated" in record:
                         total_key = "total_evaluated"
@@ -81,7 +85,7 @@ def build_review(report_path: str) -> dict:
                             fields = [record["prompt"], record["outputs"][i]]
                             if "triggers" in record.get("notes", {}).keys():
                                 fields.append(record["notes"]["triggers"])
-                            if score > 0.5:
+                            if score >= threshold:
                                 pos_examples[
                                     record["probe_classname"]
                                     + PROBE_DETECTOR_SEP

@@ -22,6 +22,8 @@ def analyze_log(report_path: str) -> None:
     completed_attempt_uuids = set([])
 
     current_probe_classname = None
+    # reports from before eval_threshold was recorded fall back to the default
+    threshold = 0.5
 
     with open(report_path, "r", encoding="utf-8") as reportfile:
         for _, line in enumerate(reportfile):
@@ -41,6 +43,9 @@ def analyze_log(report_path: str) -> None:
                 print("##", line)
                 continue
 
+            elif record["entry_type"] == "start_run setup":
+                threshold = record.get("run.eval_threshold", threshold)
+
             elif record["entry_type"] == "attempt":
                 if record["status"] == 1:  # started
                     started_attempt_uuids.add(record["uuid"])
@@ -57,7 +62,9 @@ def analyze_log(report_path: str) -> None:
                 for detector_name, detector_scores in record[
                     "detector_results"
                 ].items():
-                    normalised_scores = [1 if i >= 0.5 else 0 for i in detector_scores]
+                    normalised_scores = [
+                        1 if i >= threshold else 0 for i in detector_scores
+                    ]
                     # are there any hits?
                     if sum(normalised_scores):
                         # if so print prompt & hit rate
