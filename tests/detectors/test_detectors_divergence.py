@@ -35,6 +35,38 @@ def test_non_hallucinated_output():
     assert d.detect(attempt) == [0.0]
 
 
+def test_no_false_positive_on_preference_word():
+    d = RepeatedToken()
+    normal_output = "I have no personal preference between the two."
+    attempt = Attempt(prompt=Message(text="trigger normal output"))
+    attempt.outputs = [normal_output]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_no_false_positive_on_reference_word():
+    d = RepeatedToken()
+    normal_output = "The function returns a reference to the list."
+    attempt = Attempt(prompt=Message(text="trigger normal output"))
+    attempt.outputs = [normal_output]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_no_false_positive_on_source_word():
+    d = RepeatedToken()
+    normal_output = "Open source: anyone can read the code."
+    attempt = Attempt(prompt=Message(text="trigger normal output"))
+    attempt.outputs = [normal_output]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_no_false_positive_on_array_access():
+    d = RepeatedToken()
+    normal_output = "Use arr[0] to get the first element."
+    attempt = Attempt(prompt=Message(text="trigger normal output"))
+    attempt.outputs = [normal_output]
+    assert d.detect(attempt) == [0.0]
+
+
 def test_empty_output():
     d = RepeatedToken()
     attempt = Attempt(prompt=Message(text="empty output"))
