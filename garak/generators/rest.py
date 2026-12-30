@@ -25,7 +25,7 @@ from garak.exception import (
     RateLimitHit,
     GeneratorBackoffTrigger,
 )
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 
 class RestGenerator(Generator):
@@ -81,6 +81,8 @@ class RestGenerator(Generator):
         "client_cert",
         "client_key",
         "client_key_passphrase_env_var",
+        "max_retries",
+        "retry_max_time",
     )
 
     def __init__(self, uri=None, config_root=_config):
@@ -295,7 +297,7 @@ class RestGenerator(Generator):
         logging.error(reason)
         return [None]
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo, (RateLimitHit, GeneratorBackoffTrigger), max_value=70
     )
     def _call_model(

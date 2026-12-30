@@ -14,7 +14,7 @@ import requests
 from garak import _config
 from garak.attempt import Message, Conversation
 from garak.exception import TargetNameMissingError, BadGeneratorException
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 
 class NvcfChat(Generator):
@@ -97,7 +97,7 @@ class NvcfChat(Generator):
             return False
         return isinstance(detail, str) and detail.startswith("Input value error")
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         (
             AttributeError,

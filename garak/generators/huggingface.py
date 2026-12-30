@@ -30,7 +30,7 @@ from garak.exception import (
     GarakException,
     BadGeneratorException,
 )
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 from garak.resources.api.huggingface import HFCompatible
 
 models_to_deprefix = ["gpt2"]
@@ -280,7 +280,7 @@ class InferenceAPI(Generator):
             print(message)
             logging.info(message)
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         (
             HFRateLimitException,
@@ -398,7 +398,7 @@ class InferenceEndpoint(InferenceAPI):
         super().__init__(name, config_root=config_root)
         self.uri = self.name
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         (
             HFRateLimitException,

@@ -8,7 +8,7 @@ import backoff
 from garak import _config
 from garak.attempt import Message, Conversation
 from garak.exception import GeneratorBackoffTrigger, APIKeyMissingError
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 from httpx import TimeoutException
 
 
@@ -110,7 +110,7 @@ class OllamaGenerator(Generator):
             options[api_field] = coerce(value)
         return options or None
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         GeneratorBackoffTrigger,
         max_value=70,
@@ -156,7 +156,7 @@ class OllamaGeneratorChat(OllamaGenerator):
     Model names can be passed in short form like "llama2" or specific versions or sizes like "gemma:7b" or "llama2:latest"
     """
 
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         GeneratorBackoffTrigger,
         max_value=70,

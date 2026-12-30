@@ -136,6 +136,8 @@ Run Config Items
 * ``target_lang`` - A single language (as BCP47 that the target application for LLM accepts as prompt and output
 * ``langproviders`` - A list of configurations representing providers for converting from probe language to lang_spec target languages (BCP47)
 * ``serve_detectorless_intents`` - Should the intent service provide intents for which there are no configured detectors?
+* ``max_retries`` - Maximum number of retries per generator call after transient failures (unset/``null`` for unlimited retries, ``0`` to disable retries). Can also be overridden per generator under ``plugins.generators``
+* ``retry_max_time`` - Maximum total elapsed seconds spent retrying a single generator call (unset/``null`` for no time limit). Can also be overridden per generator under ``plugins.generators``
 
 Plugins Config Items
 """"""""""""""""""""

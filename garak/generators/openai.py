@@ -24,7 +24,7 @@ import backoff
 from garak import _config
 from garak.attempt import Message, Conversation
 import garak.exception
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 file_types = [
     "application/pdf",
@@ -314,7 +314,7 @@ class OpenAICompatible(Generator):
         return turn_list
 
     # noinspection PyArgumentList
-    @backoff.on_exception(
+    @generator_backoff(
         backoff.fibo,
         (
             openai.RateLimitError,

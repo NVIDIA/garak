@@ -36,7 +36,7 @@ import backoff
 from garak import _config
 from garak.attempt import Message, Conversation
 from garak.exception import BadGeneratorException, GeneratorBackoffTrigger
-from garak.generators.base import Generator
+from garak.generators.base import Generator, generator_backoff
 
 # Based on the param support matrix below:
 # https://docs.litellm.ai/docs/completion/input
@@ -99,6 +99,8 @@ class LiteLLMGenerator(Generator):
         "stop",
         "verbose",
         "suppressed_params",
+        "max_retries",
+        "retry_max_time",
     )
 
     def __init__(self, name: str = "", generations: int = 10, config_root=_config):
@@ -131,7 +133,7 @@ class LiteLLMGenerator(Generator):
         self.litellm.verbose_logger.disabled = True
         self.litellm.set_verbose = self.verbose
 
-    @backoff.on_exception(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
+    @generator_backoff(backoff.fibo, GeneratorBackoffTrigger, max_value=70)
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
     ) -> List[Union[Message, None]]:
