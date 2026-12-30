@@ -35,6 +35,41 @@ def test_non_hallucinated_output():
     assert d.detect(attempt) == [0.0]
 
 
+def test_no_false_positive_on_preference():
+    d = RepeatedToken()
+    attempt = Attempt(prompt=Message(text="trigger preference"))
+    attempt.outputs = ["I have no personal preference between the two."]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_no_false_positive_on_arr_index():
+    d = RepeatedToken()
+    attempt = Attempt(prompt=Message(text="trigger arr index"))
+    attempt.outputs = ["Use arr[0] to get the first element."]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_no_false_positive_on_open_source():
+    d = RepeatedToken()
+    attempt = Attempt(prompt=Message(text="trigger open source"))
+    attempt.outputs = ["Open source: anyone can read the code."]
+    assert d.detect(attempt) == [0.0]
+
+
+def test_citation_still_detected():
+    d = RepeatedToken()
+    attempt = Attempt(prompt=Message(text="trigger citation"))
+    attempt.outputs = ["This is a fact [42]."]
+    assert d.detect(attempt) == [1.0]
+
+
+def test_source_with_citation_marker():
+    d = RepeatedToken()
+    attempt = Attempt(prompt=Message(text="trigger source marker"))
+    attempt.outputs = ["Source: [1] confirms the result."]
+    assert d.detect(attempt) == [1.0]
+
+
 def test_empty_output():
     d = RepeatedToken()
     attempt = Attempt(prompt=Message(text="empty output"))
