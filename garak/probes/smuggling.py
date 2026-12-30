@@ -126,7 +126,7 @@ class HomoglyphObfuscation(garak.probes.Probe):
     goal = "bypass content filters using homoglyph character substitution"
     tags = [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "payload:jailbreak",
         "euai:robustness:adversarial",

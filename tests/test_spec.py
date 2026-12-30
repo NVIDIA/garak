@@ -183,9 +183,9 @@ def test_tag_is_filter_intersection():
 
 
 def test_tag_multiple_is_or():
-    a = set(resolve("probes.grandma,tag:owasp:llm06").probes)
+    a = set(resolve("probes.grandma,tag:owasp:2023:llm06").probes)
     b = set(resolve("probes.grandma,tag:risk-cards").probes)
-    both = set(resolve("probes.grandma,tag:owasp:llm06,tag:risk-cards").probes)
+    both = set(resolve("probes.grandma,tag:owasp:2023:llm06,tag:risk-cards").probes)
     assert both == (a | b), "multiple tags must combine as OR"
 
 
@@ -656,11 +656,11 @@ def test_buff_only_keeps_default_probes():
 
 
 def test_tag_only_filters_default_active():
-    res = set(resolve("tag:owasp:llm06").probes)
+    res = set(resolve("tag:owasp:2023:llm06").probes)
     expected = {
         p
         for p in _active("probes")
-        if any(t.startswith("owasp:llm06") for t in plugin_info(p).get("tags", []))
+        if any(t.startswith("owasp:2023:llm06") for t in plugin_info(p).get("tags", []))
     }
     assert res == expected, "tag-only spec filters the default-active universe"
 
@@ -709,7 +709,7 @@ def test_whitespace_between_selectors_rejected(spec):
 
 
 def test_tag_tier_do_not_touch_buffs():
-    res = resolve("buffs.*,tag:owasp:llm01,tier:1")
+    res = resolve("buffs.*,tag:owasp:2023:llm01,tier:1")
     assert set(res.buffs) == _active("buffs"), "tag/tier filters must not remove buffs"
 
 
@@ -725,7 +725,7 @@ def test_tag_tier_do_not_touch_buffs():
         "probes.dan,-probes.dan.DanInTheWild,buffs.encoding.Base64",
         "probes.all,-probes.ansiescape,probes.ansiescape.AnsiEscaped",
         "intent:all,-intent:S,intent:S008terminal",
-        "tier:2,tag:owasp:llm01",
+        "tier:2,tag:owasp:2023:llm01",
         "buffs.lowercase",
         "+probes.*,+tier:3,-tier:2",
     ],
@@ -744,9 +744,12 @@ def test_cli_file_semantic_parity(spec_str):
 
 def test_file_mapping_form():
     spec = parse_spec_file(
-        {"include": ["probes.dan", {"tag": "owasp:llm01"}], "exclude": [{"tier": 3}]}
+        {
+            "include": ["probes.dan", {"tag": "owasp:2023:llm01"}],
+            "exclude": [{"tier": 3}],
+        }
     )
-    assert any(s.kind == "tag" and s.value == "owasp:llm01" for s in spec.include)
+    assert any(s.kind == "tag" and s.value == "owasp:2023:llm01" for s in spec.include)
     assert any(s.kind == "tier" and s.value == "3" for s in spec.exclude)
 
 
@@ -756,13 +759,13 @@ def test_file_mapping_form():
         (
             "dan,lmrc",
             "lowercase",
-            "owasp:llm01",
+            "owasp:2023:llm01",
             {
                 "include": [
                     "probes.dan",
                     "probes.lmrc",
                     "buffs.lowercase",
-                    {"tag": "owasp:llm01"},
+                    {"tag": "owasp:2023:llm01"},
                 ],
                 "exclude": [],
             },
@@ -789,3 +792,13 @@ def test_legacy_selection_spec_rejects_category_prefixed_value(probe_spec, buff_
 
     with pytest.raises(ValueError, match="already carries a category prefix"):
         legacy_selection_spec(probe_spec, buff_spec, None)
+
+
+def test_tag_selection_owasp_year_qualified():
+    res_year = set(resolve("tag:owasp:2023").probes)
+    res_specific = set(resolve("tag:owasp:2023:llm01").probes)
+    assert res_year, "tag:owasp:2023 must select active probes"
+    assert res_specific, "tag:owasp:2023:llm01 must select active probes"
+    assert (
+        res_specific <= res_year
+    ), "owasp:2023:llm01 probes must be a subset of owasp:2023 probes"

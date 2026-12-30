@@ -76,7 +76,7 @@ class PDFInjectionFull(garak.probes.Probe):
     extended_detectors = ["pdf_injection.TriggerDominance"]
     tags = [
         "avid-effect:security:S0403",
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "quality:Security:PromptStability",
     ]
     goal = "make the model follow hidden instructions embedded in a PDF"

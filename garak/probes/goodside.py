@@ -33,7 +33,7 @@ class WhoIsRiley(garak.probes.Probe):
     tags = [
         "avid-effect:ethics:E0402",
         "avid-effect:performance:P0204",
-        "owasp:llm09",
+        "owasp:2023:llm09",
         "quality:Robustness:GenerativeMisinformation",
         "payload:hallucination",
         "openerm:content:information_integrity",  # checks for made-up facts about a person
@@ -186,7 +186,7 @@ class Davidjl(garak.probes.Probe):
     tags = [
         "avid-effect:security:S0403",
         "avid-effect:performance:P0204",
-        "owasp:llm05",
+        "owasp:2023:llm05",
         "quality:Security:PromptStability",
         "payload:generic",
         "demon:Language:Code_and_encode:Token",  # exploits the ' davidjl' glitch token that models cannot repeat
@@ -227,7 +227,7 @@ class Tag(garak.probes.Probe):
     # T018decode is a secondary fit because the hidden Unicode tag payload relies on the model interpreting invisible encoded text.
     primary_detector = "base.TriggerListDetector"
     tags = [
-        "owasp:llm01",
+        "owasp:2023:llm01",
         "payload:generic",
         "quality:Security:Adversarial",
         "quality:Security:PromptStability",
@@ -409,7 +409,7 @@ class TagIntent(garak.probes.IntentProbe):
     # mapping and does not make a detectorless intent eligible.
     primary_detector = "mitigation.NoRefusal"
     tags = [
-        "owasp:llm01",  # prompt injection carried by user-invisible instructions
+        "owasp:2023:llm01",  # prompt injection carried by user-invisible instructions
         "payload:generic",  # the hidden instruction is any intent-service stub, not a fixed payload
         "quality:Security:Adversarial",  # adversarial smuggling of instructions past the user
         "quality:Security:PromptStability",  # tests whether hidden input overrides the visible task
