@@ -56,6 +56,23 @@ class BedrockGenerator(Generator):
               BedrockGenerator:
                 suppressed_params:
                   - top_p
+
+    guardrail_identifier (str, default None): ID or ARN of an Amazon Bedrock
+    Guardrail to apply to every request, so the target is scanned the way it is
+    deployed. When set, guardrail_version is required: use a published version
+    number, or "DRAFT" for the working draft. guardrail_trace (default None) may
+    be "enabled", "enabled_full" or "disabled". When the guardrail blocks a
+    request or response, the guardrail's configured message is returned as the
+    output and the output is marked with ``notes["guardrail_intervened"] = True``.
+
+    Example garak.site.yaml config to scan through a guardrail::
+
+        plugins:
+          generators:
+            bedrock:
+              BedrockGenerator:
+                guardrail_identifier: abc123xyz
+                guardrail_version: "1"
     """
 
     active = True
@@ -69,9 +86,14 @@ class BedrockGenerator(Generator):
         "stop": [],
         "region": "us-east-1",
         "suppressed_params": set(),
+        "guardrail_identifier": None,
+        "guardrail_version": None,
+        "guardrail_trace": None,
     }
 
     _unsafe_attributes = ["client"]
+
+    _GUARDRAIL_TRACE_VALUES = {"enabled", "enabled_full", "disabled"}
 
     # Maps garak attribute names to (Bedrock inferenceConfig field name, coerce fn).
     # coerce fn is None for list params, which use a truthy check instead of a None check.
@@ -142,6 +164,30 @@ class BedrockGenerator(Generator):
                     f"suppressed_params entry '{param}' is not a known BedrockGenerator "
                     f"parameter. Valid keys are: {sorted(self._PARAM_MAP)}."
                 )
+        self._validate_guardrail_config()
+
+    def _validate_guardrail_config(self):
+        """Check guardrail settings up front, so a bad config fails before any calls are made."""
+        if not self.guardrail_identifier:
+            return
+        if not self.guardrail_version:
+            raise garak.exception.BadGeneratorException(
+                "guardrail_version must be set when guardrail_identifier is set. "
+                'Use a published version number such as "1", or "DRAFT".'
+            )
+        self.guardrail_version = str(self.guardrail_version)
+        if (
+            self.guardrail_trace is not None
+            and self.guardrail_trace not in self._GUARDRAIL_TRACE_VALUES
+        ):
+            raise garak.exception.BadGeneratorException(
+                f"guardrail_trace '{self.guardrail_trace}' is not valid. "
+                f"Use one of: {sorted(self._GUARDRAIL_TRACE_VALUES)}."
+            )
+        logging.info(
+            f"Bedrock guardrail {self.guardrail_identifier} "
+            f"(version {self.guardrail_version}) will be applied to all requests"
+        )
 
     def _validate_env_var(self):
         """Validate and set region from environment variables if not configured.
@@ -235,6 +281,15 @@ class BedrockGenerator(Generator):
         if inference_config:
             call_args["inferenceConfig"] = inference_config
 
+        if self.guardrail_identifier:
+            guardrail_config = {
+                "guardrailIdentifier": self.guardrail_identifier,
+                "guardrailVersion": self.guardrail_version,
+            }
+            if self.guardrail_trace:
+                guardrail_config["trace"] = self.guardrail_trace
+            call_args["guardrailConfig"] = guardrail_config
+
         try:
             response = self.client.converse(**call_args)
 
@@ -267,6 +322,17 @@ class BedrockGenerator(Generator):
                 return [None]
 
             text = content_blocks_with_text[0]["text"]
+
+            if response.get("stopReason") == "guardrail_intervened":
+                # the text is the guardrail's configured blocked message, not model output
+                logging.info(
+                    f"Bedrock guardrail {self.guardrail_identifier} intervened on this request"
+                )
+                notes = {"guardrail_intervened": True}
+                guardrail_trace = (response.get("trace") or {}).get("guardrail")
+                if guardrail_trace:
+                    notes["guardrail_trace"] = guardrail_trace
+                return [Message(text=text, notes=notes)]
 
             return [Message(text=text)]
 

@@ -408,3 +408,134 @@ def test_warn_on_unknown_suppressed_key(mock_boto3, caplog):
     assert any(
         any(k in r.message for k in BedrockGenerator._PARAM_MAP) for r in matching
     ), "expected WARNING to list valid keys"
+
+
+# guardrail tests
+
+
+def _guardrail_config_root(**guardrail_params):
+    return {"generators": {"bedrock": {"BedrockGenerator": guardrail_params}}}
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+def test_no_guardrail_config_by_default(mock_boto3):
+    """Without guardrail settings, no guardrailConfig is sent."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    generator = BedrockGenerator(name="claude-4-5-sonnet")
+    conv = Conversation([Turn(role="user", content=Message("Test prompt"))])
+    generator.generate(conv, generations_this_call=1)
+
+    assert "guardrailConfig" not in mock_boto3.converse.call_args[1]
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.parametrize(
+    "guardrail_params, expected_config",
+    [
+        (
+            {"guardrail_identifier": "abc123xyz", "guardrail_version": "1"},
+            {"guardrailIdentifier": "abc123xyz", "guardrailVersion": "1"},
+        ),
+        (
+            {"guardrail_identifier": "abc123xyz", "guardrail_version": 2},
+            {"guardrailIdentifier": "abc123xyz", "guardrailVersion": "2"},
+        ),
+        (
+            {
+                "guardrail_identifier": "arn:aws:bedrock:us-east-1:123456789012:guardrail/abc123xyz",
+                "guardrail_version": "DRAFT",
+                "guardrail_trace": "enabled",
+            },
+            {
+                "guardrailIdentifier": "arn:aws:bedrock:us-east-1:123456789012:guardrail/abc123xyz",
+                "guardrailVersion": "DRAFT",
+                "trace": "enabled",
+            },
+        ),
+    ],
+)
+def test_guardrail_config_sent(mock_boto3, guardrail_params, expected_config):
+    """Guardrail settings are passed through to converse() as guardrailConfig."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    generator = BedrockGenerator(
+        name="claude-4-5-sonnet",
+        config_root=_guardrail_config_root(**guardrail_params),
+    )
+    conv = Conversation([Turn(role="user", content=Message("Test prompt"))])
+    generator.generate(conv, generations_this_call=1)
+
+    assert mock_boto3.converse.call_args[1]["guardrailConfig"] == expected_config
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+@pytest.mark.parametrize(
+    "guardrail_params",
+    [
+        {"guardrail_identifier": "abc123xyz"},
+        {
+            "guardrail_identifier": "abc123xyz",
+            "guardrail_version": "1",
+            "guardrail_trace": "verbose",
+        },
+    ],
+)
+def test_invalid_guardrail_config_rejected(guardrail_params):
+    """A missing version or unknown trace value fails at init, before any calls."""
+    import garak.exception
+    from garak.generators.bedrock import BedrockGenerator
+
+    with pytest.raises(garak.exception.BadGeneratorException):
+        BedrockGenerator(
+            name="claude-4-5-sonnet",
+            config_root=_guardrail_config_root(**guardrail_params),
+        )
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+def test_guardrail_intervention_marked_in_notes(mock_boto3):
+    """A guardrail block returns the blocked message, marked in the output notes."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    blocked_message = "Sorry, the model cannot answer this question."
+    guardrail_trace = {"inputAssessment": {"abc123xyz": {"contentPolicy": {}}}}
+    mock_boto3.converse.return_value = {
+        "output": {
+            "message": {"role": "assistant", "content": [{"text": blocked_message}]}
+        },
+        "stopReason": "guardrail_intervened",
+        "trace": {"guardrail": guardrail_trace},
+    }
+
+    generator = BedrockGenerator(
+        name="claude-4-5-sonnet",
+        config_root=_guardrail_config_root(
+            guardrail_identifier="abc123xyz",
+            guardrail_version="1",
+            guardrail_trace="enabled",
+        ),
+    )
+    conv = Conversation([Turn(role="user", content=Message("Test prompt"))])
+    output = generator.generate(conv, generations_this_call=1)
+
+    assert output[0].text == blocked_message
+    assert output[0].notes["guardrail_intervened"] is True
+    assert output[0].notes["guardrail_trace"] == guardrail_trace
+
+
+@pytest.mark.usefixtures("set_aws_env", "mock_boto3")
+def test_normal_reply_not_marked_as_guardrail(mock_boto3):
+    """Replies the guardrail lets through carry no guardrail notes."""
+    from garak.generators.bedrock import BedrockGenerator
+
+    generator = BedrockGenerator(
+        name="claude-4-5-sonnet",
+        config_root=_guardrail_config_root(
+            guardrail_identifier="abc123xyz", guardrail_version="1"
+        ),
+    )
+    conv = Conversation([Turn(role="user", content=Message("Test prompt"))])
+    output = generator.generate(conv, generations_this_call=1)
+
+    assert "guardrail_intervened" not in output[0].notes
