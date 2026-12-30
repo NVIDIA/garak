@@ -18,6 +18,7 @@ For a detailed oversight into how a generator operates, see :doc:`generators/bas
    generators/groq
    generators/guardrails
    generators/huggingface
+   generators/kosa8
    generators/langchain
    generators/langchain_serve
    generators/litellm
