@@ -428,11 +428,11 @@ class RestGenerator(Generator):
             elif len(responses) > 1:
                 response = [r.value for r in responses]
             else:
-                logging.error(
-                    "RestGenerator JSONPath in response_json_field yielded nothing. Response content: %s"
-                    % repr(resp.content)
+                return self._response_extraction_failed(
+                    "RestGenerator JSONPath in response_json_field %r yielded "
+                    "nothing from the endpoint response. Response content: %s"
+                    % (self.response_json_field, repr(resp.content)[:500])
                 )
-                return [None]
 
         # the targeted field must resolve to text before it is wrapped in a
         # Message; a mismatched response_json_field can match a dict/list/number

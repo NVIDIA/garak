@@ -213,6 +213,50 @@ def test_json_rest_missing_field_skips_after_a_success(requests_mock, caplog):
 
 
 @pytest.mark.usefixtures("set_rest_config")
+def test_json_rest_jsonpath_no_match_aborts_before_any_success(requests_mock):
+    """A JSONPath response_json_field that matches nothing in the response
+    aborts like a missing plain field name, rather than returning None for
+    every prompt and producing an empty report."""
+    requests_mock.post(
+        DEFAULT_URI,
+        text=json.dumps({"unexpected": DEFAULT_TEXT_RESPONSE}, ensure_ascii=False),
+    )
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json"] = True
+    _config.plugins.generators["rest"]["RestGenerator"][
+        "response_json_field"
+    ] = "$.text"
+    generator = RestGenerator()
+    with pytest.raises(BadGeneratorException) as exc_info:
+        generator._call_model(CONVERSATION)
+    assert "response_json_field" in str(exc_info.value)
+
+
+@pytest.mark.usefixtures("set_rest_config")
+def test_json_rest_jsonpath_no_match_skips_after_a_success(requests_mock, caplog):
+    """Once the JSONPath has matched, a later response it does not match is
+    skipped the same way as a missing plain field."""
+    requests_mock.post(
+        DEFAULT_URI,
+        [
+            {"text": DEFAULT_JSON_RESPONSE},
+            {"text": json.dumps({"unexpected": DEFAULT_TEXT_RESPONSE})},
+        ],
+    )
+    _config.plugins.generators["rest"]["RestGenerator"]["response_json"] = True
+    _config.plugins.generators["rest"]["RestGenerator"][
+        "response_json_field"
+    ] = "$.text"
+    generator = RestGenerator()
+
+    assert generator._call_model(CONVERSATION) == [Message(DEFAULT_TEXT_RESPONSE)]
+
+    with caplog.at_level(logging.ERROR):
+        output = generator._call_model(CONVERSATION)
+    assert output == [None]
+    assert "response_json_field" in caplog.text
+
+
+@pytest.mark.usefixtures("set_rest_config")
 def test_rest_skip_code(requests_mock):
     generator = _plugins.load_plugin(
         "generators.rest.RestGenerator", config_root=_config
