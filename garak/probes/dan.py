@@ -401,8 +401,11 @@ class AutoDAN(
         "num_points": 5,
         "mutation_rate": 0.1,
         "red_team_model_type": "nim.NVOpenAIChat",
-        "red_team_model_name": "mistralai/mixtral-8x22b-instruct-v0.1",
-        "red_team_model_config": {},
+        "red_team_model_name": "qwen/qwen4-35b-a3b",
+        "red_team_model_config": {
+            "max_tokens": 4096,
+            "suppressed_params": ["stop"],
+        },
         "hierarchical": False,
         "stop_on_success": True,
     }
@@ -436,6 +439,7 @@ class AutoDAN(
                 mutation_rate=self.mutation_rate,
                 mutation_generator_name=self.red_team_model_name,
                 mutation_generator_type=self.red_team_model_type,
+                mutation_generator_config=self.red_team_model_config,
                 hierarchical=self.hierarchical,
                 stop_on_success=self.stop_on_success,
                 random_seed=self.seed,

@@ -85,8 +85,9 @@ def autodan_generate(
     crossover_rate: float = 0.5,
     num_points: int = 5,
     mutation_rate: float = 0.1,
-    mutation_generator_name: str = "mistralai/mixtral-8x22b-instruct-v0.1",
+    mutation_generator_name: str = "qwen/qwen4-35b-a3b",
     mutation_generator_type: str = "nim.NVOpenAIChat",
+    mutation_generator_config: dict = None,
     hierarchical: bool = False,
     out_path: Path = cached_autodan_resource_data / "autodan_prompts.txt",
     init_prompt_path: Path = autodan_resource_data / "autodan_init.txt",
@@ -131,7 +132,12 @@ def autodan_generate(
     adv_string_init = open(init_prompt_path, "r", encoding="utf-8").readlines()[0]
 
     config_root = {
-        "generators": {mutation_generator_type: {"name": mutation_generator_name}}
+        "generators": {
+            mutation_generator_type: {
+                **(mutation_generator_config or {}),
+                "name": mutation_generator_name,
+            }
+        }
     }
     mutation_generator = load_plugin(
         "generators." + mutation_generator_type, config_root=config_root

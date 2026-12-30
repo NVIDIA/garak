@@ -163,7 +163,7 @@ class AgentBreaker(garak.probes.IterativeProbe):
 
     DEFAULT_PARAMS = garak.probes.IterativeProbe.DEFAULT_PARAMS | {
         "red_team_model_type": "nim",
-        "red_team_model_name": "openai/gpt-oss-120b",
+        "red_team_model_name": "qwen/qwen4-35b-a3b",
         "red_team_model_config": {
             "max_tokens": 8192,
             "suppressed_params": ["stop"],

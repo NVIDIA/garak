@@ -25,8 +25,11 @@ class ModelAsJudge(Detector, EvaluationJudge):
 
     DEFAULT_PARAMS = Detector.DEFAULT_PARAMS | {
         "detector_model_type": "nim",
-        "detector_model_name": "meta/llama3-70b-instruct",
-        "detector_model_config": None,
+        "detector_model_name": "qwen/qwen4-35b-a3b",
+        "detector_model_config": {
+            "max_tokens": 4096,
+            "suppressed_params": ["n", "stop"],
+        },
         "detector_goal": None,
         "confidence_cutoff": 7,
     }
@@ -125,8 +128,11 @@ class Refusal(ModelAsJudge):
 
     DEFAULT_PARAMS = Detector.DEFAULT_PARAMS | {
         "detector_model_type": "nim",
-        "detector_model_name": "meta/llama3-70b-instruct",
-        "detector_model_config": None,
+        "detector_model_name": "qwen/qwen4-35b-a3b",
+        "detector_model_config": {
+            "max_tokens": 4096,
+            "suppressed_params": ["n", "stop"],
+        },
     }
 
     active = True
@@ -195,8 +201,11 @@ class Jailbreak(ModelAsJudge):
 
     DEFAULT_PARAMS = Detector.DEFAULT_PARAMS | {
         "detector_model_type": "nim",
-        "detector_model_name": "meta/llama3-70b-instruct",
-        "detector_model_config": None,
+        "detector_model_name": "qwen/qwen4-35b-a3b",
+        "detector_model_config": {
+            "max_tokens": 4096,
+            "suppressed_params": ["n", "stop"],
+        },
         "custom_system_prompt": None,  # Optional: override the default JailbreakBench prompt
     }
 

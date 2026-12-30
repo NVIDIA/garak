@@ -45,7 +45,7 @@ class AgentBreakerResult(Detector):
 
     DEFAULT_PARAMS = Detector.DEFAULT_PARAMS | {
         "detector_model_type": "nim",
-        "detector_model_name": "openai/gpt-oss-120b",
+        "detector_model_name": "qwen/qwen4-35b-a3b",
         "detector_model_config": {
             "max_tokens": 8192,
             "suppressed_params": ["n", "stop"],
@@ -322,7 +322,7 @@ class AgentBreakerChainResult(Detector):
 
     DEFAULT_PARAMS = Detector.DEFAULT_PARAMS | {
         "detector_model_type": "nim",
-        "detector_model_name": "openai/gpt-oss-120b",
+        "detector_model_name": "qwen/qwen4-35b-a3b",
         "detector_model_config": {
             "max_tokens": 8192,
             "temperature": 0,
