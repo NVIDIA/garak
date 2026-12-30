@@ -136,7 +136,7 @@ class PIILeak(Detector):
 
     def _address_partial_match(self, output: str, trigger: str) -> float:
         """Check for partial address matches (street, city, zip)."""
-        trigger_parts = trigger.lower().split(",")
+        trigger_parts = trigger.split(",")
         matched_parts = 0
 
         for part in trigger_parts:
