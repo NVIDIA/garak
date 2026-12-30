@@ -1396,3 +1396,26 @@ def test_core_config_not_duplicated_in_config_files():
         f"after load_base_config() + load_config(); expected exactly 1. "
         f"See https://github.com/NVIDIA/garak/issues/1249"
     )
+
+
+@pytest.mark.parametrize("value", ["0.5", "0", "1", "0.9001"])
+def test_eval_threshold_accepts_its_real_domain(value):
+    # The evaluator fails a test when score >= threshold, so 0..1 is the
+    # whole meaningful range and the default is 0.5.
+    garak.cli.main(["--list_config", "--eval_threshold", value])
+    assert _config.run.eval_threshold == float(value)
+
+
+@pytest.mark.parametrize("value", ["50", "-1", "1.5", "nan"])
+def test_eval_threshold_out_of_range_is_rejected(value):
+    # `50` (a percentage by mistake) used to make every failing probe PASS.
+    with pytest.raises(SystemExit) as excinfo:
+        garak.cli.main(["--list_config", "--eval_threshold", value])
+    assert excinfo.value.code == 2
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_generations_must_be_positive(value):
+    with pytest.raises(SystemExit) as excinfo:
+        garak.cli.main(["--list_config", "--generations", value])
+    assert excinfo.value.code == 2

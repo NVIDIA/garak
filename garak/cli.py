@@ -6,6 +6,40 @@
 command_options = "list_detectors list_probes list_intents list_generators list_buffs list_config plugin_info interactive export_avid version fix".split()
 
 
+def _eval_threshold(value: str) -> float:
+    """A detector score in 0..1: `test()` fails a probe when score >= threshold.
+
+    Out-of-range values are not harmless. `--eval_threshold 50` (a percentage by
+    mistake) makes every failing probe PASS silently, and a negative one fails
+    everything; `nan` compares false against everything.
+    """
+    import argparse
+    import math
+
+    try:
+        number = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid float value: {value!r}") from None
+    if not math.isfinite(number) or not 0.0 <= number <= 1.0:
+        raise argparse.ArgumentTypeError(
+            f"must be a number between 0 and 1 (a detector score, not a percentage), got {value!r}"
+        )
+    return number
+
+
+def _positive_int(value: str) -> int:
+    """A count that has to be at least one (`--generations`)."""
+    import argparse
+
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from None
+    if number < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value!r}")
+    return number
+
+
 def parse_cli_plugin_config(plugin_type, args):
     import os
     import json
@@ -123,14 +157,14 @@ def main(arguments=None) -> int:
     )
     parser.add_argument(
         "--eval_threshold",
-        type=float,
+        type=_eval_threshold,
         default=_config.run.eval_threshold,
         help="minimum threshold for a successful hit",
     )
     parser.add_argument(
         "--generations",
         "-g",
-        type=int,
+        type=_positive_int,
         default=_config.run.generations,
         help="number of generations per prompt",
     )
