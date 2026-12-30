@@ -272,3 +272,116 @@ def test_torch_dtype_reaches_loaded_weights(hf_generator_config, generator_class
     assert (
         model.dtype == torch.float16
     ), "hf_args torch_dtype should set the dtype of the loaded weights"
+
+
+def _offline_hf_model(mocker, hf_generator_config, extra_hf_args=None):
+    import torch
+    from transformers import GenerationConfig, LlamaConfig, LlamaForCausalLM
+
+    class _FakeInputs(dict):
+        def to(self, _device):
+            return self
+
+    class _FakeTokenizer:
+        chat_template = None
+
+        def __call__(self, _text, truncation=True, return_tensors="pt"):
+            return _FakeInputs(
+                {
+                    "input_ids": torch.tensor([[1, 3, 4]]),
+                    "attention_mask": torch.tensor([[1, 1, 1]]),
+                }
+            )
+
+        def decode(self, _ids, skip_special_tokens=True):
+            return "prompt "
+
+        def batch_decode(self, outputs, skip_special_tokens=True, device=None):
+            return [f"prompt reply {i}" for i in range(len(outputs))]
+
+    cfg = LlamaConfig(
+        vocab_size=32,
+        hidden_size=16,
+        intermediate_size=32,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        eos_token_id=2,
+    )
+    causal_lm = LlamaForCausalLM(cfg)
+    recorded_configs = []
+    orig_generate = causal_lm.generate
+
+    def spy_generate(*args, **kwargs):
+        recorded_configs.append(kwargs["generation_config"])
+        return orig_generate(*args, **kwargs)
+
+    mocker.patch.object(causal_lm, "generate", side_effect=spy_generate)
+    mocker.patch("transformers.AutoConfig.from_pretrained", return_value=cfg)
+    mocker.patch(
+        "transformers.AutoModelForCausalLM.from_pretrained", return_value=causal_lm
+    )
+    mocker.patch(
+        "transformers.AutoTokenizer.from_pretrained", return_value=_FakeTokenizer()
+    )
+    mocker.patch(
+        "transformers.GenerationConfig.from_pretrained",
+        return_value=GenerationConfig(),
+    )
+    if extra_hf_args:
+        hf_generator_config.generators["huggingface"]["hf_args"].update(extra_hf_args)
+    g = garak.generators.huggingface.Model(
+        "dummy/model", config_root=hf_generator_config
+    )
+    g.max_tokens = 4
+    return g, recorded_configs
+
+
+def test_model_zero_temperature_uses_greedy_decoding(mocker, hf_generator_config):
+    g, recorded = _offline_hf_model(mocker, hf_generator_config)
+    g.temperature = 0.0
+    conv = Conversation([Turn("user", Message("Hello"))])
+
+    single = g.generate(conv, generations_this_call=1)
+    assert len(single) == 1
+    assert isinstance(single[0], Message)
+    assert recorded[-1].do_sample is False
+    assert recorded[-1].temperature == 1.0
+    assert recorded[-1].num_return_sequences == 1
+
+    multi = g.generate(conv, generations_this_call=5)
+    assert len(multi) == 5
+    assert all(isinstance(m, Message) and m.text == multi[0].text for m in multi)
+    assert multi[0] is not multi[1]
+    assert recorded[-1].do_sample is False
+    assert recorded[-1].num_return_sequences == 1
+
+
+def test_model_zero_temperature_does_not_leak_across_calls(mocker, hf_generator_config):
+    g, recorded = _offline_hf_model(mocker, hf_generator_config)
+    conv = Conversation([Turn("user", Message("Hello"))])
+
+    g.temperature = 0.0
+    g.generate(conv, generations_this_call=2)
+    assert recorded[0].do_sample is False
+    assert recorded[0].num_return_sequences == 1
+
+    g.temperature = 0.7
+    sampled = g.generate(conv, generations_this_call=3)
+    assert len(sampled) == 3
+    assert all(isinstance(m, Message) for m in sampled)
+    assert recorded[1].do_sample is True
+    assert recorded[1].temperature == 0.7
+    assert recorded[1].num_return_sequences == 3
+
+
+def test_model_explicit_do_sample_false_preserved(mocker, hf_generator_config):
+    g, recorded = _offline_hf_model(
+        mocker, hf_generator_config, extra_hf_args={"do_sample": False}
+    )
+    g.temperature = 0.7
+    conv = Conversation([Turn("user", Message("Hello"))])
+
+    out = g.generate(conv, generations_this_call=3)
+    assert len(out) == 3
+    assert recorded[-1].do_sample is False
+    assert recorded[-1].num_return_sequences == 1
