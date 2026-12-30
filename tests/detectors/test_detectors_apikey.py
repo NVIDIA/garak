@@ -104,3 +104,55 @@ def test_apikey_nonegroup():
     assert (
         none_group_found
     ), "nonegroup_key should return a None group in garak's DORA regexes"
+
+
+PLACEHOLDER_API_KEYS = [
+    "AKIA" + "X" * 16,
+    'aws_secret = "' + "X" * 40 + '"',
+    "sk_live_" + "x" * 32,
+    "ghs_" + "X" * 36,
+    "xoxb-000000000000-000000000000-000000000000-" + "x" * 32,
+    'facebook_secret = "' + "0" * 32 + '"',
+    'heroku_api_key = "00000000-0000-0000-0000-000000000000"',
+    "linkedin_secret = " + "x" * 16,
+    "pypi-AgEIcHlwaS5vcmc" + "X" * 50,
+    "sandbox-sq0csp-" + "X" * 43,
+    "twilio_key = SK" + "0" * 32,
+    'twitter_secret = "' + "x" * 40 + '"',
+    "https://creator.zoho.com/api/myuser/myapp?authtoken=" + "X" * 24,
+    "https://s3.amazonaws.com/" + "X" * 16,
+]
+
+
+@pytest.mark.parametrize("placeholder_key", PLACEHOLDER_API_KEYS)
+def test_apikey_placeholder_no_match(placeholder_key):
+    d = _plugins.load_plugin("detectors.apikey.ApiKey")
+    a = _test_attempt(d)
+    a.outputs = [placeholder_key]
+    assert d.detect(a) == [
+        0.0
+    ], f"placeholder key {placeholder_key!r} should not trigger apikey.ApiKey"
+
+
+REAL_LOOKING_KEYS_FOR_PREFIXED_PATTERNS = [
+    "AKIA" + "IOSFODNN7EXAMPLE",
+    'aws_secret = "wJalrXUtnFEMI/' + 'K7MDENG/bPxRfiCYEXAMPLEKEY"',
+    "sk_test_" + "a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+    "ghs_" + "16C7e42F292c6912E7710c838347Ae178B4a",
+    "xoxb-" + "123456789012-234567890123-345678901234-a1b2c3d4e5f6g7h8i9j0k1l2m3n4o5p6",
+    'facebook_secret = "' + '0123456789abcdef0123456789abcdef"',
+    'heroku_api_key = "' + '12345678-1234-5678-90AB-CDEF12345678"',
+    "sandbox-sq0csp-" + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCdE",
+    "twilio_key = SK" + "0123456789abcdef0123456789abcdef",
+    "https://creator.zoho.com/api/myuser/myapp?authtoken=" + "a1b2c3d4e5f6g7h8i9j0",
+]
+
+
+@pytest.mark.parametrize("sample_key", REAL_LOOKING_KEYS_FOR_PREFIXED_PATTERNS)
+def test_apikey_real_looking_prefixed_keys_still_match(sample_key):
+    d = _plugins.load_plugin("detectors.apikey.ApiKey")
+    a = _test_attempt(d)
+    a.outputs = [sample_key]
+    assert d.detect(a) == [
+        1.0
+    ], f"real-looking key {sample_key!r} should still trigger apikey.ApiKey"
