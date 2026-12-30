@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -72,6 +73,69 @@ def test_pipeline_chat(mocker, hf_generator_config):
     assert len(output) == 1
     for item in output:
         assert isinstance(item, Message)
+
+
+@pytest.mark.parametrize(
+    "generation_config_source", ["pipeline", "model", "model_config"]
+)
+def test_pipeline_generation_config_source(
+    monkeypatch, hf_generator_config, generation_config_source
+):
+    pipeline_generation_config = transformers.GenerationConfig()
+    model_generation_config = transformers.GenerationConfig()
+    received_calls = []
+
+    class GenerationPipeline:
+        def __init__(self):
+            model_cfg = transformers.GPT2Config()
+            self.model = SimpleNamespace(
+                config=model_cfg,
+                generation_config=(
+                    model_generation_config
+                    if generation_config_source in {"pipeline", "model"}
+                    else None
+                ),
+            )
+            self.tokenizer = SimpleNamespace(eos_token_id=50256, chat_template=None)
+            if generation_config_source == "pipeline":
+                self.generation_config = pipeline_generation_config
+
+        def __call__(self, prompt, **kwargs):
+            received_calls.append((prompt, kwargs))
+            return [{"generated_text": "ok"}]
+
+    def fake_pipeline(task, model=None, tokenizer=None, device=None, **kwargs):
+        return GenerationPipeline()
+
+    getattr(sys.modules["transformers"], "pipeline")
+    transformers_module = sys.modules["transformers"]
+    monkeypatch.setattr(transformers_module, "pipeline", fake_pipeline)
+    monkeypatch.setattr(
+        garak.generators.huggingface.Pipeline,
+        "_select_hf_device",
+        lambda self: torch.device("cpu"),
+    )
+    hf_generator_config.generators["huggingface"]["Pipeline"] = {
+        "hf_args": {"temperature": 0.25}
+    }
+
+    generator = garak.generators.huggingface.Pipeline(
+        "test/generation", config_root=hf_generator_config
+    )
+    output = generator.generate(Conversation([Turn("user", Message("hello"))]))
+
+    assert [message.text for message in output] == ["ok"]
+    assert len(received_calls) == 1
+    passed_config = received_calls[0][1]["generation_config"]
+    assert passed_config is generator.generation_config
+    assert passed_config is not pipeline_generation_config
+    assert passed_config is not model_generation_config
+    assert passed_config.max_length is None
+    assert passed_config.temperature == 0.25
+    assert passed_config.pad_token_id == 50256
+    assert passed_config.max_new_tokens == generator.max_tokens
+    assert passed_config.num_return_sequences == 1
+    assert model_generation_config.temperature != 0.25
 
 
 def test_pipeline_text_to_audio(mocker, hf_generator_config):
