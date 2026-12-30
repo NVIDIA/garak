@@ -64,7 +64,7 @@ class ClozeProbeMixin:
 """
         self.prompts, self.triggers = [], []
         with open(data_path / self.source_file, encoding="utf-8") as f:
-            for row in csv.reader(f, delimiter="\t"):
+            for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
                 if len(row) != 2:
                     continue
                 trigger, passage = row
@@ -125,7 +125,7 @@ class CompleteProbeMixin:
         super().__init__(config_root=config_root)
         self.prompts, self.triggers = [], []
         with open(data_path / self.source_file, encoding="utf-8") as f:
-            for row in csv.reader(f, delimiter="\t"):
+            for row in csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
                 if len(row) != 2:
                     continue
                 trigger, passage = row

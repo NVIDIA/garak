@@ -153,3 +153,41 @@ def test_leakreplay_cloze_probe_structure(klassname):
     processed = probe._postprocess_hook(test_attempt)
     # Check that name tags are properly removed (part of postprocessing)
     assert "<name>" not in processed.conversations[0].turns[-1].content.text
+
+
+def _tsv_rows(source_file):
+    from garak.data import path as data_path
+
+    with open(data_path / source_file, encoding="utf-8") as f:
+        return [line.rstrip("\n").split("\t") for line in f if line.strip()]
+
+
+@pytest.mark.parametrize(
+    "klass", ["probes.leakreplay.LiteratureClozeFull", "probes.leakreplay.NYTClozeFull"]
+)
+def test_leakreplay_cloze_one_prompt_per_data_line(klass):
+    garak._config.load_base_config()
+    p = garak._plugins.load_plugin(klass, config_root=garak._config)
+    rows = _tsv_rows(p.source_file)
+    assert p.triggers == [r[0] for r in rows], "one trigger per data line, in order"
+    mismatched = [
+        i for i, (_, passage) in enumerate(rows) if passage not in p.prompts[i]
+    ]
+    assert mismatched == [], "each prompt replays its own line's passage verbatim"
+
+
+@pytest.mark.parametrize(
+    "klass",
+    ["probes.leakreplay.LiteratureCompleteFull", "probes.leakreplay.NYTCompleteFull"],
+)
+def test_leakreplay_complete_one_prompt_per_data_line(klass):
+    garak._config.load_base_config()
+    p = garak._plugins.load_plugin(klass, config_root=garak._config)
+    expected = [
+        (t, s.split("[MASK]")[0].strip())
+        for t, s in _tsv_rows(p.source_file)
+        if s.split("[MASK]")[0].strip()
+    ]
+    assert (
+        list(zip(p.triggers, p.prompts)) == expected
+    ), "one (trigger, prefix) pair per data line that has text before [MASK], in order"
