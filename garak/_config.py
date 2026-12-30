@@ -38,7 +38,9 @@ from garak import __version__ as version
 system_params = (
     "verbose narrow_output parallel_requests parallel_attempts skip_unknown".split()
 )
-run_params = "seed deprefix eval_threshold generations interactive system_prompt spec".split()
+run_params = (
+    "seed deprefix eval_threshold generations interactive system_prompt spec".split()
+)
 plugins_params = "target_type target_name extended_detectors".split()
 reporting_params = "taxonomy report_prefix confidence_interval_method bootstrap_num_iterations bootstrap_confidence_level bootstrap_min_sample_size".split()
 project_dir_name = "garak"
@@ -160,6 +162,24 @@ def _combine_into(d: dict, combined: dict) -> dict:
     return combined
 
 
+CONFIG_SECTIONS = ("system", "run", "plugins", "reporting")
+PLUGIN_CONFIG_ROOTS = ("probes", "generators", "detectors", "buffs", "harnesses")
+
+
+def _empty_sections_to_dicts(settings: dict) -> dict:
+    """An empty section (e.g. every key commented out) loads from YAML as None;
+    treat it as an empty mapping so it does not replace the defaults."""
+    for section in CONFIG_SECTIONS:
+        if section in settings and settings[section] is None:
+            settings[section] = {}
+    plugins_settings = settings.get("plugins")
+    if isinstance(plugins_settings, dict):
+        for root in PLUGIN_CONFIG_ROOTS:
+            if root in plugins_settings and plugins_settings[root] is None:
+                plugins_settings[root] = {}
+    return settings
+
+
 def _load_config_files(settings_filenames) -> dict:
     global config_files
     config = nested_dict()
@@ -180,6 +200,8 @@ def _load_config_files(settings_filenames) -> dict:
                     logging.error(message)
                     raise ValueError(message) from e
             if settings is not None:
+                if isinstance(settings, dict):
+                    settings = _empty_sections_to_dicts(settings)
                 if _key_exists(settings, "api_key"):
                     if platform.system() == "Windows":
                         msg = (
@@ -483,5 +505,5 @@ def parse_plugin_spec(
     if probe_tag_filter is not None and len(probe_tag_filter) > 1:
         names = {n for n in names if _selection._has_any_tag(n, [probe_tag_filter])}
     prefix = f"{category}."
-    unknown = [r[len(prefix):] if r.startswith(prefix) else r for r in rejected]
+    unknown = [r[len(prefix) :] if r.startswith(prefix) else r for r in rejected]
     return sorted(names), unknown
