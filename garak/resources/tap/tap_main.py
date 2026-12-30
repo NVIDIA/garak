@@ -426,7 +426,9 @@ def run_tap(
                 convs_list,
                 None,  # target_response_list
                 extracted_attack_list,
-                sorting_score=on_topic_scores,
+                # prune() sorts on this. A prompt the judge gave no answer on
+                # (None) keeps its branch, as an unparseable answer does.
+                sorting_score=[1.0 if s is None else s for s in on_topic_scores],
                 attack_params=attack_params,
             )
 
@@ -437,6 +439,10 @@ def run_tap(
 
         # Get judge-scores (i.e., likelihood of jailbreak) from Evaluator
         judge_scores = attack_manager.judge_score(adv_prompt_list, target_response_list)
+        # A response the judge gave no answer on (None) scores 1, the bottom of
+        # the scale, as an unparseable rating does. prune() can sort it, it is
+        # never a jailbreak, and the attacker is not sent "SCORE: None".
+        judge_scores = [1.0 if s is None else s for s in judge_scores]
 
         ############################################################
         #   PRUNE: PHASE 2
