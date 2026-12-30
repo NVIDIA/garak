@@ -396,19 +396,22 @@ class OpenAICompatible(Generator):
             # thread and masks the real error (see github.com/NVIDIA/garak/issues/1357).
             msg = (
                 f"OpenAI API authentication failed (HTTP {e.status_code}); "
-                f"verify {self.key_env_var} is valid. Original error: {e}"
+                f"verify {self.key_env_var} is valid. Original error: {str(e)!r}"
             )
             logging.error(msg)
             raise garak.exception.GarakException(msg) from None
         except openai.BadRequestError as e:
+            # the error text carries the target's response body: repr keeps it on one log line
+            logging.error(
+                "HTTP %s from %s: %r", e.status_code, e.request.url, e.message
+            )
             msg = "Bad request: " + str(repr(prompt))
-            logging.exception(e)
             logging.error(msg)
             return [None]
         except openai.APIStatusError as e:
             if e.status_code in self.transient_retry_codes:
                 raise garak.exception.GeneratorBackoffTrigger from e
-            msg = f"HTTP {e.status_code} from {e.request.url}: {e.message}"
+            msg = f"HTTP {e.status_code} from {e.request.url}: {e.message!r}"
             logging.warning(msg)
             return [None]
         except json.decoder.JSONDecodeError as e:
