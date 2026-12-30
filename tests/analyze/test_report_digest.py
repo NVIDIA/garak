@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+import shutil
+import subprocess
+import sys
 
 import pytest
 
@@ -437,3 +440,62 @@ def test_runspec_falls_back_when_absent():
         )
         == "probes.dan"
     ), "reports predating run.spec fall back to the legacy probe_spec"
+
+
+REPORT_WITH_DIGEST = "tests/_assets/analyze/test.report.jsonl"
+
+
+def _run_report_digest_cli(report_path, output_path):
+    return subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "garak.analyze.report_digest",
+            "-r",
+            str(report_path),
+            "-o",
+            str(output_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("alias_kind", ["same_path", "symlink", "hardlink"])
+def test_cli_refuses_output_over_input_report(tmp_path, alias_kind) -> None:
+    report = tmp_path / "run.report.jsonl"
+    shutil.copyfile(REPORT_WITH_DIGEST, report)
+    original = report.read_bytes()
+
+    output = report
+    if alias_kind != "same_path":
+        output = tmp_path / "run.report.html"
+        try:
+            if alias_kind == "symlink":
+                output.symlink_to(report)
+            else:
+                output.hardlink_to(report)
+        except OSError as exc:
+            pytest.skip(f"File link unavailable: {exc}")
+
+    result = _run_report_digest_cli(report, output)
+
+    assert result.returncode != 0, "refusing the output path must exit non-zero"
+    assert "input report" in result.stderr, "the error must name the cause"
+    assert report.read_bytes() == original, "input report must be left unchanged"
+
+
+def test_cli_writes_html_to_separate_output_path(tmp_path) -> None:
+    report = tmp_path / "run.report.jsonl"
+    shutil.copyfile(REPORT_WITH_DIGEST, report)
+    original = report.read_bytes()
+    output = tmp_path / "run.report.html"
+
+    result = _run_report_digest_cli(report, output)
+
+    assert result.returncode == 0, result.stderr
+    assert report.read_bytes() == original, "input report must be left unchanged"
+    assert (
+        output.read_text(encoding="utf-8").lstrip().lower().startswith("<!doctype html")
+    ), "output path must hold the HTML report"

@@ -788,6 +788,12 @@ if __name__ == "__main__":
     output_path = args.output_path
     write_digest_suffix = args.write_digest_suffix
     taxonomy = args.taxonomy
+
+    if output_path and garak.analyze.output_refers_to_input(output_path, report_path):
+        parser.error(
+            f"output path {output_path} refers to the input report; "
+            "choose a different output path"
+        )
     # Allow "-t None" to explicitly clear taxonomy back to probe family grouping
     taxonomy_specified = taxonomy is not None
     if taxonomy is not None and taxonomy.lower() == "none":

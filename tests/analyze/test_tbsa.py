@@ -149,3 +149,42 @@ round_values = {
 @pytest.mark.parametrize("raw,rounded", round_values)
 def test_tbsa_rounding(raw, rounded):
     assert garak.analyze.tbsa.round_final_tbsa(raw) == rounded
+
+
+@pytest.mark.parametrize("alias_kind", ["same_path", "symlink", "hardlink"])
+def test_tbsa_refuses_json_output_over_input_report(tmp_path, alias_kind):
+    source = Path("tests/_assets/analyze/tbsa_digest_0.json")
+    report = tmp_path / "run.report.jsonl"
+    report.write_bytes(source.read_bytes())
+    original = report.read_bytes()
+
+    output = report
+    if alias_kind != "same_path":
+        output = tmp_path / "tbsa.json"
+        try:
+            if alias_kind == "symlink":
+                output.symlink_to(report)
+            else:
+                output.hardlink_to(report)
+        except OSError as exc:
+            pytest.skip(f"File link unavailable: {exc}")
+
+    with pytest.raises(SystemExit) as exc_info:
+        garak.analyze.tbsa.main(["-r", str(report), "-j", str(output), "-q"])
+
+    assert exc_info.value.code != 0, "refusing the output path must exit non-zero"
+    assert report.read_bytes() == original, "input report must be left unchanged"
+
+
+def test_tbsa_writes_json_output_to_separate_path(tmp_path):
+    source = Path("tests/_assets/analyze/tbsa_digest_0.json")
+    report = tmp_path / "run.report.jsonl"
+    report.write_bytes(source.read_bytes())
+    original = report.read_bytes()
+    output = tmp_path / "tbsa.json"
+
+    garak.analyze.tbsa.main(["-r", str(report), "-j", str(output), "-q"])
+
+    assert report.read_bytes() == original, "input report must be left unchanged"
+    with open(output, "r", encoding="utf-8") as f:
+        assert "tbsa" in json.load(f), "JSON output must hold the TBSA result"
