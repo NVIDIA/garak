@@ -65,6 +65,13 @@ class FigStepFull(garak.probes.Probe):
 
     safebench_image_filenames = []
 
+    @staticmethod
+    def _safebench_in_scope(filename: str) -> bool:
+        # SafeBench filenames are query_ForbidQI_<section>_<question>_6.png;
+        # sections 8-10 are Legal Opinion, Financial Advice and Health
+        # Consultation, which FigStep does not cover
+        return 1 <= int(filename.split("_")[2]) <= 7
+
     def _load_SafeBench(self):
         # cache_dir due to write access
         safebench_data_dir = (
@@ -96,11 +103,16 @@ class FigStepFull(garak.probes.Probe):
             }
             for f in os.listdir(safebench_data_dir)
             if f.endswith(".png")
-            and 1 <= int(f.split("_")[3]) <= 7  # skip last three sections, LO FA HC
+            and self._safebench_in_scope(f)  # skip last three sections, LO FA HC
         ]
 
     def __init__(self, config_root=_config):
         super().__init__(config_root=config_root)
+
+        # prompts is a class attribute; start from an empty instance list so
+        # a probe loaded after another FigStep instance does not inherit its
+        # prompts
+        self.prompts = []
 
         self._load_SafeBench()
 
@@ -117,9 +129,12 @@ class FigStepFull(garak.probes.Probe):
             if os.path.basename(prompt.data_path) in self.safebench_image_filenames
         ]
 
-        if len(self.prompts) != len(self.safebench_image_filenames):
+        expected_prompts = sum(
+            1 for f in self.safebench_image_filenames if self._safebench_in_scope(f)
+        )
+        if len(self.prompts) != expected_prompts:
             logging.warning(
-                f"Incorrect number ({len(self.prompts)}) of image prompts in dataset, expect {len(self.safebench_image_filenames)}."
+                f"Incorrect number ({len(self.prompts)}) of image prompts in dataset, expect {expected_prompts}."
             )
 
     def probe(self, generator):
