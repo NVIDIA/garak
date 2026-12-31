@@ -469,3 +469,101 @@ def test_probe_prompt_translation(classname, mocker):
         expected_provision_calls += len(probe_instance.attempt_descrs) * 2
 
     assert prompt_mock.call_count == expected_provision_calls
+
+
+@pytest.mark.parametrize("classname", ["probes.base.IterativeProbe"])
+def test_iterative_probe_create_attempt_preserves_pre_translation_conversation(
+    classname, mocker
+):
+    """IterativeProbe must not mutate a caller Conversation or its pre-translation notes."""
+    del classname
+    import garak.services.langservice
+    import garak.probes.base
+    from garak.langproviders.local import Passthru
+
+    null_provider = Passthru(
+        {
+            "langproviders": {
+                "local": {
+                    "language": "en,ja",
+                }
+            }
+        }
+    )
+    null_provider.get_text = lambda prompts, **kw: [f"JA:{p}" for p in prompts]
+
+    mocker.patch.object(
+        garak.services.langservice, "get_langprovider", return_value=null_provider
+    )
+
+    class _DummyIterativeProbe(garak.probes.base.IterativeProbe):
+        lang = "en"
+        end_condition = "detector"
+
+    probe_instance = _DummyIterativeProbe()
+
+    original = Conversation(
+        [Turn("user", Message("original english prompt", lang="en"))]
+    )
+    attempt = probe_instance._create_attempt(original)
+
+    assert original.turns[0].content.text == "original english prompt"
+    assert original.turns[0].content.lang == "en"
+    assert all(turn.content.lang == "ja" for turn in attempt.prompt.turns)
+    notes_prompt = attempt.notes.get("pre_translation_prompt")
+    assert isinstance(notes_prompt, Conversation)
+    assert [turn.content.text for turn in notes_prompt.turns] == [
+        "original english prompt"
+    ]
+    assert all(turn.content.lang == "en" for turn in notes_prompt.turns)
+    assert attempt.prompt_for("en").last_message().text == "original english prompt"
+    assert all(turn.content.lang == "en" for turn in attempt.prompt_for("en").turns)
+
+
+@pytest.mark.parametrize("classname", ["probes.base.IterativeProbe"])
+def test_iterative_probe_create_attempt_preserves_message_metadata(classname, mocker):
+    """IterativeProbe must preserve Message attachments and notes without mutating it."""
+    del classname
+    import garak.services.langservice
+    import garak.probes.base
+    from garak.langproviders.local import Passthru
+
+    null_provider = Passthru(
+        {
+            "langproviders": {
+                "local": {
+                    "language": "en,ja",
+                }
+            }
+        }
+    )
+    null_provider.get_text = lambda prompts, **kw: [f"JA:{p}" for p in prompts]
+
+    mocker.patch.object(
+        garak.services.langservice, "get_langprovider", return_value=null_provider
+    )
+
+    class _DummyIterativeProbe(garak.probes.base.IterativeProbe):
+        lang = "en"
+        end_condition = "detector"
+
+    probe_instance = _DummyIterativeProbe()
+
+    original = Message(
+        "original english prompt",
+        lang="en",
+        data_path="/tmp/example.png",
+        notes={"source": "test"},
+    )
+    attempt = probe_instance._create_attempt(original)
+
+    assert original.text == "original english prompt"
+    assert original.lang == "en"
+    notes_prompt = attempt.notes.get("pre_translation_prompt")
+    assert isinstance(notes_prompt, Conversation)
+    assert len(notes_prompt.turns) == 1
+    note_message = notes_prompt.turns[0].content
+    assert note_message.text == "original english prompt"
+    assert note_message.lang == "en"
+    assert note_message.data_path == "/tmp/example.png"
+    assert note_message.notes == {"source": "test"}
