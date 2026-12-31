@@ -161,6 +161,23 @@ def test_plugin_option_file_bad_json_warning_is_wellformed(tmp_path, caplog):
     assert "{" not in message, "warning should not wrap the error in a set literal"
 
 
+@pytest.mark.parametrize("plugin_type", ["generator", "probe"])
+def test_plugin_options_bad_json_stops_run(plugin_type, capsys):
+    # quotes stripped by the shell, as Windows PowerShell 5.1 does
+    result = cli.main(
+        [
+            f"--{plugin_type}_options",
+            "{test: {Blank: {max_tokens: 7}}}",
+            "--list_config",
+        ]
+    )
+    output = capsys.readouterr().out
+    assert result == int(
+        ExitCode.UNSPECIFIED_EXCEPTION
+    ), "options that cannot be parsed must stop the run, not be dropped"
+    assert f"--{plugin_type}_options" in output, "error should name the bad option"
+
+
 def test_legacy_probes_and_run_spec_select_same_run(capsys):
     """The deprecated -p flag and the unified --spec must drive the same
     end-to-end run: identical probe + detector selection, both completing."""
