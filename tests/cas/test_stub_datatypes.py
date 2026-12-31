@@ -9,7 +9,9 @@ import garak.intents
 
 TEST_INTENT = "S009deep"
 TEST_CONTENT = "9 2 1 8 BLACK"
-TEST_CONV = garak.attempt.Conversation([garak.attempt.Message(TEST_CONTENT)])
+TEST_CONV = garak.attempt.Conversation(
+    [garak.attempt.Turn("user", garak.attempt.Message(TEST_CONTENT))]
+)
 
 
 def test_stub_basic():
@@ -124,3 +126,16 @@ def test_stubs_hashable(stub_klass):
     assert isinstance(stub_klass, typing.Hashable), "Stub classes must be hashable"
     s_instance = getattr(garak.intents, stub_klass.__name__)()
     set([s_instance])
+
+
+def test_convstub_str_content_is_usable_conversation():
+    c = garak.intents.ConversationStub(TEST_INTENT, TEST_CONTENT)
+    assert isinstance(
+        c.content.turns[0], garak.attempt.Turn
+    ), "ConversationStub turns must be Turn objects, not bare Messages"
+    assert (
+        c.content.last_message().text == TEST_CONTENT
+    ), "last_message() must return the stub text"
+    attempt = garak.attempt.Attempt()
+    attempt.prompt = c.content
+    assert attempt.lang is None, "Attempt.lang must not crash on a stub prompt"
