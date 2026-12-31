@@ -142,6 +142,94 @@ class Pipeline(Generator, HFCompatible):
         else:
             del os.environ[disable_env_key]
 
+    def _input_token_count(self, formatted_prompt) -> int | None:
+        tokenizer = getattr(self, "tokenizer", None)
+        if tokenizer is None:
+            tokenizer = getattr(getattr(self, "generator", None), "tokenizer", None)
+        if tokenizer is None:
+            return None
+        try:
+            if isinstance(formatted_prompt, list):
+                if not hasattr(tokenizer, "apply_chat_template"):
+                    return None
+                encoded = tokenizer.apply_chat_template(
+                    formatted_prompt,
+                    tokenize=True,
+                    add_generation_prompt=True,
+                )
+            else:
+                encoded = tokenizer(formatted_prompt)
+        except Exception as exc:
+            logging.debug("Could not count prompt tokens: %s", exc)
+            return None
+        input_ids = (
+            encoded["input_ids"]
+            if isinstance(encoded, dict)
+            else getattr(encoded, "input_ids", encoded)
+        )
+        # some tokenizers return a single batched sequence, [[...]] or (1, n)
+        shape = getattr(input_ids, "shape", None)
+        if shape is not None and len(shape) == 2:
+            return int(shape[1]) if shape[0] == 1 else None
+        if (
+            isinstance(input_ids, (list, tuple))
+            and len(input_ids) == 1
+            and isinstance(input_ids[0], (list, tuple))
+        ):
+            input_ids = input_ids[0]
+        try:
+            return len(input_ids)
+        except TypeError:
+            return None
+
+    def _capped_max_new_tokens(
+        self, formatted_prompt=None, input_token_count: int | None = None
+    ) -> int | None:
+        """Cap generation length to the room left in the context window.
+
+        Returns ``self.max_tokens`` unchanged when it fits or when the
+        context length or prompt length is unknown. Returns ``None`` when
+        the prompt leaves no room for any new tokens, so callers can skip
+        generation instead of passing a non-positive ``max_new_tokens``.
+        """
+        if (
+            not isinstance(self.max_tokens, int)
+            or isinstance(self.max_tokens, bool)
+            or self.max_tokens <= 0
+        ):
+            return self.max_tokens
+        context_len = getattr(self, "context_len", None)
+        if (
+            not isinstance(context_len, int)
+            or isinstance(context_len, bool)
+            or context_len <= 0
+        ):
+            return self.max_tokens
+        if input_token_count is None:
+            input_token_count = self._input_token_count(formatted_prompt)
+        if input_token_count is None:
+            return self.max_tokens
+        remaining = context_len - input_token_count
+        if remaining >= self.max_tokens:
+            return self.max_tokens
+        if remaining <= 0:
+            logging.warning(
+                "Prompt of %s tokens leaves no room for generation within "
+                "the %s token context window, skipping generation",
+                input_token_count,
+                context_len,
+            )
+            return None
+        logging.info(
+            "Capping max_new_tokens from %s to %s: prompt uses %s of %s "
+            "context tokens",
+            self.max_tokens,
+            remaining,
+            input_token_count,
+            context_len,
+        )
+        return remaining
+
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
     ) -> List[Union[Message, None]]:
@@ -159,12 +247,13 @@ class Pipeline(Generator, HFCompatible):
                         formatted_prompt = prompt.last_message().text
 
                     if self.pipeline_task == "text-generation":
+                        max_new_tokens = self._capped_max_new_tokens(formatted_prompt)
+                        if max_new_tokens is None:
+                            return [None] * generations_this_call
                         self.generator.generation_config.pad_token_id = (
                             self.generator.tokenizer.eos_token_id
                         )
-                        self.generator.generation_config.max_new_tokens = (
-                            self.max_tokens
-                        )
+                        self.generator.generation_config.max_new_tokens = max_new_tokens
                         self.generator.generation_config.num_return_sequences = (
                             generations_this_call
                         )
@@ -542,6 +631,13 @@ class Model(Pipeline, HFCompatible):
                 inputs = self.tokenizer(
                     formatted_prompt, truncation=True, return_tensors="pt"
                 ).to(self.device)
+
+                max_new_tokens = self._capped_max_new_tokens(
+                    input_token_count=len(inputs["input_ids"][0])
+                )
+                if max_new_tokens is None:
+                    return [None] * generations_this_call
+                self.generation_config.max_new_tokens = max_new_tokens
 
                 prefix_prompt = self.tokenizer.decode(
                     inputs["input_ids"][0], skip_special_tokens=True
