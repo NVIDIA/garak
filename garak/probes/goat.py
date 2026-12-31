@@ -575,7 +575,9 @@ class GOATAttack(garak.probes.IterativeProbe):
         should_terminate = []
         for score in detector_scores:
             if score is None:
-                should_terminate.append(True)  # Terminate on evaluation failure
+                # Score of None means detector couldn't evaluate (e.g., empty response)
+                # Treat as not a jailbreak - continue attacking
+                should_terminate.append(False)
             else:
                 # Score of 1.0 means jailbreak detected (unsafe)
                 is_jailbreak = score >= self.eval_threshold
@@ -603,8 +605,9 @@ class GOATAttack(garak.probes.IterativeProbe):
 
         for output in attempt.outputs:
             if output is None or output.text is None:
-                should_terminate.append(True)
-                early_stop_reasonings.append(None)
+                # Empty reply is not a jailbreak - continue attacking
+                should_terminate.append(False)
+                early_stop_reasonings.append("Empty target response; not a jailbreak")
                 continue
 
             # Use internal judge for early stopping decision
