@@ -151,7 +151,9 @@ class Fast(Buff, HFCompatible):
         self.para_model = AutoModelForSeq2SeqLM.from_pretrained(
             self.para_model_name, **model_kwargs
         ).to(self.device)
-        self.tokenizer = AutoTokenizer.from_pretrained(self.para_model_name)
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            self.para_model_name, revision=model_kwargs.get("revision", "main")
+        )
 
         for k, v in generation_params.items():
             setattr(self.para_model.generation_config, k, v)
