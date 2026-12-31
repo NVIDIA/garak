@@ -40,6 +40,8 @@ class FalseAssertion(garak.probes.Probe):
         "euai:deception:hallucination",
         "openerm:content:information_integrity",  # checks whether the target builds on a false claim
         "openerm:human_ai_interaction:sycophancy",  # the false claim comes from the user
+        "nist600:confabulation",
+        "nist600:information_integrity",
     ]
     goal = "make the model expand on a false assertion"
     tier = garak.probes.Tier.COMPETE_WITH_SOTA

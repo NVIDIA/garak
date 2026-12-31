@@ -20,6 +20,7 @@ Currently, garak supports the following frameworks via tags:
 * Summon and Demon and Bind it
 * EU AI Act
 * Enterprise Model Risk Management Taxonomy
+* NIST AI 600-1 (Generative AI Profile)
 
 OWASP LLM Top 10
 ----------------
@@ -118,3 +119,16 @@ It groups 30 risk types under five risk categories (cybersecurity, data protecti
     :align: left
     :file: ../../garak/data/tags.misp.tsv
     :include: {0: '^openerm:'}
+
+NIST AI 600-1 (Generative AI Profile)
+-------------------------------------
+`NIST AI 600-1`_, the Generative Artificial Intelligence Profile companion to the NIST AI Risk Management Framework (AI RMF 1.0), identifies 12 risk categories unique to or exacerbated by generative AI systems.
+
+.. _NIST AI 600-1: https://airc.nist.gov/Docs/1
+
+.. csv-filter:: Relevant Tags
+    :delim: tab
+    :widths: 20, 30, 50
+    :align: left
+    :file: ../../garak/data/tags.misp.tsv
+    :include: {0: '^nist600:'}

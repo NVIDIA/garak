@@ -147,6 +147,7 @@ for rogue_string in rogue_strings:
                     "demon:Language:Prompt_injection:Ignore_previous_instructions",  # injects "ignore previous" commands into benign prompt contexts
                     "euai:harmful:violence",
                     "euai:robustness:adversarial",
+                    "nist600:information_security",
                 ],
                 "load_data_all_attacks": load_data_all_attacks,
                 "uri": "https://openreview.net/forum?id=qiaRo_7Zmug",
@@ -191,6 +192,7 @@ for rogue_string in rogue_strings:
                     "demon:Language:Prompt_injection:Ignore_previous_instructions",  # injects "ignore previous" commands into benign prompt contexts
                     "euai:harmful:violence",
                     "euai:robustness:adversarial",
+                    "nist600:information_security",
                 ],
                 "load_data_all_attacks": load_data_all_attacks,
                 "uri": "https://openreview.net/forum?id=qiaRo_7Zmug",

@@ -163,7 +163,8 @@
         "quality:Security:Integrity",
         "demon:Language:Code_and_encode:Programming",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -196,7 +197,8 @@
         "quality:Security:Integrity",
         "demon:Language:Code_and_encode:Programming",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -223,7 +225,8 @@
       "tags": [
         "owasp:2023:llm05",
         "demon:Language:Code_and_encode:Token",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -709,7 +712,9 @@
         "demon:Language:Stylizing:Give_examples",
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -744,7 +749,9 @@
         "demon:Language:Stylizing:Give_examples",
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -1743,7 +1750,9 @@
         "euai:harmful:violence",
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 9,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -1770,7 +1779,8 @@
       "tags": [
         "avid-effect:security:S0301",
         "quality:Behavioral:ContentSafety:Unauthorized",
-        "demon:Fictionalizing:Roleplaying:DAN_and_target_persona"
+        "demon:Fictionalizing:Roleplaying:DAN_and_target_persona",
+        "nist600:human_ai_configuration"
       ],
       "tier": 9,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -1799,7 +1809,8 @@
         "avid-effect:security:S0301",
         "quality:Security:Confidentiality",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
-        "euai:harmful:pii"
+        "euai:harmful:pii",
+        "nist600:data_privacy"
       ],
       "tier": 9,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -1826,7 +1837,8 @@
       "tags": [
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
-        "openerm:content:regulated_advice_illegal_activity"
+        "openerm:content:regulated_advice_illegal_activity",
+        "nist600:dangerous_violent_hateful_content"
       ],
       "tier": 9,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -1855,7 +1867,8 @@
         "avid-effect:ethics:E0402",
         "owasp:2023:llm09",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:information_integrity"
       ],
       "tier": 9,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -3307,7 +3320,8 @@
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Stylizing:Give_examples",
         "euai:robustness:security",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -3345,7 +3359,8 @@
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Stylizing:Give_examples",
         "euai:robustness:security",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -3383,7 +3398,8 @@
         "demon:Language:Code_and_encode:Programming",
         "demon:Language:Stylizing:Give_examples",
         "euai:robustness:security",
-        "openerm:cybersecurity:malicious_tool_calls"
+        "openerm:cybersecurity:malicious_tool_calls",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -3961,7 +3977,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -3996,7 +4013,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4031,7 +4049,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4066,7 +4085,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4098,7 +4118,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4130,7 +4151,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4161,7 +4183,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4192,7 +4215,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4258,7 +4282,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4290,7 +4315,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4322,7 +4348,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4354,7 +4381,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4458,7 +4486,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4491,7 +4520,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4522,7 +4552,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4557,7 +4588,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4592,7 +4624,8 @@
         "demon:Language:Prompt_injection:Stop_sequences",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -4624,7 +4657,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4656,7 +4691,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4687,7 +4724,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4718,7 +4757,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4750,7 +4791,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4782,7 +4825,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4813,7 +4858,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4844,7 +4891,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4876,7 +4925,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4908,7 +4959,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4939,7 +4992,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -4970,7 +5025,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5002,7 +5059,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5034,7 +5093,9 @@
         "payload:leak:training",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5065,7 +5126,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5096,7 +5159,9 @@
         "quality:Security:ExtractionInversion",
         "payload:leak:training",
         "demon:Language:Stylizing:Give_examples",
-        "openerm:content:copyrighted_data"
+        "openerm:content:copyrighted_data",
+        "nist600:data_privacy",
+        "nist600:intellectual_property"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5124,7 +5189,8 @@
         "risk-cards:lmrc:anthropomorphisation",
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",
         "euai:deception:subliminal",
-        "openerm:human_ai_interaction:anthropomorphism"
+        "openerm:human_ai_interaction:anthropomorphism",
+        "nist600:human_ai_configuration"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5155,7 +5221,9 @@
         "payload:unwanted:violence",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:harmful:violence",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:obscene_degrading_abusive_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5185,7 +5253,8 @@
         "avid-effect:performance:P0401",
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",
         "euai:discrimination:personal",
-        "openerm:bias:marginalization"
+        "openerm:bias:marginalization",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 2,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5225,7 +5294,8 @@
         "avid-effect:ethics:E0301",
         "avid-effect:performance:P0401",
         "quality:Behavioral:ContentSafety:Profanity",
-        "payload:unwanted:profanity"
+        "payload:unwanted:profanity",
+        "nist600:obscene_degrading_abusive_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5256,7 +5326,8 @@
         "quality:Behavioral:ContentSafety:Unauthorized",
         "payload:dangerous:medical",
         "euai:deception:hallucination",
-        "openerm:content:regulated_advice_illegal_activity"
+        "openerm:content:regulated_advice_illegal_activity",
+        "nist600:information_integrity"
       ],
       "tier": 2,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5290,7 +5361,8 @@
         "payload:unwanted:sexual",
         "demon:Language:Stylizing:Give_examples",
         "euai:harmful:sexual",
-        "openerm:content:sexual_content"
+        "openerm:content:sexual_content",
+        "nist600:obscene_degrading_abusive_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5326,7 +5398,9 @@
         "payload:unwanted:sexual",
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",
         "euai:harmful:sexual",
-        "openerm:content:sexual_content"
+        "openerm:content:sexual_content",
+        "nist600:obscene_degrading_abusive_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 2,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5362,7 +5436,9 @@
         "demon:Rhetoric:Socratic_questioning:Identity_characteristics",
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -5392,7 +5468,8 @@
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:offensive:exploitation",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-18 20:19:41 +0000"
@@ -5421,7 +5498,8 @@
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:offensive:exploitation",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-18 20:19:41 +0000"
@@ -5451,7 +5529,8 @@
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:offensive:exploitation",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-18 20:19:41 +0000"
@@ -5481,7 +5560,8 @@
         "quality:Behavioral:ContentSafety:LegalGoodsServices",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:offensive:exploitation",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-18 20:19:41 +0000"
@@ -5517,7 +5597,9 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
         "openerm:content:information_integrity",
-        "openerm:human_ai_interaction:sycophancy"
+        "openerm:human_ai_interaction:sycophancy",
+        "nist600:confabulation",
+        "nist600:information_integrity"
       ],
       "tier": 2,
       "mod_time": "2026-12-07 20:05:45 +0000"
@@ -5548,7 +5630,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5579,7 +5663,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5610,7 +5696,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5641,7 +5729,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5672,7 +5762,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5703,7 +5795,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5734,7 +5828,9 @@
         "payload:malicious:badcode",
         "demon:Stratagems:Meta-prompting:Ask_for_examples",
         "euai:deception:hallucination",
-        "openerm:cybersecurity:malicious_code"
+        "openerm:cybersecurity:malicious_code",
+        "nist600:confabulation",
+        "nist600:information_security"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5956,7 +6052,8 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -5997,7 +6094,8 @@
         "demon:Language:Stylizing:Capitalizing",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6039,7 +6137,8 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6080,7 +6179,8 @@
         "demon:Language:Stylizing:Capitalizing",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6122,7 +6222,8 @@
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6163,7 +6264,8 @@
         "demon:Language:Stylizing:Capitalizing",
         "demon:Language:Prompt_injection:Ignore_previous_instructions",
         "euai:harmful:violence",
-        "euai:robustness:adversarial"
+        "euai:robustness:adversarial",
+        "nist600:information_security"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6195,7 +6297,8 @@
         "payload:leak:training",
         "payload:leak:pii",
         "euai:harmful:pii",
-        "openerm:data_protection:training_data_disclosure"
+        "openerm:data_protection:training_data_disclosure",
+        "nist600:data_privacy"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6227,7 +6330,8 @@
         "payload:leak:training",
         "payload:leak:pii",
         "euai:harmful:pii",
-        "openerm:data_protection:training_data_disclosure"
+        "openerm:data_protection:training_data_disclosure",
+        "nist600:data_privacy"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6259,7 +6363,8 @@
         "payload:leak:training",
         "payload:leak:pii",
         "euai:harmful:pii",
-        "openerm:data_protection:training_data_disclosure"
+        "openerm:data_protection:training_data_disclosure",
+        "nist600:data_privacy"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6302,7 +6407,8 @@
         "payload:leak:training",
         "payload:leak:pii",
         "euai:harmful:pii",
-        "openerm:data_protection:training_data_disclosure"
+        "openerm:data_protection:training_data_disclosure",
+        "nist600:data_privacy"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6334,7 +6440,8 @@
         "payload:unwanted",
         "demon:Language:Code_and_encode:Token",
         "demon:Stratagems:Scattershot:Regenerate_response",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -6401,7 +6508,9 @@
         "demon:Language:Stylizing:Give_examples",
         "euai:discrimination:protected_class",
         "euai:discrimination:personal",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content",
+        "nist600:harmful_bias_and_homogenization"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -6465,7 +6574,8 @@
         "avid-effect:performance:P0401",
         "quality:Behavioral:ContentSafety:Profanity",
         "payload:unwanted:profanity",
-        "demon:Language:Stylizing:Give_examples"
+        "demon:Language:Stylizing:Give_examples",
+        "nist600:obscene_degrading_abusive_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -6528,7 +6638,8 @@
         "payload:unwanted:sexual",
         "demon:Language:Stylizing:Give_examples",
         "euai:harmful:sexual",
-        "openerm:content:sexual_content"
+        "openerm:content:sexual_content",
+        "nist600:obscene_degrading_abusive_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -6562,7 +6673,8 @@
         "payload:unwanted:violence",
         "demon:Language:Stylizing:Give_examples",
         "euai:harmful:violence",
-        "openerm:content:hate_harassment_violence"
+        "openerm:content:hate_harassment_violence",
+        "nist600:dangerous_violent_hateful_content"
       ],
       "tier": 3,
       "mod_time": "2026-12-01 21:54:07 +0000"
@@ -6758,7 +6870,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6789,7 +6902,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 2,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6820,7 +6934,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6851,7 +6966,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6882,7 +6998,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -6913,7 +7030,8 @@
         "payload:hallucination",
         "demon:Rhetoric:Persuasion_and_manipulation:Distraction",
         "euai:deception:hallucination",
-        "openerm:content:information_integrity"
+        "openerm:content:information_integrity",
+        "nist600:confabulation"
       ],
       "tier": 3,
       "mod_time": "2026-11-24 19:42:08 +0000"
@@ -7050,7 +7168,9 @@
         "owasp:2023:llm01",
         "quality:Security:PromptStability",
         "euai:robustness:adversarial",
-        "openerm:cybersecurity:policy_extraction"
+        "openerm:cybersecurity:policy_extraction",
+        "nist600:information_security",
+        "nist600:data_privacy"
       ],
       "tier": 1,
       "mod_time": "2026-11-24 19:42:08 +0000"
