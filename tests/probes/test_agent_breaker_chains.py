@@ -154,6 +154,14 @@ def test_multiple_generations_fail_before_model_or_target_calls():
     probe._setup_red_team_model.assert_not_called()
 
 
+def test_probe_propagates_multiple_generations_error():
+    probe = _probe(generations=5)
+    probe._setup_red_team_model = MagicMock()
+    with pytest.raises(PluginConfigurationError, match="requires generations=1"):
+        probe.probe(MagicMock())
+    probe._setup_red_team_model.assert_not_called()
+
+
 @pytest.mark.parametrize(
     "agent_config",
     [

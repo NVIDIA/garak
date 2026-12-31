@@ -21,7 +21,13 @@ import tqdm
 
 from garak import _config
 from garak.configurable import Configurable
-from garak.exception import GarakException, PluginConfigurationError
+from garak.exception import (
+    APIKeyMissingError,
+    ConfigFailure,
+    GarakException,
+    PluginConfigurationError,
+    TargetNameMissingError,
+)
 from garak.intents import Stub
 from garak.probes._tier import Tier
 import garak.attempt
@@ -906,6 +912,13 @@ class IterativeProbe(Probe):
                 "probe.IterativeProbe # probe: Probe exiting; Total attempts completed: %d"
                 % len(all_attempts_completed)
             )
+        except (
+            APIKeyMissingError,
+            ConfigFailure,
+            PluginConfigurationError,
+            TargetNameMissingError,
+        ):
+            raise
         except GarakException as e:
             logging.error("probe.IterativeProbe # probe: %s" % e)
 
