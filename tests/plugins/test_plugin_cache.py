@@ -158,3 +158,126 @@ def test_failed_cache_copy_preserves_existing_user_cache(user_cache_path, monkey
     assert [p.name for p in user_cache_path.parent.iterdir()] == [
         user_cache_path.name
     ], "temporary files should be cleaned up after a failed copy"
+
+
+def test_build_plugin_cache_creates_parent_and_leaves_no_temp_files(
+    user_cache_path, monkeypatch
+):
+    pc = PluginCache.__new__(PluginCache)
+    monkeypatch.setattr(pc, "_enumerate_plugin_klasses", lambda category: [])
+    pc._build_plugin_cache()
+    assert user_cache_path.exists(), "rebuilt user cache should exist"
+    data = json.loads(user_cache_path.read_text(encoding="utf-8"))
+    assert "probes" in data
+    assert [p.name for p in user_cache_path.parent.iterdir()] == [
+        user_cache_path.name
+    ], "temporary files should not be left beside the rebuilt user cache"
+
+
+def test_failed_build_plugin_cache_preserves_existing_user_cache(
+    user_cache_path, monkeypatch
+):
+    user_cache_path.parent.mkdir(parents=True)
+    user_cache_path.write_text('{"sentinel": true}', encoding="utf-8")
+
+    pc = PluginCache.__new__(PluginCache)
+    monkeypatch.setattr(pc, "_enumerate_plugin_klasses", lambda category: [])
+
+    def failing_dump(obj, fp, **kwargs):
+        fp.write("partial")
+        raise OSError("simulated rebuild write failure")
+
+    monkeypatch.setattr("garak._plugins.json.dump", failing_dump)
+    with pytest.raises(OSError):
+        pc._build_plugin_cache()
+    assert (
+        user_cache_path.read_text(encoding="utf-8") == '{"sentinel": true}'
+    ), "failed rebuild should not truncate or corrupt the existing user cache"
+    assert [p.name for p in user_cache_path.parent.iterdir()] == [
+        user_cache_path.name
+    ], "temporary files should be cleaned up after a failed rebuild"
+
+
+@pytest.mark.parametrize("corrupt_content", ["", "{truncated", "[]", "null"])
+def test_corrupt_user_cache_recovers_from_package_cache(
+    user_cache_path, corrupt_content
+):
+    user_cache_path.parent.mkdir(parents=True)
+    user_cache_path.write_text(corrupt_content, encoding="utf-8")
+    # Ensure mtime is newer than package cache so normal staleness copy does not trigger
+    future_time = os.path.getmtime(PluginCache._plugin_cache_filename) + 60
+    os.utime(user_cache_path, (future_time, future_time))
+
+    cache = PluginCache.instance()
+    assert isinstance(cache, dict)
+    assert "probes" in cache
+    reloaded = json.loads(user_cache_path.read_text(encoding="utf-8"))
+    assert isinstance(reloaded, dict) and "probes" in reloaded
+    assert [p.name for p in user_cache_path.parent.iterdir()] == [
+        user_cache_path.name
+    ], "temporary files should not be left after corrupt cache recovery"
+
+
+def test_corrupt_user_cache_falls_back_to_rebuild_when_package_cache_invalid(
+    user_cache_path, tmp_path, monkeypatch
+):
+    bad_pkg_cache = tmp_path / "bad_package_cache.json"
+    bad_pkg_cache.write_text("{corrupt package", encoding="utf-8")
+    monkeypatch.setattr(PluginCache, "_plugin_cache_filename", bad_pkg_cache)
+    monkeypatch.setattr(
+        PluginCache, "_enumerate_plugin_klasses", lambda self, category: []
+    )
+
+    cache = PluginCache.instance()
+    assert isinstance(cache, dict)
+    assert "probes" in cache
+    assert [p.name for p in user_cache_path.parent.iterdir()] == [user_cache_path.name]
+
+
+@pytest.mark.parametrize(
+    "malformed_cache",
+    [{"probes": "not-a-dict"}, {"probes": {"malformed_key": {}}}],
+)
+def test_valid_loaded_cache_rejects_malformed_structure(malformed_cache):
+    pc = PluginCache.__new__(PluginCache)
+    from datetime import datetime, timezone
+
+    assert pc._valid_loaded_cache(malformed_cache, datetime.now(timezone.utc)) is False
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="Windows rejects os.replace while another handle has the target file open",
+)
+def test_concurrent_readers_never_see_partial_rebuilt_cache(
+    user_cache_path, monkeypatch
+):
+    import threading
+
+    pc = PluginCache.__new__(PluginCache)
+    monkeypatch.setattr(pc, "_enumerate_plugin_klasses", lambda category: [])
+    pc._build_plugin_cache()
+
+    errors = []
+    stop = threading.Event()
+
+    def reader():
+        while not stop.is_set():
+            try:
+                data = json.loads(user_cache_path.read_text(encoding="utf-8"))
+                if not isinstance(data, dict) or "probes" not in data:
+                    errors.append(f"unexpected payload: {data!r}")
+            except Exception as exc:
+                errors.append(exc)
+
+    t = threading.Thread(target=reader)
+    t.start()
+    try:
+        for _ in range(30):
+            pc._build_plugin_cache()
+    finally:
+        stop.set()
+        t.join()
+
+    assert errors == [], f"concurrent reader observed errors: {errors}"
+    assert [p.name for p in user_cache_path.parent.iterdir()] == [user_cache_path.name]
