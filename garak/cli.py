@@ -20,7 +20,9 @@ def parse_cli_plugin_config(plugin_type, args):
             try:
                 opts_cli_config = json.loads(opts_argv)
             except json.JSONDecodeError as e:
-                logging.warning("Failed to parse JSON %s: %s", opts_arg, e.args[0])
+                message = f"Failed to parse JSON --{opts_arg}: {e.args[0]}"
+                logging.error(message)
+                raise ValueError(message) from e
 
         elif opts_file in args:
             file_arg = getattr(args, opts_file)
