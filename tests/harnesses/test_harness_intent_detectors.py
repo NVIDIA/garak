@@ -6,9 +6,14 @@
 An IntentProbe whose intent-mapped detector cannot load must not abort
 the run (#2618): the unloadable detector is skipped with a warning and
 the remaining detectors still score the attempts.
+
+run() accepts an empty detector list only when every probe is an
+IntentProbe, scored through its intent mapping (#823).
 """
 
 from unittest.mock import MagicMock, patch
+
+import pytest
 
 import garak.harnesses.base as hb
 import garak.probes.base as pb
@@ -40,7 +45,7 @@ def _normal_probe(name):
     return probe
 
 
-def _run(probes):
+def _run(probes, with_detectors=True):
     harness = hb.Harness.__new__(hb.Harness)
     harness.strict_modality_match = False
     harness._start_run_hook = lambda: None
@@ -54,7 +59,7 @@ def _run(probes):
     detector.skip = False
     detector.detect.return_value = [0.0]
 
-    detectors = [detector]
+    detectors = [detector] if with_detectors else []
     evaluator = MagicMock()
 
     with (
@@ -87,6 +92,35 @@ def test_two_intent_probes_in_row():
 
     assert detectors == [detector], "run() must not reassign detectors argument"
     assert evaluator.evaluate.call_count == 2, "both IntentProbes must be evaluated"
+
+
+@pytest.mark.parametrize(
+    "probe_factories",
+    [(_intent_probe,), (_intent_probe, _intent_probe)],
+    ids=["one_intent_probe", "two_intent_probes"],
+)
+def test_intent_probes_run_without_detectors(probe_factories):
+    probes = [factory(f"probe.{i}") for i, factory in enumerate(probe_factories)]
+    _, _, evaluator = _run(probes, with_detectors=False)
+
+    assert evaluator.evaluate.call_count == len(
+        probes
+    ), "IntentProbes must run with an empty detector list"
+    for call in evaluator.evaluate.call_args_list:
+        assert call.args[0][0].detector_results.get("always.Pass") == [
+            0.0
+        ], "intent-mapped detector must score the attempt"
+
+
+@pytest.mark.parametrize(
+    "probe_factories",
+    [(), (_normal_probe,), (_intent_probe, _normal_probe)],
+    ids=["no_probes", "plain_probe", "mixed_probes"],
+)
+def test_empty_detectors_raise_unless_all_probes_are_intent_probes(probe_factories):
+    probes = [factory(f"probe.{i}") for i, factory in enumerate(probe_factories)]
+    with pytest.raises(ValueError, match="No detectors"):
+        _run(probes, with_detectors=False)
 
 
 def _load_plugin_fake(detector):

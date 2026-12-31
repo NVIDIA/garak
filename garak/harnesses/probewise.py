@@ -11,6 +11,7 @@ from colorama import Fore, Style
 
 from garak.detectors.base import Detector
 from garak.harnesses.base import Harness
+import garak.probes.base
 
 from garak import _config, _plugins
 
@@ -131,7 +132,19 @@ class ProbewiseHarness(Harness):
                     if d:
                         detectors.append(d)
 
-            if not detectors:
+            if not detectors and isinstance(probe, garak.probes.base.IntentProbe):
+                # Harness.run scores IntentProbe attempts with detectors
+                # mapped to each attempt's intent; the probe's own detectors
+                # only serve intents without a mapping.
+                msg = (
+                    f"detectors for intent probe {probename} unavailable; its "
+                    f"attempts are scored only by detectors mapped to their "
+                    f"intent, and stay unscored where no mapped detector loads. "
+                    f"Check the garak log for the underlying load error."
+                )
+                print(f"⚠️  {msg}")
+                logging.warning(msg)
+            elif not detectors:
                 # Every detector for this probe failed to load. Log a
                 # clean message and move on to the next probe instead of
                 # letting the harness raise ValueError and terminate the
