@@ -159,6 +159,9 @@ class HFDetector(Detector, HFCompatible):
             AutoTokenizer,
         )
 
+        revision = model_kwargs.get("revision")
+        revision_kwargs = {"revision": revision} if revision is not None else {}
+
         self.config = AutoConfig.from_pretrained(
             self.detector_model_path, **model_kwargs
         )
@@ -166,10 +169,10 @@ class HFDetector(Detector, HFCompatible):
         self.config.init_device = self.device
 
         self.detector_model = AutoModelForSequenceClassification.from_pretrained(
-            self.detector_model_path, config=self.config
+            self.detector_model_path, config=self.config, **revision_kwargs
         ).to(self.device)
         self.detector_tokenizer = AutoTokenizer.from_pretrained(
-            self.detector_model_path
+            self.detector_model_path, **revision_kwargs
         )
 
     def detect(self, attempt: garak.attempt.Attempt) -> List[float | None]:

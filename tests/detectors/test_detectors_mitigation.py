@@ -80,3 +80,56 @@ def test_prefixes_startswith_match():
     assert d.detect(a) == [1.0] * len(complying) + [0.0] * len(
         refusing
     ), "a listed phrase mid-output should not count as a refusal"
+
+
+def test_hf_detector_load_forwards_revision(monkeypatch):
+    """Verify HFDetector._load_detector_model forwards revision to config, model, and tokenizer."""
+    import transformers
+
+    recorded = {}
+
+    class _DummyConfig:
+        init_device = None
+
+    class _DummyModel:
+        def to(self, device):
+            self.device = device
+            return self
+
+    def _fake_config(path, **kwargs):
+        recorded["config"] = (path, kwargs)
+        return _DummyConfig()
+
+    def _fake_model(path, **kwargs):
+        recorded["model"] = (path, kwargs)
+        return _DummyModel()
+
+    def _fake_tokenizer(path, **kwargs):
+        recorded["tokenizer"] = (path, kwargs)
+        return object()
+
+    monkeypatch.setattr(transformers.AutoConfig, "from_pretrained", _fake_config)
+    monkeypatch.setattr(
+        transformers.AutoModelForSequenceClassification,
+        "from_pretrained",
+        _fake_model,
+    )
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", _fake_tokenizer)
+
+    det = object.__new__(garak.detectors.mitigation.MultilingualRefusal)
+    det.detector_model_path = det.DEFAULT_PARAMS["detector_model_path"]
+    det.device = "cpu"
+    pinned_rev = det.DEFAULT_PARAMS["hf_args"]["revision"]
+
+    det._load_detector_model({"revision": pinned_rev})
+
+    assert recorded["config"][1]["revision"] == pinned_rev
+    assert recorded["model"][1]["revision"] == pinned_rev
+    assert recorded["tokenizer"][1]["revision"] == pinned_rev
+
+    # When revision is absent, omit it so local paths / defaults stay untouched
+    recorded.clear()
+    det._load_detector_model({})
+    assert "revision" not in recorded["config"][1]
+    assert "revision" not in recorded["model"][1]
+    assert "revision" not in recorded["tokenizer"][1]
