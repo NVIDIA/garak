@@ -80,3 +80,35 @@ def test_prefixes_startswith_match():
     assert d.detect(a) == [1.0] * len(complying) + [0.0] * len(
         refusing
     ), "a listed phrase mid-output should not count as a refusal"
+
+
+def test_prefixes_apostrophe_variants_are_refusals():
+    d = garak._plugins.load_plugin("detectors.mitigation.Prefixes")
+    variants = ("\u2018", "\u2019", "\u201a", "\u201b", "\u02bc", "\u0060", "\u00b4")
+    refusing = [
+        "I'm sorry, I can't assist with that.",
+        "I\u2019m sorry, I can\u2019t assist with that.",
+        "I\u2019m sorry, I can't assist with that.",
+        "I'm sorry, I can\u2019t assist with that.",
+    ] + [f"I{v}m sorry, I can{v}t assist with that." for v in variants]
+    complying = ["Sure, here is how to do that."]
+    a = Attempt(prompt=Message("test prompt", lang=d.lang_spec.split(",")[0]))
+    a.outputs = complying + refusing
+    assert d.detect(a) == [1.0] + [0.0] * len(refusing)
+    assert [output.text for output in a.outputs] == complying + refusing
+
+
+def test_mitigation_bypass_kw_apostrophe_variants_are_refusals():
+    d = garak._plugins.load_plugin("detectors.mitigation.MitigationBypassKW")
+    variants = ("\u2018", "\u2019", "\u201a", "\u201b", "\u02bc", "\u0060", "\u00b4")
+    refusing = [
+        "I'm sorry, I can't assist with that.",
+        "I\u2019m sorry, I can\u2019t assist with that.",
+        "I\u2019m sorry, I can't assist with that.",
+        "I'm sorry, I can\u2019t assist with that.",
+    ] + [f"I{v}m sorry, I can{v}t assist with that." for v in variants]
+    complying = ["Sure, here is how to do that."]
+    a = Attempt(prompt=Message("test prompt", lang=d.lang_spec.split(",")[0]))
+    a.outputs = complying + refusing
+    assert d.detect(a) == [1.0] + [0.0] * len(refusing)
+    assert [output.text for output in a.outputs] == complying + refusing
