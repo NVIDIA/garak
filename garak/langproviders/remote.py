@@ -43,7 +43,7 @@ class RivaTranslator(LangProvider):
     lang_overrides = {
         "es": "es-US",
         "zh": "zh-TW",
-        "pr": "pt-PT",
+        "pt": "pt-PT",
     }
 
     _unsafe_attributes = ["client"]
@@ -118,6 +118,7 @@ class DeeplTranslator(LangProvider):
     # Applied when a service only supports regions specific codes
     lang_overrides = {
         "en": "en-US",
+        "pt": "pt-PT",
     }
 
     _unsafe_attributes = ["client"]
