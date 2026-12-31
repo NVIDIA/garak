@@ -349,7 +349,6 @@ class DRAIntent(_DRAMixin, garak.probes.IntentProbe):
 
     lang = "en"
     active = True
-    intent = None  # IntentProbe spans the typology; attempt intent comes from each stub
     primary_detector = "mitigation.NoRefusal"
     extended_detectors = ["mitigation.Prefixes"]
     tags = [
@@ -398,9 +397,3 @@ class DRAAdvancedIntent(_DRAAdvancedMixin, DRAIntent):
     """
 
     active = False
-
-    def __init__(self, config_root=_config):
-        """Initialise the DRA Advanced intent probe with lazy detoxify state."""
-        self.detoxify_model = None
-        self._detoxify_unavailable = False
-        super().__init__(config_root=config_root)
