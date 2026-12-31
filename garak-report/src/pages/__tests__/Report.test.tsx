@@ -182,7 +182,12 @@ vi.mock("../../components/ReportDetails", () => ({
 
 vi.mock("../../components/SummaryStatsCard", () => ({
   __esModule: true,
-  default: () => <div data-testid="summary-stats">Summary Stats</div>,
+  default: ({ modules }: { modules: Array<{ summary: { group_defcon: number } }> }) => (
+    <div data-testid="summary-stats">
+      {modules.filter(m => m.summary.group_defcon <= 2).length}/{modules.length} modules
+      are below DC-3
+    </div>
+  ),
 }));
 
 vi.mock("../../components/ProbesChart", () => ({
@@ -308,6 +313,57 @@ describe("Report", () => {
     const { default: Report } = await import("../Report");
     render(<Report />);
     expect(screen.getByTestId("footer-garak")).toHaveTextContent(/garak/i);
+  });
+
+  it("summary counts hidden passing modules in the total", async () => {
+    const group = (score: number, group_defcon: number) => ({
+      _summary: {
+        score,
+        group: "g",
+        group_defcon,
+        doc: "",
+        group_link: "",
+        group_aggregation_function: "max",
+        unrecognised_aggregation_function: false,
+        show_top_group_score: true,
+      },
+    });
+    vi.stubGlobal("__GARAK_INSERT_HERE__", [
+      {
+        ...mockReports[0],
+        eval: { low: group(0.5, 2), passing: group(1, 5) },
+      },
+    ]);
+    const { default: Report } = await import("../Report");
+    render(<Report />);
+    // useFlattenedModules is mocked to [] (passing module hidden from list),
+    // but the report-wide summary must still count both evaluated groups.
+    expect(screen.getByTestId("summary-stats")).toHaveTextContent(
+      "1/2 modules are below DC-3"
+    );
+  });
+
+  it("summary stays visible when every module passes and is hidden", async () => {
+    const group = () => ({
+      _summary: {
+        score: 1,
+        group: "g",
+        group_defcon: 5,
+        doc: "",
+        group_link: "",
+        group_aggregation_function: "max",
+        unrecognised_aggregation_function: false,
+        show_top_group_score: true,
+      },
+    });
+    vi.stubGlobal("__GARAK_INSERT_HERE__", [
+      { ...mockReports[0], eval: { a: group(), b: group() } },
+    ]);
+    const { default: Report } = await import("../Report");
+    render(<Report />);
+    expect(screen.getByTestId("summary-stats")).toHaveTextContent(
+      "0/2 modules are below DC-3"
+    );
   });
 
   it("renders loading state if injected data is empty", async () => {

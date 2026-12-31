@@ -10,12 +10,11 @@
 
 import { useMemo } from "react";
 import DefconBadge from "./DefconBadge";
-import type { ModuleData } from "../types/Module";
 import { Notification, Flex, Text, Stack } from "@kui/react";
 
 /** Props for SummaryStatsCard component */
 interface SummaryStatsCardProps {
-  modules: ModuleData[];
+  modules: Array<{ summary: { group_defcon: number } }>;
 }
 
 /**

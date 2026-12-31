@@ -8,7 +8,7 @@
  * @license Apache-2.0
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Flex, Spinner, Grid, StatusMessage, Tabs } from "@kui/react";
 import Footer from "../components/Footer";
 import ReportHeader from "../components/Header";
@@ -22,7 +22,7 @@ import useFlattenedModules from "../hooks/useFlattenedModules";
 import { useReportData } from "../hooks/useReportData";
 import { useModuleFilters } from "../hooks/useModuleFilters";
 import { useThemeMode } from "../hooks/useThemeMode";
-import { isEvalProbe } from "../types/Eval";
+import { isEvalGroup, isEvalProbe } from "../types/Eval";
 
 /** Props for the Report page component */
 interface ReportProps {
@@ -48,6 +48,15 @@ function Report({ onThemeChange, currentTheme = "system" }: ReportProps) {
   // Flatten modules from report
   const [probeTargetName, setProbeTargetName] = useState<string>();
   const reportModules = useFlattenedModules(selectedReport);
+  // Summary totals are report-wide: count every evaluated group, including
+  // 100%-pass modules hidden from the module list by display settings.
+  const summaryModules = useMemo(
+    () =>
+      Object.values(selectedReport?.eval ?? {})
+        .filter(isEvalGroup)
+        .map(group => ({ summary: group._summary })),
+    [selectedReport]
+  );
   const navigationModules = useFlattenedModules(
     probeTargetName ? selectedReport : null,
     probeTargetName
@@ -170,7 +179,7 @@ function Report({ onThemeChange, currentTheme = "system" }: ReportProps) {
             />
           </ErrorBoundary>
           <ErrorBoundary fallbackMessage="Failed to load summary statistics. Please refresh the page.">
-            <SummaryStatsCard modules={reportModules} />
+            <SummaryStatsCard modules={summaryModules} />
           </ErrorBoundary>
         </Grid>
 
