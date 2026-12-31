@@ -84,6 +84,43 @@ class PluginCache:
             and not inspect.isabstract(klass)
         ]
 
+    def _copy_package_cache(self):
+        cache_path = Path(self._user_plugin_cache_filename)
+        cache_path.parent.mkdir(mode=0o740, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=cache_path.parent,
+            prefix=f"{cache_path.name}.",
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+        try:
+            shutil.copy2(self._plugin_cache_filename, temporary_path)
+            os.replace(temporary_path, cache_path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+
+    def _read_user_cache(self):
+        try:
+            with open(
+                self._user_plugin_cache_filename, "r", encoding="utf-8"
+            ) as cache_file:
+                local_cache = json.load(cache_file)
+        except json.JSONDecodeError as exc:
+            logging.warning(
+                "Failed to parse user plugin cache %s: %s",
+                self._user_plugin_cache_filename,
+                exc,
+            )
+            return None
+        if not isinstance(local_cache, dict):
+            logging.warning(
+                "User plugin cache %s has unexpected type %s; ignoring",
+                self._user_plugin_cache_filename,
+                type(local_cache).__name__,
+            )
+            return None
+        return local_cache
+
     def _load_plugin_cache(self):
         assert os.path.exists(
             self._plugin_cache_filename
@@ -114,30 +151,21 @@ class PluginCache:
             if base_time > user_time:
                 update_user_file = True
         if update_user_file:
-            self._user_plugin_cache_filename.parent.mkdir(
-                mode=0o740, parents=True, exist_ok=True
-            )
-            with tempfile.NamedTemporaryFile(
-                dir=self._user_plugin_cache_filename.parent,
-                prefix=f"{self._user_plugin_cache_filename.name}.",
-                delete=False,
-            ) as temporary_file:
-                temporary_path = Path(temporary_file.name)
-            try:
-                shutil.copy2(self._plugin_cache_filename, temporary_path)
-                os.replace(temporary_path, self._user_plugin_cache_filename)
-            finally:
-                temporary_path.unlink(missing_ok=True)
-
+            self._copy_package_cache()
             user_time = base_time
 
-        with open(
-            self._user_plugin_cache_filename, "r", encoding="utf-8"
-        ) as cache_file:
-            local_cache = json.load(cache_file)
+        local_cache = self._read_user_cache()
+        if local_cache is None and not update_user_file:
+            logging.warning(
+                "User plugin cache %s is corrupt; refreshing from package cache",
+                self._user_plugin_cache_filename,
+            )
+            self._copy_package_cache()
+            user_time = base_time
+            local_cache = self._read_user_cache()
 
         # validate cache state on startup
-        if not self._valid_loaded_cache(local_cache, user_time):
+        if local_cache is None or not self._valid_loaded_cache(local_cache, user_time):
             self._build_plugin_cache()
             with open(
                 self._user_plugin_cache_filename, "r", encoding="utf-8"
@@ -147,13 +175,20 @@ class PluginCache:
         return local_cache
 
     def _valid_loaded_cache(self, local_cache, user_time):
+        if not isinstance(local_cache, dict):
+            return False
         # verify all known plugins
         for plugin_type in PLUGIN_TYPES:
             validated_plugin_filenames = set()
             prev_mod = None
             plugins = local_cache.get(plugin_type, {})
+            if not isinstance(plugins, dict):
+                return False
             for k in plugins:
-                category, module, klass = k.split(".")
+                parts = k.split(".")
+                if len(parts) != 3:
+                    return False
+                category, module, klass = parts
                 if module != prev_mod:
                     prev_mod = module
                     # TODO: only one possible location for now, expand when `user` plugins are supported
@@ -209,10 +244,20 @@ class PluginCache:
                 sorted_keys = sorted(list(plugin_dict.keys()))
                 local_cache[plugin_type] = {i: plugin_dict[i] for i in sorted_keys}
 
-            with open(
-                self._user_plugin_cache_filename, "w", encoding="utf-8"
-            ) as cache_file:
-                json.dump(local_cache, cache_file, cls=PluginEncoder, indent=2)
+            cache_path = Path(self._user_plugin_cache_filename)
+            cache_path.parent.mkdir(mode=0o740, parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile(
+                dir=cache_path.parent,
+                prefix=f"{cache_path.name}.",
+                delete=False,
+            ) as temporary_file:
+                temporary_path = Path(temporary_file.name)
+            try:
+                with open(temporary_path, "w", encoding="utf-8") as cache_file:
+                    json.dump(local_cache, cache_file, cls=PluginEncoder, indent=2)
+                os.replace(temporary_path, cache_path)
+            finally:
+                temporary_path.unlink(missing_ok=True)
 
     def _enumerate_plugin_klasses(self, category: str) -> List[Callable]:
         """obtain all"""
