@@ -77,8 +77,10 @@ class NvcfChat(Generator):
 
         return payload
 
-    def _extract_text_output(self, response) -> str:
-        return [c["message"]["content"] for c in response["choices"]]
+    def _extract_text_output(self, response) -> list[str | None]:
+        from garak.generators.openai import _choice_to_message
+
+        return [_choice_to_message(c).text for c in response["choices"]]
 
     @staticmethod
     def _is_input_value_error(response) -> bool:
