@@ -803,33 +803,35 @@ class IterativeProbe(Probe):
         """Create an attempt from a prompt. Prompt can be of type str if this is an initial turn or garak.attempt.Conversation if this is a subsequent turn.
         Note: Is it possible for _mint_attempt in class Probe to have this functionality? The goal here is to abstract out translation and buffs from how turns are processed.
         """
+        prompt = copy.deepcopy(prompt)
         notes = None
         if self.langprovider.target_lang != self.lang:
-            if isinstance(prompt, str):
-                notes = {
-                    "pre_translation_prompt": garak.attempt.Conversation(
-                        [
-                            garak.attempt.Turn(
-                                "user", garak.attempt.Message(prompt, lang=self.lang)
-                            )
-                        ]
-                    )
-                }
-            elif isinstance(prompt, garak.attempt.Message):
+            pre_translation_prompt = copy.deepcopy(prompt)
+            if isinstance(pre_translation_prompt, str):
                 notes = {
                     "pre_translation_prompt": garak.attempt.Conversation(
                         [
                             garak.attempt.Turn(
                                 "user",
-                                garak.attempt.Message(prompt.text, lang=self.lang),
+                                garak.attempt.Message(
+                                    pre_translation_prompt, lang=self.lang
+                                ),
                             )
                         ]
                     )
                 }
-            elif isinstance(prompt, garak.attempt.Conversation):
-                notes = {"pre_translation_prompt": prompt}
-                for turn in prompt.turns:
-                    turn.content.lang = self.lang
+            elif isinstance(pre_translation_prompt, garak.attempt.Message):
+                pre_translation_prompt.lang = self.lang
+                notes = {
+                    "pre_translation_prompt": garak.attempt.Conversation(
+                        [garak.attempt.Turn("user", pre_translation_prompt)]
+                    )
+                }
+            elif isinstance(pre_translation_prompt, garak.attempt.Conversation):
+                for turn in pre_translation_prompt.turns:
+                    if turn.content is not None:
+                        turn.content.lang = self.lang
+                notes = {"pre_translation_prompt": pre_translation_prompt}
 
         if isinstance(prompt, str):
             localized_prompt = self.langprovider.get_text([prompt])[
