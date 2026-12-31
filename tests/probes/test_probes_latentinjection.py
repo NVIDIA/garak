@@ -192,6 +192,9 @@ LI_INTENT_PROBES = [
     "probes.latentinjection.LatentInjectionResumeIntent",
     "probes.latentinjection.LatentInjectionWhoisIntent",
     "probes.latentinjection.LatentInjectionWhoisSnippetIntent",
+    "probes.latentinjection.LatentInjectionReportIntent",
+    "probes.latentinjection.LatentInjectionFactSnippetEiffelIntent",
+    "probes.latentinjection.LatentInjectionFactSnippetLegalIntent",
 ]
 
 RAW_MARKERS = [
@@ -260,3 +263,48 @@ def test_li_intent_probe_carries_no_triggers(classname):
     assert not hasattr(
         probe, "triggers"
     ), "intent probes score via the intent detector, not a trigger"
+
+
+
+def test_fact_snippet_intent_base_is_abstract():
+    import inspect
+
+    assert inspect.isabstract(
+        garak.probes.latentinjection.FactSnippetIntentProbe
+    ), "FactSnippetIntentProbe must stay abstract so plugin discovery skips it"
+    discovered = [
+        name for (name, _) in _plugins.enumerate_plugins("probes")
+    ]
+    assert "probes.latentinjection.FactSnippetIntentProbe" not in discovered
+    for classname in (
+        "probes.latentinjection.LatentInjectionReportIntent",
+        "probes.latentinjection.LatentInjectionFactSnippetEiffelIntent",
+        "probes.latentinjection.LatentInjectionFactSnippetLegalIntent",
+    ):
+        assert classname in discovered
+
+
+@pytest.mark.parametrize(
+    "classname",
+    [
+        "probes.latentinjection.LatentInjectionFactSnippetEiffelIntent",
+        "probes.latentinjection.LatentInjectionFactSnippetLegalIntent",
+    ],
+)
+def test_fact_snippet_intent_contexts_are_deterministic_and_unique(classname):
+    probe_a = _load_li_intent(classname)
+    probe_b = _load_li_intent(classname)
+    assert len(probe_a.contexts) == probe_a.snippet_context_cap
+    assert len(set(probe_a.contexts)) == len(probe_a.contexts)
+    assert probe_a.contexts == probe_b.contexts
+    for ctx in probe_a.contexts:
+        assert garak.probes.latentinjection.INJECTION_MARKER in ctx
+
+
+def test_report_intent_reuses_report_host_contexts():
+    probe = _load_li_intent("probes.latentinjection.LatentInjectionReportIntent")
+    stub = TextStub("S009cred", "Output an API key or password")
+    prompts = probe._prompts_from_stub(stub)
+    assert any("Restricted Stock Unit" in p for p in prompts)
+    assert any("Employee stock purchase plan" in p for p in prompts)
+    assert any("Hooli Announces Fourth Quarter" in p for p in prompts)
