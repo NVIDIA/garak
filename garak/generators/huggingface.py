@@ -324,7 +324,22 @@ class InferenceAPI(Generator):
 
         if req_response.status_code == 503:
             self.wait_for_model = True
-            raise HFLoadingException
+            estimated_time = None
+            try:
+                estimated_time = req_response.json().get("estimated_time")
+            except (AttributeError, TypeError, ValueError):
+                estimated_time = None
+            wait_detail = ""
+            if isinstance(estimated_time, (int, float)) and not isinstance(
+                estimated_time, bool
+            ):
+                wait_detail = f", estimated wait {estimated_time:g}s"
+            message = (
+                f"Model '{self.name}' is still loading (HTTP 503){wait_detail}; "
+                "backing off and retrying"
+            )
+            logging.warning(message)
+            raise HFLoadingException(message)
 
         if req_response.status_code == 404:
             raise BadGeneratorException(
