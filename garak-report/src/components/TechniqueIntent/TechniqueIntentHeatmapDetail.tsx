@@ -6,11 +6,12 @@
 /** Persistent selected result, sharing the existing pairing detail presentation. */
 import { useEffect, useRef } from "react";
 import { Button, Flex, Stack, Text } from "@kui/react";
-import type { MatrixView } from "../../utils/techniqueIntentRollup";
+import type { AxisGroup, MatrixCell, MatrixView } from "../../utils/techniqueIntentRollup";
 import type { HeatmapSelection } from "../../types/TechniqueIntentHeatmap";
 import type { HeatmapGroups } from "../../hooks/useTechniqueIntentHeatmapData";
 import CellDetail from "./TechniqueIntentCellDetail";
 import GroupDetail from "./TechniqueIntentGroupDetail";
+import TechniqueIntentProbes from "./TechniqueIntentProbes";
 interface Props {
   view: MatrixView;
   groups: HeatmapGroups;
@@ -40,6 +41,15 @@ const TechniqueIntentHeatmapDetail = ({
     });
   }, [selection]);
   if (!cell && !group) return null;
+  const renderProbes = (scope: MatrixCell | AxisGroup) => (
+    <TechniqueIntentProbes
+      key={"cells" in scope ? scope.key : JSON.stringify([scope.row, scope.col])}
+      scope={scope}
+      index={view.probes}
+      isDark={isDark}
+      onProbeSelect={onProbeSelect}
+    />
+  );
   const title =
     selection.axis === "cell"
       ? `${view.rowLabel(selection.technique)} × ${view.colLabel(selection.intent)}`
@@ -69,7 +79,8 @@ const TechniqueIntentHeatmapDetail = ({
           )}
         </>
       )}
-      {cell && <CellDetail cell={cell} onProbeSelect={onProbeSelect} />}
+      {cell && <CellDetail cell={cell} />}
+      {cell && renderProbes(cell)}
       {group && (
         <>
           {group.description && <Text kind="body/regular/sm">{group.description}</Text>}
@@ -78,7 +89,7 @@ const TechniqueIntentHeatmapDetail = ({
             group={group}
             childNoun={selection.axis === "technique" ? "intent" : "technique"}
             isDark={isDark}
-            onProbeSelect={onProbeSelect}
+            renderProbes={renderProbes}
           />
         </>
       )}

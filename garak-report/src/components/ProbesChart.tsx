@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import DetectorsView from "./DetectorsView";
 import useSeverityColor from "../hooks/useSeverityColor";
 import type { ProbesChartProps } from "../types/ProbesChart";
-import { Grid, Stack } from "@kui/react";
+import { Grid, Stack, Text } from "@kui/react";
 import { ProbeChartHeader, ProbeTagsList, ProbeBarChart, ModuleFilterChips } from "./ProbeChart";
 
 /**
@@ -32,6 +32,7 @@ const ProbesChart = ({
   setSelectedProbe,
   isDark,
   focusSelectedProbe,
+  isIntentSelection,
 }: ProbesChartProps & { isDark?: boolean }) => {
   const { getSeverityColorByLevel, getSeverityLabelByLevel } = useSeverityColor();
   const [selectedModules, setSelectedModules] = useState<string[]>([]);
@@ -115,14 +116,24 @@ const ProbesChart = ({
       ) : (
         <Grid cols={{ base: 1, md: selectedProbe ? 2 : 1 }}>
           <Stack gap="density-md">
-            <ProbeChartHeader />
+            {isIntentSelection ? (
+              <Text kind="body/regular/sm">
+                Each bar shows the lowest detector pass rate for this selection.
+                {module.probes.length > 1 && " Select a probe to see its detectors."}
+              </Text>
+            ) : (
+              <ProbeChartHeader />
+            )}
             <ProbeTagsList tags={allTags} />
-            <ModuleFilterChips
-              moduleNames={moduleNames}
-              selectedModules={selectedModules}
-              onSelectModule={handleModuleClick}
-            />
+            {(!isIntentSelection || moduleNames.length > 1) && (
+              <ModuleFilterChips
+                moduleNames={moduleNames}
+                selectedModules={selectedModules}
+                onSelectModule={handleModuleClick}
+              />
+            )}
             <ProbeBarChart
+              keyboardControls={isIntentSelection}
               probesData={filtered}
               selectedProbe={selectedProbe}
               onProbeClick={setSelectedProbe}
@@ -141,6 +152,7 @@ const ProbesChart = ({
             >
               <DetectorsView
                 probe={selectedProbe}
+                isIntentSelection={isIntentSelection}
                 isDark={isDark}
                 data-testid="detectors-view"
               />

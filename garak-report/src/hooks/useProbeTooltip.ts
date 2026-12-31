@@ -11,6 +11,7 @@ import { useCallback } from "react";
 import type { Probe } from "../types/ProbesChart";
 import type { EChartsTooltipParams } from "../types/echarts.d";
 import { formatPercentage } from "../utils/formatPercentage";
+import { getProbeCount } from "../utils/probeCount";
 
 /**
  * Generates rich HTML tooltips for probe bar chart hover interactions.
@@ -19,7 +20,7 @@ import { formatPercentage } from "../utils/formatPercentage";
  * - Probe name and score percentage
  * - Severity level with visual color indicator
  * - DEFCON level
- * - Total prompts
+ * - Prompt or evaluation count
  * - Number of detectors
  *
  * @param probesData - Array of enriched probe data with labels and colors
@@ -48,9 +49,7 @@ export function useProbeTooltip(
       const defcon = item?.severity;
       const defconLine = defcon != null ? `<br/>DEFCON: <strong>DC-${defcon}</strong>` : "";
 
-      // Get prompt count from probe summary, or fallback to first detector's total
-      // (all detectors evaluate the same prompts, so any detector's total_evaluated works)
-      const totalPrompts = item?.summary?.probe_counts?.inference_counts?.total_evaluated ?? item?.detectors?.[0]?.total_evaluated;
+      const { count, label } = getProbeCount(item);
 
       const value = typeof params.value === "number" ? params.value : 0;
 
@@ -61,7 +60,7 @@ export function useProbeTooltip(
         <strong>${fullName}</strong><br/>
         Score: ${formatPercentage(value)}<br/>
         Severity: <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: ${severityColor}; margin-right: 6px; vertical-align: middle;"></span><span style="font-weight: 600">${severityText}</span>${defconLine}
-        ${totalPrompts != null ? `<br/>Prompts: <strong>${totalPrompts}</strong>` : ""}
+        ${count != null ? `<br/>${label}: <strong>${count.toLocaleString()}</strong>` : ""}
         <br/>Detectors: ${item?.detectors.length ?? 0}
       `;
     },

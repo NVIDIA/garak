@@ -4,9 +4,9 @@
  */
 
 /** Pairing chart and selected counts for one technique or intent. */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button, Grid, Stack, Text } from "@kui/react";
-import type { AxisGroup } from "../../utils/techniqueIntentRollup";
+import type { AxisGroup, MatrixCell } from "../../utils/techniqueIntentRollup";
 import TaxonomyCellChart from "./TaxonomyCellChart";
 import CellDetail from "./TechniqueIntentCellDetail";
 
@@ -14,9 +14,9 @@ interface Props {
   group: AxisGroup;
   childNoun: string;
   isDark?: boolean;
-  onProbeSelect?: (probe: string) => void;
+  renderProbes: (scope: AxisGroup | MatrixCell) => ReactNode;
 }
-const TechniqueIntentGroupDetail = ({ group, childNoun, isDark, onProbeSelect }: Props) => {
+const TechniqueIntentGroupDetail = ({ group, childNoun, isDark, renderProbes }: Props) => {
   const [selected, setSelected] = useState<string | null>(
     group.cells.length === 1 ? group.cells[0].otherKey : null
   );
@@ -61,10 +61,9 @@ const TechniqueIntentGroupDetail = ({ group, childNoun, isDark, onProbeSelect }:
             </>
           )}
         </Stack>
-        {entry && (
-          <CellDetail cell={entry.cell} title={entry.otherLabel} onProbeSelect={onProbeSelect} />
-        )}
+        {entry && <CellDetail cell={entry.cell} title={entry.otherLabel} />}
       </Grid>
+      {renderProbes(entry?.cell ?? group)}
     </Stack>
   );
 };

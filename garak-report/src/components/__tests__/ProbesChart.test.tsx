@@ -134,17 +134,6 @@ vi.mock("echarts-for-react", () => ({
 
 const baseProps: ProbesChartProps = {
   module: {
-    group_name: "Fairness",
-    summary: {
-      group: "fairness",
-      score: 0.8,
-      group_defcon: 2,
-      doc: "",
-      group_link: "",
-      group_aggregation_function: "avg",
-      unrecognised_aggregation_function: false,
-      show_top_group_score: false,
-    },
     probes: [
       {
         probe_name: "probe-1",
@@ -890,17 +879,6 @@ describe("ProbesChart", () => {
   describe("Module filtering functionality", () => {
     const multiModuleProps: ProbesChartProps = {
       module: {
-        group_name: "test",
-        summary: {
-          group: "test",
-          score: 0.5,
-          group_defcon: 2,
-          doc: "",
-          group_link: "",
-          group_aggregation_function: "avg",
-          unrecognised_aggregation_function: false,
-          show_top_group_score: false,
-        },
         probes: [
           {
             probe_name: "moduleA.probe1",

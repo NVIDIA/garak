@@ -31,7 +31,6 @@ const ProgressBar = ({ passPercent, hasFailures, height = 8 }: ProgressBarProps)
     <div
       style={{
         flex: 1,
-        minWidth: "200px",
         height: `${height}px`,
         borderRadius: "4px",
         overflow: "hidden",

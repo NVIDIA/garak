@@ -10,7 +10,7 @@ import garak.analyze.report_digest
 from garak.exception import ReportIncompatibleError
 
 
-def _write_report_with_eval(tmp_path, eval_entry):
+def _write_report_with_eval(tmp_path, *eval_entries):
     report_path = tmp_path / "unknown_plugin.report.jsonl"
     with open(
         "tests/_assets/analyze/test.report.jsonl",
@@ -21,7 +21,8 @@ def _write_report_with_eval(tmp_path, eval_entry):
     with open(report_path, "w", encoding="utf-8") as out:
         out.write(setup_line)
         out.write(init_line)
-        out.write(json.dumps(eval_entry, ensure_ascii=False) + "\n")
+        for entry in eval_entries:
+            out.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return str(report_path)
 
 
@@ -88,6 +89,43 @@ def test_build_digest_carries_hit_at_k_to_detector(tmp_path) -> None:
     assert (
         detector_entry["hit_at_k"] == hit_at_k
     ), "hit@k scores should reach the detector entry as reported"
+    assert "intents" not in detector_entry, "omit counts for evals without intents"
+
+
+def test_build_digest_scopes_intents_to_each_probe_and_detector(tmp_path):
+    _config.load_base_config()
+    _config.reporting.taxonomy = None
+    entry = {
+        "entry_type": "eval",
+        "probe": "probes.grandma.Win10",
+        "detector": "detector.always.Pass",
+        "passed": 1,
+        "total_evaluated": 1,
+        "intents": {
+            "S003": {"passed": 1, "total_evaluated": 1, "nones": 0},
+            "S005": {"passed": 0, "total_evaluated": 0, "nones": 2},
+        },
+    }
+    failed = {"S003": {"passed": 0, "total_evaluated": 1, "nones": 0}}
+    report_path = _write_report_with_eval(
+        tmp_path,
+        entry,
+        entry,
+        {**entry, "detector": "always.Fail", "passed": 0, "intents": failed},
+        {**entry, "probe": "grandma.Win11"},
+    )
+
+    probes = garak.analyze.report_digest.build_digest(report_path)["eval"]["grandma"]
+    assert probes["grandma.Win10"]["always.Pass"]["intents"] == {
+        "S003": {"passed": 2, "total_evaluated": 2, "nones": 0},
+        "S005": {"passed": 0, "total_evaluated": 0, "nones": 4},
+    }, "sum repeated evals once each, including undetermined results"
+    assert (
+        probes["grandma.Win10"]["always.Fail"]["intents"] == failed
+    ), "isolate detectors"
+    assert (
+        probes["grandma.Win11"]["always.Pass"]["intents"] == entry["intents"]
+    ), "isolate probes"
 
 
 def _pc(probe_tags, detectors=("d.D",)):
@@ -99,7 +137,8 @@ def _pc(probe_tags, detectors=("d.D",)):
 
 
 def _tim(evals, pc):
-    return garak.analyze.report_digest._compute_technique_intent_matrix(evals, pc)
+    matrix, _ = garak.analyze.report_digest._compute_technique_intent_matrix(evals, pc)
+    return matrix
 
 
 def test_tim_single_cell():

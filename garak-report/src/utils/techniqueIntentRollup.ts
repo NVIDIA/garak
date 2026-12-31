@@ -8,6 +8,7 @@
  * @license Apache-2.0
  */
 
+import { isEvalGroup, isEvalProbe, type EvalData, type EvalProbe } from "../types/Eval";
 import type {
   IntentTypology,
   ProbeDetectorPair,
@@ -67,6 +68,7 @@ export interface MatrixCell {
 export interface MatrixView {
   rows: string[];
   cols: string[];
+  probes: ReadonlyMap<string, EvalProbe>;
   rowLabel: (key: string) => string;
   colLabel: (key: string) => string;
   /** Human-readable intent name, without its secondary code. */
@@ -193,9 +195,17 @@ export function buildAxisGroups(view: MatrixView, axis: TaxonomyAxis): AxisGroup
  */
 export function buildMatrixView(
   matrix: TechniqueIntentMatrix,
-  typology?: IntentTypology
+  typology?: IntentTypology,
+  evaluations?: EvalData
 ): MatrixView {
   const entries = flatten(matrix);
+  const probes = new Map<string, EvalProbe>();
+  for (const group of Object.values(evaluations ?? {})) {
+    if (!isEvalGroup(group)) continue;
+    for (const [name, probe] of Object.entries(group)) {
+      if (isEvalProbe(probe)) probes.set(name, probe);
+    }
+  }
 
   // Prefer digest-supplied taxonomy labels while retaining matrix metadata and
   // raw keys as fallbacks for older reports and unknown codes.
@@ -260,6 +270,7 @@ export function buildMatrixView(
   return {
     rows,
     cols,
+    probes,
     rowLabel,
     colLabel,
     colName,

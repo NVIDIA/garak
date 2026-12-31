@@ -31,6 +31,8 @@ export type ProbeSummary = Probe["summary"];
 export type EvalDetectorData = Partial<Detector> & {
   /** Raw absolute score before processing */
   absolute_score?: number;
+  /** Counts for each intent evaluated by this probe and detector. */
+  intents?: Record<string, { passed: number; total_evaluated: number; nones: number }>;
 };
 
 /**

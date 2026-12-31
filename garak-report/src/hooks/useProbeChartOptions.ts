@@ -89,6 +89,7 @@ export function useProbeChartOptions(
         axisLabel: {
           rotate: CHART_DIMENSIONS.axis.labelRotation,
           interval: 0,
+          hideOverlap: true,
           fontSize: CHART_DIMENSIONS.axis.fontSize,
           color: textColor,
           rich: {
@@ -169,6 +170,7 @@ export function useProbeChartOptions(
       series: [
         {
           type: "bar",
+          labelLayout: { hideOverlap: true },
           barMinHeight: CHART_DIMENSIONS.bar.minHeight,
           barMaxWidth: CHART_DIMENSIONS.bar.maxWidth,
           data: probesData.map(p => {

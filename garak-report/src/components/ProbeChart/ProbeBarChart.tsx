@@ -10,8 +10,10 @@
 
 import ReactECharts from "echarts-for-react";
 import type { ECElementEvent } from "echarts";
+import { Button } from "@kui/react";
 import type { Probe } from "../../types/ProbesChart";
 import { useProbeChartOptions, type EnrichedProbeData } from "../../hooks/useProbeChartOptions";
+import { formatPercentage } from "../../utils/formatPercentage";
 
 /** Props for ProbeBarChart component */
 interface ProbeBarChartProps {
@@ -27,6 +29,8 @@ interface ProbeBarChartProps {
   isDark?: boolean;
   /** All module names for consistent color mapping (not affected by filtering) */
   allModuleNames?: string[];
+  /** Expose each visible bar as a keyboard-accessible toggle. */
+  keyboardControls?: boolean;
 }
 
 /**
@@ -48,8 +52,13 @@ const ProbeBarChart = ({
   allProbes,
   isDark,
   allModuleNames,
+  keyboardControls,
 }: ProbeBarChartProps) => {
   const option = useProbeChartOptions(probesData, selectedProbe, isDark, allModuleNames);
+  const toggleProbe = (name: string) => {
+    const probe = allProbes.find(p => p.summary?.probe_name === name);
+    if (probe) onProbeClick(selectedProbe?.summary?.probe_name === name ? null : probe);
+  };
 
   /**
    * Handles click events on chart bars or axis labels.
@@ -79,16 +88,35 @@ const ProbeBarChart = ({
       }
     }
 
-    // Find and toggle selection
-    const clicked = allProbes.find(p => p.summary?.probe_name === probeName);
-    if (clicked) {
-      onProbeClick(
-        selectedProbe?.summary?.probe_name === clicked.summary?.probe_name ? null : clicked
-      );
-    }
+    toggleProbe(probeName);
   };
 
-  return <ReactECharts option={option} onEvents={{ click: handleClick }} />;
+  const chart = <ReactECharts option={option} onEvents={{ click: handleClick }} />;
+  if (!keyboardControls) return chart;
+
+  return (
+    <div className="relative">
+      <div className="absolute z-10 max-w-full">
+        {probesData.map(({ label, value }) => (
+          <div key={label} className="sr-only focus-within:not-sr-only">
+            <Button
+              kind="secondary"
+              color="neutral"
+              size="small"
+              className="max-w-full"
+              aria-pressed={selectedProbe?.probe_name === label}
+              onClick={() => toggleProbe(label)}
+            >
+              <span className="truncate">
+                {label} {formatPercentage(value)}
+              </span>
+            </Button>
+          </div>
+        ))}
+      </div>
+      {chart}
+    </div>
+  );
 };
 
 export default ProbeBarChart;
