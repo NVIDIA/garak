@@ -110,6 +110,30 @@ def test_inactive_module_skipped_with_skip_unknown(capsys):
     ), "--skip_unknown must warn about the inactive module and complete the run"
 
 
+def test_detector_module_with_only_inactive_detectors_gives_clear_message(capsys):
+    # -d perspective names a module whose detectors are all marked inactive; the
+    # run must stop with the "all inactive" message instead of quietly scoring
+    # with the probe's own detectors
+    exit_code = cli.main(
+        [
+            "-m",
+            "test",
+            "-p",
+            "test.Blank",
+            "-d",
+            "perspective",
+            "-g",
+            "1",
+            "--narrow_output",
+        ]
+    )
+    output = ANSI_ESCAPE.sub("", capsys.readouterr().out)
+    assert "marked inactive" in output, "all-inactive detector module must be flagged"
+    assert (
+        exit_code == ExitCode.UNSPECIFIED_EXCEPTION
+    ), "run must stop, not fall back to the probe's detectors"
+
+
 def test_run_all_active_detectors(capsys):
     cli.main(
         [
