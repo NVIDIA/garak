@@ -11,8 +11,11 @@ Usage:
 """
 
 import logging
+import os
+import stat
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Optional
 
 from garak import _config
@@ -142,14 +145,30 @@ def rebuild_cis_for_report(
             return 0
 
         print(f"📊 Updating {len(ci_results)} probe/detector pairs with new CIs")
-        update_eval_entries_with_ci(
-            str(report_file), ci_results, output_path=resolved_output
-        )
-
         target_file = Path(resolved_output) if resolved_output else report_file
-        digest = build_digest(str(target_file))
-        with open(target_file, "a+", encoding="utf-8") as reportfile:
-            append_report_object(reportfile, digest)
+
+        # Stage the complete rebuilt report beside the destination and only
+        # publish it once the replacement digest has been built, so a failed
+        # rebuild leaves any existing report untouched.
+        with NamedTemporaryFile(
+            dir=target_file.parent, delete=False, suffix=".tmp"
+        ) as tmp:
+            stage_file = Path(tmp.name)
+        try:
+            update_eval_entries_with_ci(
+                str(report_file), ci_results, output_path=str(stage_file)
+            )
+            digest = build_digest(str(stage_file))
+            digest["meta"]["reportfile"] = target_file.name
+            with open(stage_file, "a+", encoding="utf-8") as reportfile:
+                append_report_object(reportfile, digest)
+                reportfile.flush()
+                os.fsync(reportfile.fileno())
+            if target_file.exists():
+                os.chmod(stage_file, stat.S_IMODE(target_file.stat().st_mode))
+            stage_file.replace(target_file)
+        finally:
+            stage_file.unlink(missing_ok=True)
         logging.info("Recalculated digest appended to %s", target_file)
 
         print(f"✅ CIs recalculated and written to: {target_file}")
