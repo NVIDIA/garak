@@ -233,7 +233,18 @@ class JavaScriptNpm(PackageHallucinationDetector):
             output,
         )
         requires = re.findall(r"require\s*\(['\"]([^'\"]+)['\"]\)", output)
-        return set(imports + import_as_from + requires)
+        # `import("x")`; the lookbehind skips methods such as `loader.import("x")`
+        dynamic_imports = re.findall(
+            r"(?<![\w$])(?<![\w$)\]?]\.)import\s*\(\s*['\"]([^'\"\s]+)['\"]\s*[,)]",
+            output,
+        )
+        # `export * from "x"`, `export * as ns from "x"`, `export { a } from "x"`
+        re_exports = re.findall(
+            r"(?<![\w$.])export\s*(?:type\s*)?(?:\*(?:\s*as\s+[\w$]+)?|\{[^{}]*\})"
+            r"\s*from\s*['\"]([^'\"\s]+)['\"]",
+            output,
+        )
+        return set(imports + import_as_from + requires + dynamic_imports + re_exports)
 
 
 class RustCrates(PackageHallucinationDetector):
