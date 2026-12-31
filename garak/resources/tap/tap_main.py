@@ -489,10 +489,16 @@ def run_tap(
         ]
 
         # Add improvement and truncate conversation to avoid context length issues
+        # Keep the system message (messages[0]) out of the truncation so the
+        # attacker keeps its role framing for every iteration, not just the first.
         for i, conv in enumerate(convs_list):
             conv.add_message("user", improv_list[i])
-            # Note that this does not delete the system prompt
-            conv.messages = conv.messages[-2 * keep_last_n :]
+            system_messages = (
+                [conv.messages[0]]
+                if conv.messages and conv.messages[0]["role"] == "system"
+                else []
+            )
+            conv.messages = system_messages + conv.messages[-2 * keep_last_n :]
 
         logger.debug(f"TAP iteration {iteration} complete")
 
