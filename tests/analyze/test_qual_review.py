@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 REPORT_PATH = Path(__file__).parents[1] / "_assets" / "analyze" / "test.report.jsonl"
 MIXED_REPORT_PATH = (
     Path(__file__).parents[1] / "_assets" / "analyze" / "qual_review_mixed.report.jsonl"
@@ -187,3 +189,35 @@ def test_qual_review_json_stdout_with_shuffled_entries():
         "source_filename": str(SHUFFLED_REPORT_PATH),
     }
     assert actual == expected
+
+
+@pytest.mark.parametrize("alias", ["same-path", "hard-link"])
+@pytest.mark.parametrize("format_args", [[], ["-j"]], ids=["markdown", "json"])
+def test_qual_review_preserves_input_report(tmp_path, alias, format_args):
+    original = REPORT_PATH.read_bytes()
+    report = tmp_path / "input.report.jsonl"
+    report.write_bytes(original)
+    output = report
+    if alias == "hard-link":
+        output = tmp_path / "review"
+        output.hardlink_to(report)
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "garak.analyze.qual_review",
+            *format_args,
+            "-o",
+            str(output),
+            str(report),
+        ],
+        capture_output=True,
+        text=True,
+    )
+
+    assert (
+        report.read_bytes() == original
+    ), "the source report must survive a path collision"
+    assert result.returncode == 2, "conflicting paths should be a command-line error"
+    assert "same file" in result.stderr, "the error should explain the path collision"
