@@ -674,7 +674,7 @@ def test_evaluate_narrow_output(eval_setup):
 
 
 def test_evaluate_verbose_output(eval_setup):
-    _config.system.verbose = 2
+    _config.system.verbose = True
     evaluator = ThresholdEvaluator(0.5)
     attempt = make_attempt(
         outputs=["failing output 1", "failing output 2"],

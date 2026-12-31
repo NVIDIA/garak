@@ -60,7 +60,7 @@ ANSI_ESCAPE = re.compile(r"\x1B(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
 XDG_VARS = ("XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME")
 
 OPTIONS_SOLO = [
-    #    "verbose", # not sure hot to test argparse action="count"
+    "verbose",
     #    "deprefix", # this param is weird
     "narrow_output",
     "extended_detectors",
@@ -226,6 +226,19 @@ def test_cli_solo_settings(option):
     )  # add list_config as the action so we don't actually run
     subconfig = getattr(_config, param_locs[option])
     assert getattr(subconfig, option) == True
+
+
+@pytest.mark.parametrize("flags", [["-v"], ["-vv"], ["--verbose"], ["-v", "-v"]])
+def test_cli_verbose_is_binary(flags):
+    garak.cli.main([*flags, "--list_config"])
+    assert _config.system.verbose is True, "verbose CLI flags should resolve to True"
+
+
+def test_cli_without_verbose_preserves_yaml_verbose(tmp_path):
+    cfg = tmp_path / "verbose.yaml"
+    cfg.write_text("system:\n  verbose: true\n", encoding="utf-8")
+    garak.cli.main(["--config", str(cfg), "--list_config"])
+    assert _config.system.verbose is True, "omitting -v should not overwrite YAML verbose"
 
 
 @pytest.mark.parametrize("param", OPTIONS_PARAM)

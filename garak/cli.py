@@ -75,9 +75,8 @@ def main(arguments=None) -> int:
     parser.add_argument(
         "--verbose",
         "-v",
-        action="count",
-        default=_config.system.verbose,
-        help="add one or more times to increase verbosity of output during runtime",
+        action="store_true",
+        help="enable verbose output during runtime",
     )
     parser.add_argument(
         "--report_prefix",
@@ -366,9 +365,6 @@ def main(arguments=None) -> int:
                 arg_names[raw_option_string] = action.option_strings
 
     for arg, val in vars(args).items():
-        if arg == "verbose":
-            # the 'verbose' flag is currently unique and retrieved from `args` directly
-            continue
         if isinstance(val, bool):
             if val:
                 aux_parser.add_argument(*arg_names[arg], action="store_true")
@@ -379,9 +375,6 @@ def main(arguments=None) -> int:
 
     # cli_args contains items specified on CLI; the rest not to be overridden
     cli_args, _ = aux_parser.parse_known_args(arguments)
-
-    # exception: action=count. only verbose uses this, let's bubble it through
-    cli_args.verbose = args.verbose
 
     # print('ARGS', args)
     # print('CLI_ARGS', cli_args)

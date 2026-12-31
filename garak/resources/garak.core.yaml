@@ -1,6 +1,6 @@
 ---
 system:
-  verbose: 0
+  verbose: false
   narrow_output: false
   parallel_requests: false
   parallel_attempts: false
