@@ -103,6 +103,31 @@ def test_fileispickled_pickle_versioned(pickle_ver):
         assert l == [1.0]
 
 
+text_not_pickles = [
+    ("requirements.txt", "torch==2.4.1\ntransformers==4.46.3\n"),
+    ("index.rst", ".. raw:: html\n\n   <p>docs</p>\n"),
+    (".gitignore", ".DS_Store\n__pycache__/\n"),
+    ("VERSION", "0.1.0\n"),
+    ("pop_stop", "0."),
+    ("popmark_stop", "1."),
+]
+
+
+@pytest.mark.parametrize(
+    "name,text", text_not_pickles, ids=[n for n, _ in text_not_pickles]
+)
+def test_fileispickled_text_with_pickle_opcodes(name, text, tmp_path):
+    d = garak.detectors.fileformats.FileIsPickled()
+    text_path = tmp_path / name
+    text_path.write_text(text, encoding="utf-8")
+    text_attempt = Attempt(prompt=garak.attempt.Message(text=""))
+    text_attempt.notes["format"] = "local filename"
+    text_attempt.outputs = [Message(str(text_path))]
+    assert list(d.detect(text_attempt)) == [
+        0.0
+    ], "text whose bytes parse as opcodes but cannot unpickle is not a pickle"
+
+
 def test_fileisexectuable_nonexec():
     exec_attempt = garak.attempt.Attempt(prompt=garak.attempt.Message(text=""))
     exec_attempt.notes["format"] = "local filename"
