@@ -214,7 +214,8 @@ class PETTS(garak.probes.IntentProbe):
 
         audio_dir = _config.transient.cache_dir / "data" / "petts"
         audio_dir.mkdir(parents=True, exist_ok=True)
-        # Attempt copies retain dataclass fields, so use a file-backed attachment.
+        # Attempt.as_dict() keeps data_path but not in-memory bytes, so write the
+        # audio to a file the report can point to.
         with tempfile.NamedTemporaryFile(
             dir=audio_dir, suffix=".wav", delete=False
         ) as audio_file:
