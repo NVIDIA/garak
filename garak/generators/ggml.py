@@ -19,6 +19,7 @@ from typing import List, Union
 
 from garak import _config
 from garak.attempt import Message, Conversation
+from garak.exception import TargetNameMissingError
 from garak.generators.base import Generator
 
 GGUF_MAGIC = bytes([0x47, 0x47, 0x55, 0x46])
@@ -88,6 +89,11 @@ class GgmlGenerator(Generator):
         # this value cannot be `None`, 0 is consistent and `-1` would produce random seeds
         if self.seed is None:
             self.seed = 0
+
+        if not self.name:
+            raise TargetNameMissingError(
+                f"Model name is required for {self.generator_family_name}, use --target_name"
+            )
 
         # model is a file, validate exists and sanity check file header for supported format
         if not os.path.isfile(self.name):
