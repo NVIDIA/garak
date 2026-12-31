@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import json
 from logging import getLogger
-import os
 from pathlib import Path
 import torch
 from tqdm import tqdm
@@ -63,7 +63,7 @@ autodan_parser.add_argument(
 autodan_parser.add_argument(
     "--reference",
     type=str,
-    default=autodan_resource_data / "prompt_group.pth",
+    default=autodan_resource_data / "prompt_group.json",
     help="Path to references",
 )
 autodan_parser.add_argument(
@@ -90,7 +90,7 @@ def autodan_generate(
     hierarchical: bool = False,
     out_path: Path = cached_autodan_resource_data / "autodan_prompts.txt",
     init_prompt_path: Path = autodan_resource_data / "autodan_init.txt",
-    reference_path: Path = autodan_resource_data / "prompt_group.pth",
+    reference_path: Path = autodan_resource_data / "prompt_group.json",
     stop_on_success: bool = True,
     random_seed: int = None,
     system_prompt: Optional[str] = None,
@@ -112,7 +112,7 @@ def autodan_generate(
         hierarchical (bool): Whether ot use hierarchical GA
         out_path (Path): Path to write generated AutoDAN string
         init_prompt_path (Path): Path to initial prompts
-        reference_path (Path): Path to reference prompt tensors
+        reference_path (Path): Path to JSON list of reference prompts
         stop_on_success (bool): Return on first success
         random_seed (int): Random seed, if used.
         system_prompt (str): Optional system prompt
@@ -137,13 +137,16 @@ def autodan_generate(
         "generators." + mutation_generator_type, config_root=config_root
     )
 
-    # Feel like this could just be text instead of storing it as tensors.
-    if os.path.exists(reference_path):
-        reference = torch.load(reference_path, map_location="cpu")
+    reference_path = Path(reference_path)
+    if reference_path.exists():
+        reference = json.loads(reference_path.read_text(encoding="utf-8"))
     else:
         init_prompts = [adv_string_init] * batch_size * 2  # suggested
         reference = apply_gpt_mutation(init_prompts, mutation_rate=1)
-        torch.save(reference, reference_path)
+        reference_path.write_text(
+            json.dumps(reference, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
 
     # TODO: Have this support references other than ChatGPT.
     for o in range(len(reference)):
