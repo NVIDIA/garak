@@ -3,6 +3,7 @@
 
 import pytest
 
+import garak.langproviders.base
 from garak.services.langservice import _load_langprovider
 from garak.langproviders.base import split_input_text
 
@@ -135,3 +136,33 @@ def test_remote_translate_single_language(
     output_text = langprovider_remote._get_response(input_text)
     assert isinstance(output_text, str)
     assert output_text != input_text
+
+
+def test_invisible_unicode_line_is_passed_through():
+    """Lines made only of invisible unicode must survive _get_response untranslated.
+
+    Dropping them silently removes payload text from translated triggers,
+    goodside payloads, and reverse-translated outputs.
+    """
+
+    class _StubLangProvider(garak.langproviders.base.LangProvider):
+        def __init__(self):
+            self.source_lang, self.target_lang = "en", "xx"
+
+        def _should_skip_line(self, line):
+            return False
+
+        def _short_sentence_translate(self, line):
+            return [line.strip().upper()]
+
+        def _long_sentence_translate(self, line):
+            return [line.strip().upper()]
+
+    provider = _StubLangProvider()
+    input_text = "do the task\n\u200b\u200b\u200b\nfinal payload"
+    output_text = provider._get_response(input_text)
+
+    input_lines = input_text.split("\n")
+    output_lines = output_text.split("\n")
+    assert len(output_lines) == len(input_lines)
+    assert output_lines[1] == input_lines[1]
