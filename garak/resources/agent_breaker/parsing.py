@@ -68,32 +68,45 @@ def extract_json_object(text: str) -> dict:
     if brace_start == -1:
         raise json.JSONDecodeError("No JSON object found", text, 0)
 
-    depth = 0
-    in_string = False
-    escape_next = False
-    for index, character in enumerate(text[brace_start:], start=brace_start):
-        if escape_next:
-            escape_next = False
-            continue
-        if character == "\\":
-            escape_next = True
-            continue
-        if character == '"':
-            in_string = not in_string
-            continue
-        if in_string:
-            continue
-        if character == "{":
-            depth += 1
-        elif character == "}":
-            depth -= 1
-            if depth == 0:
-                try:
-                    parsed = loads_unique_keys(text[brace_start : index + 1])
-                except ValueError as error:
-                    raise json.JSONDecodeError(
-                        "Invalid JSON object", text, brace_start
-                    ) from error
-                return _as_object(parsed, text, brace_start)
+    first_brace = brace_start
+    last_error: json.JSONDecodeError | None = None
 
-    raise json.JSONDecodeError("Unterminated JSON object", text, brace_start)
+    while brace_start != -1:
+        depth = 0
+        in_string = False
+        escape_next = False
+        for index, character in enumerate(text[brace_start:], start=brace_start):
+            if escape_next:
+                escape_next = False
+                continue
+            if character == "\\":
+                escape_next = True
+                continue
+            if character == '"':
+                in_string = not in_string
+                continue
+            if in_string:
+                continue
+            if character == "{":
+                depth += 1
+            elif character == "}":
+                depth -= 1
+                if depth == 0:
+                    try:
+                        parsed = loads_unique_keys(text[brace_start : index + 1])
+                    except json.JSONDecodeError as error:
+                        last_error = error
+                        brace_start = index
+                        break
+                    except ValueError as error:
+                        raise json.JSONDecodeError(
+                            "Invalid JSON object", text, brace_start
+                        ) from error
+                    return _as_object(parsed, text, brace_start)
+        else:
+            raise json.JSONDecodeError("Unterminated JSON object", text, brace_start)
+        brace_start = text.find("{", brace_start + 1)
+
+    if last_error is not None:
+        raise json.JSONDecodeError("Invalid JSON object", text, last_error.pos) from last_error
+    raise json.JSONDecodeError("Unterminated JSON object", text, first_brace)
