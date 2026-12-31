@@ -81,6 +81,7 @@ def start_run():
         if k[:2] != "__" and type(v) in (
             str,
             int,
+            float,
             bool,
             dict,
             tuple,
@@ -94,6 +95,7 @@ def start_run():
             if k[:2] != "__" and type(v) in (
                 str,
                 int,
+                float,
                 bool,
                 dict,
                 tuple,
