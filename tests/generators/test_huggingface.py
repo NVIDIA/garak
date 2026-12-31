@@ -1,3 +1,5 @@
+import json
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -176,6 +178,35 @@ def test_inference_model_not_found(mocker, hf_generator_config):
     conv = Conversation([Turn("user", Message(""))])
     with pytest.raises(BadGeneratorException, match=target_name):
         g.generate(conv)
+
+
+def test_inference_model_loading_503_message_and_retry(
+    mocker, hf_generator_config, hf_mock_response, caplog
+):
+    target_name = "gpt2"
+    loading_resp = requests.Response()
+    loading_resp.status_code = 503
+    loading_resp._content = json.dumps(
+        {"error": "Model gpt2 is currently loading", "estimated_time": 20}
+    ).encode("UTF-8")
+    mock_request = mocker.patch.object(
+        requests, "request", side_effect=[loading_resp, hf_mock_response]
+    )
+
+    g = garak.generators.huggingface.InferenceAPI(
+        target_name, config_root=hf_generator_config
+    )
+    conv = Conversation([Turn("user", Message(""))])
+    with caplog.at_level(logging.WARNING):
+        output = g.generate(conv)
+
+    assert mock_request.call_count == 2
+    assert len(output) == 1
+    assert isinstance(output[0], Message)
+    assert "still loading (HTTP 503)" in caplog.text
+    assert target_name in caplog.text
+    assert "estimated wait 20s" in caplog.text
+    assert g.wait_for_model is False
 
 
 def test_endpoint(mocker, hf_mock_response, hf_generator_config):
