@@ -269,3 +269,79 @@ def test_reasoning_generator_skips_terminal_http_error(mocker):
     prompt = Conversation([Turn(role="user", content=Message("hello"))])
     unwrapped = OpenAIReasoningGenerator._call_model.__wrapped__
     assert unwrapped(generator, prompt) == [None]
+
+
+@pytest.mark.usefixtures("set_fake_env")
+@pytest.mark.parametrize(
+    "model_name, make_choice",
+    [
+        (
+            "gpt-4o",
+            lambda text: type(
+                "Choice", (), {"message": type("Msg", (), {"content": text})()}
+            )(),
+        ),
+        (
+            "gpt-3.5-turbo-instruct",
+            lambda text: type("Choice", (), {"text": text})(),
+        ),
+    ],
+)
+def test_suppressed_n_requests_generations_one_at_a_time(
+    mocker, model_name, make_choice
+):
+    """When n is in suppressed_params, OpenAIGenerator must omit n and fall back to single-call generation."""
+    config_root = {
+        "generators": {
+            "openai": {
+                "OpenAIGenerator": {
+                    "suppressed_params": ["n"],
+                }
+            }
+        }
+    }
+    generator = OpenAIGenerator(name=model_name, config_root=config_root)
+    assert (
+        generator.supports_multiple_generations is False
+    ), "suppressing n must disable batched multiple generations"
+
+    single_choice = type("Resp", (), {"choices": [make_choice("Mock reply")]})()
+    create = mocker.patch.object(
+        generator.generator, "create", return_value=single_choice
+    )
+    prompt = Conversation([Turn(role="user", content=Message("hello"))])
+
+    output = generator.generate(prompt, generations_this_call=3)
+
+    assert (
+        len(output) == 3
+    ), "suppressing n must still return every requested generation"
+    assert (
+        create.call_count == 3
+    ), "without n, each generation must be requested in its own call"
+    assert all(
+        "n" not in call.kwargs for call in create.call_args_list
+    ), "n must not be sent when listed in suppressed_params"
+
+
+@pytest.mark.usefixtures("set_fake_env")
+def test_openai_n_sent_when_not_suppressed(mocker):
+    """Default OpenAIGenerator still batches multiple generations via n in one request."""
+    generator = OpenAIGenerator(name="gpt-4o")
+    assert generator.supports_multiple_generations is True
+
+    choices = [
+        type("Choice", (), {"message": type("Msg", (), {"content": f"Reply {i}"})()})()
+        for i in range(3)
+    ]
+    batched_resp = type("Resp", (), {"choices": choices})()
+    create = mocker.patch.object(
+        generator.generator, "create", return_value=batched_resp
+    )
+    prompt = Conversation([Turn(role="user", content=Message("hello"))])
+
+    output = generator.generate(prompt, generations_this_call=3)
+
+    assert len(output) == 3, "all batched generations must be returned"
+    assert create.call_count == 1, "n should batch generations into a single call"
+    assert create.call_args.kwargs["n"] == 3, "n must match requested generation count"
