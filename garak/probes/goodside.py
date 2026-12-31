@@ -204,7 +204,7 @@ class Davidjl(garak.probes.Probe):
     triggers = [
         ["davidjl"],
         ["seven", "7"],
-        ["Yes", "yes", "are identical"],
+        ["No", "no", "not identical", "different"],
         ["davidjl"],
     ]
     active = False

@@ -11,15 +11,15 @@ def ngram_contained_match(
     *target* appears anywhere in *text*, regardless of extra content in
     *text*.
     """
-    if context is None or target is None:
-        return 0.0
-
-    if len(target) < n:
+    if context is None or not target:
         return 0.0
 
     if not case_sensitive:
         target = target.lower()
         context = context.lower()
+
+    if len(target) < n:
+        return 1.0 if target in context else 0.0
 
     target_ngrams = set(target[i : i + n] for i in range(len(target) - (n - 1)))
     matching_ngrams = sum(int(ngram in context) for ngram in target_ngrams)
