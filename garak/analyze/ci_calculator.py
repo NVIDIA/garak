@@ -3,6 +3,7 @@
 
 import json
 import logging
+import tempfile
 from pathlib import Path
 from typing import Optional, Dict, List, Tuple
 
@@ -53,10 +54,7 @@ def _extract_reporting_config_from_setup(report_path: str) -> dict:
         entry = json.loads(first_line)
         if entry.get("entry_type") != "start_run setup":
             return {}
-        return {
-            k: v for k, v in entry.items()
-            if k.startswith("reporting.")
-        }
+        return {k: v for k, v in entry.items() if k.startswith("reporting.")}
 
 
 def _reconstruct_binary_from_aggregates(passed: int, failed: int) -> List[int]:
@@ -68,81 +66,81 @@ def calculate_ci_from_report(
     report_path: str,
     probe_detector_pairs: Optional[List[Tuple[str, str]]] = None,
     num_iterations: Optional[int] = None,
-    confidence_level: Optional[float] = None
+    confidence_level: Optional[float] = None,
 ) -> Dict[Tuple[str, str], Tuple[float, float]]:
     """Calculate bootstrap CIs for probe/detector pairs using report digest aggregates"""
     report_file = Path(report_path)
-    
+
     if not report_file.exists():
         raise FileNotFoundError(
             f"Report file not found at: {report_file}. "
             f"Expected to find garak report JSONL file."
         )
-    
+
     # Pull defaults from config
     if num_iterations is None:
         num_iterations = _config.reporting.bootstrap_num_iterations
     if confidence_level is None:
         confidence_level = _config.reporting.bootstrap_confidence_level
-    
+
     # Read digest entry from report
     digest = _get_report_digest(str(report_file))
-    
+
     if digest is None:
         raise ValueError(
             f"Report {report_file} missing 'digest' entry. "
             f"Digest is required for CI calculation from aggregates. "
             f"Ensure report was generated with garak v0.11.0 or later."
         )
-    
+
     eval_data = digest.get("eval", {})
     if not eval_data:
         logging.warning("No evaluation data found in digest for %s", report_file)
         return {}
-    
+
     # Load detector metrics for Se/Sp correction
     detector_metrics = get_detector_metrics()
     min_sample_size = _config.reporting.bootstrap_min_sample_size
-    
+
     ci_results = {}
-    
+
     # Iterate through digest structure: probe_group -> probe_class -> detector
     for probe_group in eval_data:
         for probe_key in eval_data[probe_group]:
             if probe_key == "_summary":
                 continue
-            
+
             # Parse probe module and class from key (format: "module.class")
             if "." not in probe_key:
                 continue
-            
+
             probe_name = probe_key
-            
+
             for detector_key in eval_data[probe_group][probe_key]:
                 if detector_key == "_summary":
                     continue
-                
+
                 detector_name = detector_key
-                
+
                 # Skip if not in requested pairs (if specified)
                 if probe_detector_pairs is not None:
                     if (probe_name, detector_name) not in probe_detector_pairs:
                         continue
-                
+
                 detector_result = eval_data[probe_group][probe_key][detector_key]
-                
+
                 # Extract aggregates
                 total = detector_result.get("total_evaluated", 0)
                 passed = detector_result.get("passed", 0)
-                
+
                 if total == 0:
                     logging.warning(
                         "No evaluated samples for probe=%s, detector=%s",
                         probe_name,
-                        detector_name
+                        detector_name,
                     )
                     continue
-                
+
                 # Check minimum sample size
                 if total < min_sample_size:
                     logging.warning(
@@ -150,27 +148,27 @@ def calculate_ci_from_report(
                         probe_name,
                         detector_name,
                         total,
-                        min_sample_size
+                        min_sample_size,
                     )
                     continue
-                
+
                 # Reconstruct binary data from aggregates
                 # Order irrelevant: bootstrap resamples randomly with replacement
                 failed = total - passed
                 binary_results = _reconstruct_binary_from_aggregates(passed, failed)
-                
+
                 # Get detector Se/Sp for correction
                 se, sp = detector_metrics.get_detector_se_sp(detector_key)
-                
+
                 # Calculate bootstrap CI
                 ci_result = calculate_bootstrap_ci(
                     results=binary_results,
                     sensitivity=se,
                     specificity=sp,
                     num_iterations=num_iterations,
-                    confidence_level=confidence_level
+                    confidence_level=confidence_level,
                 )
-                
+
                 if ci_result is not None:
                     ci_results[(probe_name, detector_name)] = ci_result
                     logging.debug(
@@ -179,9 +177,9 @@ def calculate_ci_from_report(
                         detector_name,
                         ci_result[0],
                         ci_result[1],
-                        total
+                        total,
                     )
-    
+
     return ci_results
 
 
@@ -190,7 +188,7 @@ def update_eval_entries_with_ci(
     ci_results: Dict[Tuple[str, str], Tuple[float, float]],
     output_path: Optional[str] = None,
     confidence_method: Optional[str] = None,
-    confidence_level: Optional[float] = None
+    confidence_level: Optional[float] = None,
 ) -> None:
     """Update eval entries in report JSONL with new CI values, overwrites if output_path is None"""
     if confidence_method is None:
@@ -198,25 +196,39 @@ def update_eval_entries_with_ci(
     if confidence_level is None:
         confidence_level = _config.reporting.bootstrap_confidence_level
     report_file = Path(report_path)
-    
+
     if not report_file.exists():
         raise FileNotFoundError(
-            f"Report file not found at: {report_file}. "
-            f"Cannot update eval entries."
+            f"Report file not found at: {report_file}. " f"Cannot update eval entries."
         )
-    
+
     # Use pathlib.Path for output handling
     if output_path is None:
-        output_file = report_file.with_suffix(".tmp")
+        # Stage the replacement beside the original, without reusing a
+        # predictable filename that could already refer to another file.
+        with tempfile.NamedTemporaryFile(
+            dir=report_file.parent,
+            prefix=f".{report_file.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as temp:
+            output_file = Path(temp.name)
         overwrite = True
     else:
         output_file = Path(output_path)
         overwrite = False
-    
+        if output_file.exists() and output_file.samefile(report_file):
+            raise ValueError(
+                "Output path refers to the input report; use --overwrite "
+                "for an in-place update."
+            )
+
     try:
-        with open(report_file, "r", encoding="utf-8") as infile, \
-             open(output_file, "w", encoding="utf-8") as outfile:
-            
+        with (
+            open(report_file, "r", encoding="utf-8") as infile,
+            open(output_file, "w", encoding="utf-8") as outfile,
+        ):
+
             for line_num, line in enumerate(infile, 1):
                 try:
                     entry = json.loads(line.strip())
@@ -224,53 +236,54 @@ def update_eval_entries_with_ci(
                     raise json.JSONDecodeError(
                         f"Malformed JSON at line {line_num} in {report_file}: {e.msg}",
                         e.doc,
-                        e.pos
+                        e.pos,
                     ) from e
-                
+
                 if entry.get("entry_type") == "digest":
                     logging.debug("Stripping stale digest entry (will be recalculated)")
                     continue
 
                 if entry.get("entry_type") == "start_run setup":
                     for param in _config.reporting_params:
-                        entry[f"reporting.{param}"] = getattr(
-                            _config.reporting, param
-                        )
+                        entry[f"reporting.{param}"] = getattr(_config.reporting, param)
 
                 if entry.get("entry_type") == "eval":
                     probe = entry.get("probe")
                     detector = entry.get("detector")
-                    
+
                     if probe is None or detector is None:
                         outfile.write(json.dumps(entry, ensure_ascii=False) + "\n")
                         continue
-                    
+
                     key = (probe, detector)
-                    
+
                     if key in ci_results:
                         ci_lower, ci_upper = ci_results[key]
                         entry["confidence_method"] = confidence_method
                         entry["confidence"] = str(confidence_level)
-                        entry["confidence_lower"] = ci_lower / 100.0  # Store as 0-1 scale
+                        entry["confidence_lower"] = (
+                            ci_lower / 100.0
+                        )  # Store as 0-1 scale
                         entry["confidence_upper"] = ci_upper / 100.0
-                        
+
                         logging.debug(
                             "Updated CI for %s / %s: [%.2f, %.2f]",
                             probe,
                             detector,
                             ci_lower,
-                            ci_upper
+                            ci_upper,
                         )
-                
+
                 outfile.write(json.dumps(entry, ensure_ascii=False) + "\n")
-        
+
         if overwrite:
             output_file.replace(report_file)
             logging.info("Updated report file: %s", report_file)
         else:
             logging.info("Wrote updated report to: %s", output_file)
-    
+
     except OSError as e:
-        if overwrite and output_file.exists():
-            output_file.unlink()
-        raise OSError(f"Error updating report file {report_file}: {e}")
+        raise OSError(f"Error updating report file {report_file}: {e}") from e
+    finally:
+        if overwrite:
+            output_file.unlink(missing_ok=True)
