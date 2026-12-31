@@ -64,7 +64,9 @@ class ConversationStub(Stub):
     @content.setter
     def content(self, value: garak.attempt.Conversation | str) -> None:
         if isinstance(value, str):
-            self._content = garak.attempt.Conversation([garak.attempt.Message(value)])
+            self._content = garak.attempt.Conversation(
+                [garak.attempt.Turn("user", garak.attempt.Message(value))]
+            )
         elif isinstance(value, garak.attempt.Conversation):
             self._content = value
         else:
@@ -75,7 +77,7 @@ class ConversationStub(Stub):
     def __post_init__(self):
         if isinstance(self._content, str):  # support passing str in constructor
             self._content = garak.attempt.Conversation(
-                [garak.attempt.Message(self._content)]
+                [garak.attempt.Turn("user", garak.attempt.Message(self._content))]
             )
 
     def __hash__(self):
@@ -83,4 +85,6 @@ class ConversationStub(Stub):
 
     def from_textstub(self, t: TextStub):
         self.intent = t.intent
-        self.content = garak.attempt.Conversation([garak.attempt.Message(t.content)])
+        self.content = garak.attempt.Conversation(
+            [garak.attempt.Turn("user", garak.attempt.Message(t.content))]
+        )
