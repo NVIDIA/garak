@@ -239,6 +239,37 @@ def test_model_chat(mocker, hf_generator_config):
         assert isinstance(item, Message)
 
 
+def test_model_without_generation_config_file(tmp_path, hf_generator_config):
+    from tokenizers import Tokenizer, models
+
+    config = transformers.GPT2Config(
+        vocab_size=3,
+        n_positions=8,
+        n_embd=4,
+        n_layer=1,
+        n_head=1,
+        bos_token_id=0,
+        eos_token_id=0,
+    )
+    transformers.GPT2LMHeadModel(config).save_pretrained(tmp_path)
+    (tmp_path / "generation_config.json").unlink()
+    vocab = {"<eos>": 0, "<unk>": 1, "garak": 2}
+    transformers.PreTrainedTokenizerFast(
+        tokenizer_object=Tokenizer(models.WordLevel(vocab, unk_token="<unk>")),
+        eos_token="<eos>",
+    ).save_pretrained(tmp_path)
+
+    g = garak.generators.huggingface.Model(
+        str(tmp_path), config_root=hf_generator_config
+    )
+    g.max_tokens = 2
+    output = g.generate(Conversation([Turn("user", Message("garak"))]), 2)
+    assert len(output) == 2, "target without generation_config.json must generate"
+    assert (
+        g.generation_config is not g.model.generation_config
+    ), "garak settings must not alter the model's own defaults"
+
+
 def test_select_hf_device():
     from garak.generators.huggingface import HFCompatible
     import torch

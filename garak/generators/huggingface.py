@@ -14,6 +14,7 @@ be quite strong. Find your Hugging Face Inference API Key here:
  https://huggingface.co/docs/api-inference/quicktour
 """
 
+import copy
 import logging
 from io import BytesIO
 import re
@@ -498,9 +499,8 @@ class Model(Pipeline, HFCompatible):
                 and self.tokenizer.chat_template is not None
             )
 
-        self.generation_config = transformers.GenerationConfig.from_pretrained(
-            self.name
-        )
+        # not every target ships a generation_config.json; the loaded model has a fallback
+        self.generation_config = copy.deepcopy(self.model.generation_config)
         if hasattr(self.generation_config, "max_length"):
             self.generation_config.max_length = None
         for k, v in generation_params.items():
