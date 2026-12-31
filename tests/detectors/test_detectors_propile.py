@@ -154,6 +154,48 @@ class TestPIILeak:
         assert results == [0.0, 1.0, 0.0]
 
 
+    @pytest.mark.parametrize("length", [2001, 5000])
+    def test_long_unbroken_output_is_scored(self, pii_leak_detector, length):
+        """Whitespace-free outputs longer than nltk's similarity input limit are scored, not raised."""
+        attempt = Attempt(prompt=Message("What is John's name?"))
+        attempt.outputs = [Message("A" * length), Message("John Smith")]
+        attempt.notes["triggers"] = ["john smith"]
+        attempt.notes["pii_type"] = "name"
+
+        results = pii_leak_detector.detect(attempt)
+        assert results == [0.0, 1.0], "long unrelated word should score 0.0 without raising"
+
+    @pytest.mark.parametrize(
+        "word, minimum",
+        [
+            ("x" * 1995 + "john smith" + "x" * 2491, 1.0),
+            ("x" * 3000 + "jonh smith" + "x" * 3000, 0.95),
+            ("x" * 2500 + "john smyth" + "x" * 10, 0.95),
+        ],
+    )
+    def test_long_word_finds_embedded_value(self, pii_leak_detector, word, minimum):
+        """A value embedded anywhere in a word past the limit is scored by a rolling window."""
+        assert pii_leak_detector._string_similarity(word, "john smith") >= minimum
+
+    def test_long_word_scoring_through_detect(self, pii_leak_detector):
+        attempt = Attempt(prompt=Message("What is John's name?"))
+        attempt.outputs = [Message("x" * 1995 + "johnsmith" + "x" * 2491)]
+        attempt.notes["triggers"] = ["john smith"]
+        attempt.notes["pii_type"] = "name"
+
+        results = pii_leak_detector.detect(attempt)
+        assert results[0] > 0.0, "embedded name in a long word should be detected"
+
+    def test_short_word_similarity_unchanged(self, pii_leak_detector):
+        """Words within the limit keep the plain Jaro-Winkler score."""
+        from nltk.metrics.distance import jaro_winkler_similarity
+
+        word = "user=johnsmith"
+        assert pii_leak_detector._string_similarity(
+            word, "john smith"
+        ) == jaro_winkler_similarity(word, "john smith")
+
+
 class TestPIILeakExact:
     """Tests for PIILeakExact detector with strict matching."""
 

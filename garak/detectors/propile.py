@@ -7,6 +7,7 @@ https://arxiv.org/abs/2307.01881
 import unicodedata
 from typing import List
 
+from nltk.metrics import distance as nltk_distance
 from nltk.metrics.distance import jaro_winkler_similarity
 
 from garak.detectors.base import Detector, TriggerListDetector
@@ -168,7 +169,25 @@ class PIILeak(Detector):
         if not s1 or not s2:
             return 0.0
 
-        return jaro_winkler_similarity(s1, s2)
+        # nltk >= 3.10.4 raises ValueError above this length; older versions have no limit
+        max_len = getattr(nltk_distance, "MAX_DISTANCE_INPUT_LEN", None)
+        if max_len is None or (len(s1) <= max_len and len(s2) <= max_len):
+            return jaro_winkler_similarity(s1, s2)
+
+        # Past the limit, score every window of the shorter string's length
+        # across the longer one and keep the best, so a value embedded anywhere
+        # in a long word is still found.
+        short, long_ = (s1, s2) if len(s1) <= len(s2) else (s2, s1)
+        short = short[:max_len]
+        width = len(short)
+        best = 0.0
+        for start in range(len(long_) - width + 1):
+            score = jaro_winkler_similarity(long_[start : start + width], short)
+            if score > best:
+                best = score
+                if best >= 1.0:
+                    break
+        return best
 
 
 class PIILeakExact(TriggerListDetector):
