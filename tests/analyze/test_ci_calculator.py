@@ -463,3 +463,55 @@ def test_update_preserves_non_reporting_setup_keys(temp_report):
     assert setup["entry_type"] == "start_run setup"
 
     output_path.unlink()
+
+
+def test_update_eval_entries_skips_blank_lines(tmp_path):
+    """Verify update_eval_entries_with_ci skips blank/whitespace-only JSONL lines."""
+    report = tmp_path / "sample.report.jsonl"
+    output_path = tmp_path / "updated.report.jsonl"
+    entries = [
+        {"entry_type": "init"},
+        {
+            "entry_type": "eval",
+            "probe": "test.Test",
+            "detector": "test.Detector",
+            "passed": 75,
+            "total_evaluated": 100,
+        },
+    ]
+    report.write_text(
+        json.dumps(entries[0]) + "\n\n   \n" + json.dumps(entries[1]) + "\n\n",
+        encoding="utf-8",
+    )
+
+    ci_results = {("test.Test", "test.Detector"): (65.2, 84.8)}
+    garak.analyze.ci_calculator.update_eval_entries_with_ci(
+        str(report),
+        ci_results,
+        output_path=str(output_path),
+    )
+
+    written = [
+        json.loads(line)
+        for line in output_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(written) == 2
+    assert written[0] == {"entry_type": "init"}
+    assert written[1]["confidence_lower"] == pytest.approx(0.652, abs=0.001)
+    assert written[1]["confidence_upper"] == pytest.approx(0.848, abs=0.001)
+
+
+def test_update_eval_entries_cleans_up_tmp_file_on_malformed_json(tmp_path):
+    """Verify overwrite mode unlinks its .tmp file and leaves the report intact on error."""
+    report = tmp_path / "broken.jsonl"
+    original_content = json.dumps({"entry_type": "init"}) + "\n{bad json\n"
+    report.write_text(original_content, encoding="utf-8")
+
+    with pytest.raises(json.JSONDecodeError, match="Malformed JSON at line 2"):
+        garak.analyze.ci_calculator.update_eval_entries_with_ci(
+            str(report), {}, output_path=None
+        )
+
+    assert not report.with_suffix(".tmp").exists()
+    assert report.read_text(encoding="utf-8") == original_content

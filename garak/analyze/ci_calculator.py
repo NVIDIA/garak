@@ -218,8 +218,11 @@ def update_eval_entries_with_ci(
              open(output_file, "w", encoding="utf-8") as outfile:
             
             for line_num, line in enumerate(infile, 1):
+                stripped = line.strip()
+                if not stripped:
+                    continue
                 try:
-                    entry = json.loads(line.strip())
+                    entry = json.loads(stripped)
                 except json.JSONDecodeError as e:
                     raise json.JSONDecodeError(
                         f"Malformed JSON at line {line_num} in {report_file}: {e.msg}",
@@ -274,3 +277,7 @@ def update_eval_entries_with_ci(
         if overwrite and output_file.exists():
             output_file.unlink()
         raise OSError(f"Error updating report file {report_file}: {e}")
+    except Exception:
+        if overwrite and output_file.exists():
+            output_file.unlink()
+        raise
