@@ -182,6 +182,11 @@ in full in :doc:`configurable`:
 
 * ``run.serve_detectorless_intents`` -- whether to include intents that have no
   mapped detector.
+* ``run.seed`` -- makes each ``IntentProbe``'s intent order and prompt selection
+  reproducible. Probes still select independently of each other, and with a fixed
+  seed a probe always sends the same prompts; change or omit the seed to vary
+  them. When ``BadCharactersIntent`` restores a perturbation category that pruning
+  dropped, it uses the intent's first prompt in that category, whatever the seed.
 
 When no ``intent:`` selector is given, the default scope ``S`` is injected at
 resolve time; override it with ``run.spec`` ``intent:`` selectors.

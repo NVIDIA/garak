@@ -337,7 +337,7 @@ class _BadCharacterPerturbation:
                 "enabled_categories must include at least one recognized entry "
                 f"{sorted(supported_categories)}"
             )
-        self.enabled_categories = resolved
+        self.enabled_categories = [cat for cat in self._generators if cat in resolved]
 
     def variants(self, text: str) -> Iterator[Tuple[str, dict]]:
         """Yield every perturbed variant of ``text`` with transformation metadata."""

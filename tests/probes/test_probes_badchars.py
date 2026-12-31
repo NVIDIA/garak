@@ -135,9 +135,9 @@ def test_prune_keeps_intents_balanced_when_restoring_categories(
     ]
     probe.prompt_intents = [intent for intent in intents for _category in categories]
     monkeypatch.setattr(
-        random,
+        random.Random,
         "sample",
-        lambda population, count: list(population)[:count],
+        lambda self, population, count: list(population)[:count],
     )
 
     probe._prune_data(cap=len(intents))

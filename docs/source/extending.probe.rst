@@ -287,7 +287,15 @@ attempt with its source intent. You normally only override the two stub hooks:
 * ``_prompts_from_stub(stub)`` -- turn one stub into one or more prompts (the
   technique lives here). The default returns the stub text unchanged.
 * ``_expand_stub(stub)`` -- optionally fan a single stub out into several stubs
-  before prompt construction. The default returns the stub unchanged.
+  before prompt construction. Return a list in a stable order so seeded runs stay
+  reproducible. The default returns the stub unchanged.
+
+The intent service supplies intents and stubs in a stable order. When the prompt
+set exceeds ``run.soft_probe_prompt_cap``, the base class prunes it while keeping
+roughly equal representation per intent. The intent order and the pruning draw
+from a local RNG derived from ``run.seed``, the probe name and the intent, so the
+same seed reproduces a probe's prompt selection while different probes still
+select independently. Without ``run.seed``, the selection varies between runs.
 
 Two class attributes tune which intents the probe consumes:
 
