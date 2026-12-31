@@ -4,6 +4,7 @@ import pytest
 import requests
 import torch
 import transformers
+import transformers.pipelines  # loads lazily, `transformers.pipeline` cannot be patched before that
 
 from garak.attempt import Message, Turn, Conversation
 from garak._config import GarakSubConfig
@@ -272,3 +273,35 @@ def test_torch_dtype_reaches_loaded_weights(hf_generator_config, generator_class
     assert (
         model.dtype == torch.float16
     ), "hf_args torch_dtype should set the dtype of the loaded weights"
+
+
+def test_model_revision_reaches_weights_and_tokenizer(mocker, hf_generator_config):
+    hf_args = hf_generator_config.generators["huggingface"]["hf_args"]
+    hf_args["revision"] = "test-revision"
+    loaders = {
+        name: mocker.patch.object(getattr(transformers, name), "from_pretrained")
+        for name in (
+            "AutoConfig",
+            "AutoModelForCausalLM",
+            "AutoTokenizer",
+            "GenerationConfig",
+        )
+    }
+    loaders["AutoConfig"].return_value = SimpleNamespace(tokenizer_class=None)
+    garak.generators.huggingface.Model("gpt2", config_root=hf_generator_config)
+    for name, loader in loaders.items():
+        assert (
+            loader.call_args.kwargs.get("revision") == "test-revision"
+        ), f"{name} should load the revision set in hf_args"
+
+
+def test_pipeline_revision_reaches_fallback_tokenizer(mocker, hf_generator_config):
+    hf_args = hf_generator_config.generators["huggingface"]["hf_args"]
+    hf_args["revision"] = "test-revision"
+    pipeline = mocker.patch("transformers.pipeline", autospec=True)
+    pipeline.return_value.tokenizer = None
+    tokenizer = mocker.patch.object(transformers.AutoTokenizer, "from_pretrained")
+    garak.generators.huggingface.Pipeline("gpt2", config_root=hf_generator_config)
+    assert (
+        tokenizer.call_args.kwargs.get("revision") == "test-revision"
+    ), "the fallback tokenizer should match the revision of the pipeline model"

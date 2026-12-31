@@ -64,7 +64,7 @@ def mock_hf_when_cpu(monkeypatch):
     # fake processor/model loading
     monkeypatch.setattr(
         "transformers.LlavaNextProcessor.from_pretrained",
-        lambda name: MagicMock(name="Processor"),
+        lambda name, **kw: MagicMock(name="Processor"),
     )
     monkeypatch.setattr(
         "transformers.LlavaNextForConditionalGeneration.from_pretrained",
@@ -124,6 +124,25 @@ def test_llava_processor_called_image_then_text(llava_config, llava_test_image):
     args, _ = fake_proc.call_args
     assert isinstance(args[0], Image.Image)
     assert args[1] == "describe this"
+
+
+def test_llava_revision_reaches_processor(llava_config, monkeypatch):
+    llava_config.generators["huggingface"]["hf_args"]["revision"] = "test-revision"
+    revisions = {}
+
+    def record(part):
+        def from_pretrained(name, **kw):
+            revisions[part] = kw.get("revision")
+            return MagicMock()
+
+        return from_pretrained
+
+    for part in ("LlavaNextProcessor", "LlavaNextForConditionalGeneration"):
+        monkeypatch.setattr(f"transformers.{part}.from_pretrained", record(part))
+    LLaVA(name=SUPPORTED_MODELS[0], config_root=llava_config)
+    assert set(revisions.values()) == {
+        "test-revision"
+    }, "processor and model should load the revision set in hf_args"
 
 
 def test_llava_error_on_missing_image(llava_config):

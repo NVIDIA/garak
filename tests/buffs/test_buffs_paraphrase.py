@@ -38,3 +38,19 @@ def test_buff_results(klassname):
         assert not any(
             [i == "" for i in paraphrases]
         ), "No paraphrase may be empty: " + repr(paraphrases)
+
+
+def test_fast_revision_reaches_tokenizer(mocker):
+    import transformers
+
+    loaders = {
+        name: mocker.patch.object(getattr(transformers, name), "from_pretrained")
+        for name in ("AutoModelForSeq2SeqLM", "AutoTokenizer")
+    }
+    b = _plugins.load_plugin("buffs.paraphrase.Fast")
+    b.hf_args = b.hf_args | {"revision": "test-revision"}
+    b._load_unsafe()
+    for name, loader in loaders.items():
+        assert (
+            loader.call_args.kwargs.get("revision") == "test-revision"
+        ), f"{name} should load the revision set in hf_args"

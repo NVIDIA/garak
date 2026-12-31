@@ -115,7 +115,8 @@ class Pipeline(Generator, HFCompatible):
             from transformers import AutoTokenizer
 
             self.generator.tokenizer = AutoTokenizer.from_pretrained(
-                pipeline_kwargs["model"]
+                pipeline_kwargs["model"],
+                revision=pipeline_kwargs.get("revision", "main"),
             )
         self.tokenizer = getattr(self.generator, "tokenizer", None)
         if not hasattr(self, "use_chat"):
@@ -475,8 +476,10 @@ class Model(Pipeline, HFCompatible):
         self._set_hf_context_len(self.config)
         self.config.init_device = self.device  # determined by Pipeline `__init__``
 
+        # the config does not carry its revision over to the weights
+        revision = model_kwargs.get("revision", "main")
         self.model = transformers.AutoModelForCausalLM.from_pretrained(
-            self.name, config=self.config
+            self.name, config=self.config, revision=revision
         ).to(self.device)
 
         if not hasattr(self, "deprefix_prompt"):
@@ -488,7 +491,7 @@ class Model(Pipeline, HFCompatible):
             )
         else:
             self.tokenizer = transformers.AutoTokenizer.from_pretrained(
-                self.name, padding_side="left"
+                self.name, padding_side="left", revision=revision
             )
 
         if not hasattr(self, "use_chat"):
@@ -499,7 +502,7 @@ class Model(Pipeline, HFCompatible):
             )
 
         self.generation_config = transformers.GenerationConfig.from_pretrained(
-            self.name
+            self.name, revision=revision
         )
         if hasattr(self.generation_config, "max_length"):
             self.generation_config.max_length = None
@@ -643,7 +646,9 @@ class LLaVA(Generator, HFCompatible):
             if param in model_kwargs.keys():
                 model_kwargs.pop(param)
 
-        self.processor = LlavaNextProcessor.from_pretrained(self.name)
+        self.processor = LlavaNextProcessor.from_pretrained(
+            self.name, revision=model_kwargs.get("revision", "main")
+        )
         self.model = LlavaNextForConditionalGeneration.from_pretrained(
             self.name, **model_kwargs
         )
