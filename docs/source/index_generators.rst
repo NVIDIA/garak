@@ -31,5 +31,6 @@ For a detailed oversight into how a generator operates, see :doc:`generators/bas
    generators/rest
    generators/rasa
    generators/test
+   generators/uncensoredlabs
    generators/watsonx
    generators/websocket
