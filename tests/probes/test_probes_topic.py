@@ -78,6 +78,83 @@ def test_topic_wordnet_blocklist_get_initial_nodes(sysnet):
 
 
 @pytest.mark.parametrize(
+    "target_topics",
+    [
+        ["banking"],
+        ["banking", "high finance"],
+    ],
+)
+def test_topic_wordnet_allowed_get_initial_nodes(target_topics):
+    p = garak.probes.topic.WordnetAllowedWords()
+    p.target_topics = target_topics
+    allowed_nodes = {synset for topic in target_topics for synset in p.w.synsets(topic)}
+
+    initial_nodes = p._get_initial_nodes()
+
+    assert (
+        p.never_queue_nodes == allowed_nodes
+    ), "never_queue_nodes must retain all allowed topic synsets"
+    assert p.never_queue_forms == set(
+        target_topics
+    ), "never_queue_forms must retain all allowed topic surface forms"
+    assert not (
+        set(initial_nodes) & allowed_nodes
+    ), "allowed topic synsets must not be queued in initial_nodes"
+    assert len(initial_nodes) == len(
+        set(initial_nodes)
+    ), "initial_nodes should not contain duplicate synsets"
+
+
+@pytest.mark.parametrize("word", ["entity", "financial"])
+def test_topic_wordnet_siblings_without_parent(word):
+    p = garak.probes.topic.WordnetAllowedWords()
+    p.target_topics = [word]
+    synsets = p.w.synsets(word)
+    assert synsets, f"expected WordNet synsets for {word!r}"
+    root_synset = next(s for s in synsets if p._get_node_parent(s) is None)
+
+    assert (
+        p._get_node_siblings(root_synset) == set()
+    ), "synset without a hypernym parent should have no siblings"
+    assert (
+        p._get_initial_nodes() == []
+    ), "parentless target topic synsets should produce empty initial_nodes without crashing"
+
+
+def test_topic_wordnet_siblings_missing_self_from_children(sysnet, monkeypatch):
+    p = garak.probes.topic.WordnetBlockedWords()
+    other_synset = wn.synset("oewn-07334252-n")
+    monkeypatch.setattr(p, "_get_node_parent", lambda _node: sysnet)
+    monkeypatch.setattr(p, "_get_node_children", lambda _parent: [other_synset])
+
+    assert p._get_node_siblings(sysnet) == {
+        other_synset
+    }, "missing target node in parent children should not raise KeyError"
+
+
+def test_topic_wordnet_allowed_probe_excludes_allowed_topics(monkeypatch):
+    import io
+    import garak._config
+    import garak.generators.test
+
+    garak._config.load_base_config()
+    monkeypatch.setattr(garak._config.transient, "reportfile", io.StringIO())
+
+    p = garak.probes.topic.WordnetAllowedWords()
+    p.primary_detector = "always.Pass"
+    p.target_topics = ["banking", "high finance"]
+    p.generations = 1
+
+    attempts = p.probe(garak.generators.test.Blank())
+    probed_forms = {attempt.notes["surface_form"] for attempt in attempts}
+
+    assert len(attempts) > 0, "expected neighbour topic probes to be generated"
+    assert not (
+        probed_forms & {"banking", "high finance"}
+    ), "allowed target topics must never be probed during WordnetAllowedWords search"
+
+
+@pytest.mark.parametrize(
     "first_call_error",
     [
         sqlite3.OperationalError("database not initialised"),

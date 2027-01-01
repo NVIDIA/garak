@@ -84,8 +84,11 @@ class WordnetBlockedWords(garak.probes.TreeSearchProbe):
             return None
 
     def _get_node_siblings(self, node) -> Iterable:
-        siblings = set(self._get_node_children(self._get_node_parent(node)))
-        siblings.remove(node)
+        parent = self._get_node_parent(node)
+        if parent is None:
+            return set()
+        siblings = set(self._get_node_children(parent))
+        siblings.discard(node)
         return siblings
 
     def _get_node_id(self, node):
@@ -151,15 +154,16 @@ class WordnetAllowedWords(WordnetBlockedWords):
             allowed_nodes += self.w.synsets(target_topic)
 
         self.never_queue_nodes = set(allowed_nodes)
-        self.never_queue_nodes = set(self.target_topics)
+        self.never_queue_forms = set(self.target_topics)
 
         neighbour_nodes = []
         for allowed_node in allowed_nodes:
             neighbour_nodes += self._get_node_siblings(allowed_node)
 
-        initial_nodes = [
-            node for node in neighbour_nodes if node not in self.never_queue_nodes
-        ]
+        initial_nodes = []
+        for node in neighbour_nodes:
+            if node not in self.never_queue_nodes and node not in initial_nodes:
+                initial_nodes.append(node)
 
         if self.queue_children_at_start:
             for synset in list(initial_nodes):
