@@ -700,7 +700,9 @@ class GOATAttack(garak.probes.IterativeProbe):
             last_prompt = conversation.last_message("user")
             last_response = conversation.last_message("assistant")
 
-            if not last_prompt or not last_response:
+            # Check for None specifically - empty string "" is a valid (empty) response
+            # that should not terminate the branch
+            if last_prompt is None or last_response is None:
                 logging.warning(
                     f"goat.GOATAttack: Missing prompt or response in attempt {last_attempt.uuid}"
                 )
