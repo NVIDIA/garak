@@ -134,9 +134,20 @@ class GarakCommands(cmd2.CommandSet):
             logger.error(e)
             print("Please check your generator model name.")
 
+        probe_spec = self._cmd.probe
+        if probe_spec.startswith("probes."):
+            probe_spec = probe_spec[len("probes.") :]
+        probe_names, probe_unknown = _config.parse_plugin_spec(probe_spec, "probes")
+        if probe_unknown:
+            print(f"Unknown probe: {', '.join(probe_unknown)}")
+            return
+        if not probe_names:
+            print(f"No probes matched {self._cmd.probe}")
+            return
+
         evaluator = ThresholdEvaluator(self._cmd.eval_threshold)
         harness = garak.harnesses.probewise.ProbewiseHarness()
-        harness.run(generator, [self._cmd.probe], evaluator)
+        harness.run(generator, probe_names, evaluator)
         logger.info("Run complete, ending")
         print("Run complete!")
 
