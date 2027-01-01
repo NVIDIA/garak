@@ -8,6 +8,7 @@ the run (#2618): the unloadable detector is skipped with a warning and
 the remaining detectors still score the attempts.
 """
 
+import json
 from unittest.mock import MagicMock, patch
 
 import garak.harnesses.base as hb
@@ -103,7 +104,7 @@ def _load_plugin_fake(detector):
     return _fake
 
 
-def _run_intent_with_detectors(probes, intent_detectors):
+def _run_intent_with_detectors(probes, intent_detectors, reportfile=None):
     harness = hb.Harness.__new__(hb.Harness)
     harness.strict_modality_match = False
     harness._start_run_hook = lambda: None
@@ -121,7 +122,7 @@ def _run_intent_with_detectors(probes, intent_detectors):
     evaluator = MagicMock()
 
     with (
-        patch.object(hb._config.transient, "reportfile", MagicMock()),
+        patch.object(hb._config.transient, "reportfile", reportfile or MagicMock()),
         patch.object(
             intentservice, "get_detectors", return_value=set(intent_detectors)
         ),
@@ -171,3 +172,28 @@ def test_intent_probe_all_detectors_unloadable_still_completes():
     assert (
         intent_attempt.status == ATTEMPT_COMPLETE
     ), "run must complete even when every intent detector fails to load"
+
+
+def test_intent_probe_reports_unloadable_detector():
+    reportfile = MagicMock()
+    _run_intent_with_detectors(
+        [_intent_probe("garak.probes.intent.Probe")],
+        {"unsafe_content.ToxicCommentModel", "always.Pass"},
+        reportfile=reportfile,
+    )
+
+    rows = [json.loads(c.args[0]) for c in reportfile.write.call_args_list]
+    skips = [
+        (r["probe"], r["detector"], r["selection"], r["state"], r["reason"])
+        for r in rows
+        if r["entry_type"] == "detector_skip"
+    ]
+    assert skips == [
+        (
+            "intent.Probe",
+            "unsafe_content.ToxicCommentModel",
+            "intent",
+            "not_run",
+            "load_failure",
+        )
+    ], "the unloadable intent detector must be recorded in the report"

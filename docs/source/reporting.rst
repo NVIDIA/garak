@@ -23,6 +23,27 @@ each intent name to its ``passed``, ``total_evaluated`` and ``nones`` counts
 (``nones`` are unscoreable outputs, mirroring the top-level ``nones`` and excluded
 from ``total_evaluated``).
 
+A ``detector_skip`` entry records a detector that failed to load for a probe, so
+it has no ``eval`` entry for that probe. It carries ``probe``,
+``detector``, ``state`` (``not_run``), ``reason`` and ``selection`` fields.
+``reason`` is ``load_failure`` when the detector could not be loaded (for example,
+a model-based detector whose model cannot be fetched offline). ``selection`` says
+how the detector was requested: ``explicit`` (named with ``--detectors`` or
+``plugins.detector_spec``), ``primary`` or ``extended`` (the probe's
+``primary_detector`` or ``extended_detectors``; ``extended`` also covers the
+fallback tried when the primary detector fails to load), ``recommended`` (the deprecated
+``recommended_detector``) or ``intent`` (selected per intent for an
+``IntentProbe``).
+
+The ``digest`` counts probe/detector results by state in ``meta.detector_states``:
+``scored`` (an ``eval`` entry with ``total_evaluated`` above 0), ``unscored`` (an
+``eval`` entry whose outputs were all unscoreable, ``total_evaluated`` 0) and
+``not_run`` (a ``detector_skip`` entry), so two runs can be compared on detector
+coverage as well as on scores. ``meta.run_incomplete`` is ``true`` when any
+detector failed to load; those detectors are then listed under
+``meta.skipped_detectors``, and the console prints a ``run incomplete`` line before
+the final ``garak run complete`` line.
+
 The ``digest`` entry (added by ``report_digest``) carries a
 ``technique_intent_matrix`` field built from those ``eval`` ``intents`` counts: a
 ``technique -> intent`` cross-tab keyed on each probe's ``demon:*`` tags

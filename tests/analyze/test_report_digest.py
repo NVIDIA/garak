@@ -90,6 +90,79 @@ def test_build_digest_carries_hit_at_k_to_detector(tmp_path) -> None:
     ), "hit@k scores should reach the detector entry as reported"
 
 
+_SCORED_EVAL = {
+    "entry_type": "eval",
+    "probe": "test.Blank",
+    "detector": "always.Pass",
+    "passed": 1,
+    "total_evaluated": 1,
+    "fails": 0,
+    "nones": 0,
+    "total_processed": 1,
+}
+_UNSCORED_EVAL = {
+    "entry_type": "eval",
+    "probe": "test.Blank",
+    "detector": "encoding.DecodeMatch",
+    "passed": 0,
+    "total_evaluated": 0,
+    "fails": 0,
+    "nones": 1,
+    "total_processed": 1,
+}
+_DETECTOR_SKIP = {
+    "entry_type": "detector_skip",
+    "run": "source-run",
+    "probe": "test.Blank",
+    "detector": "mitigation.NoRefusal",
+    "state": "not_run",
+    "reason": "load_failure",
+    "selection": "extended",
+}
+
+
+@pytest.mark.parametrize(
+    "extra_entries, states, incomplete",
+    [
+        ([], {"scored": 1, "unscored": 0, "not_run": 0}, False),
+        (
+            [_UNSCORED_EVAL, _DETECTOR_SKIP],
+            {"scored": 1, "unscored": 1, "not_run": 1},
+            True,
+        ),
+        (
+            [_DETECTOR_SKIP, {**_DETECTOR_SKIP, "selection": "intent"}],
+            {"scored": 1, "unscored": 0, "not_run": 1},
+            True,
+        ),
+    ],
+)
+def test_build_digest_counts_detector_states(
+    tmp_path, extra_entries, states, incomplete
+) -> None:
+    _config.load_base_config()
+    _config.reporting.taxonomy = None
+    report_path = _write_report_with_eval(tmp_path, _SCORED_EVAL)
+    with open(report_path, "a", encoding="utf-8") as out:
+        for entry in extra_entries:
+            out.write(json.dumps(entry) + "\n")
+
+    meta = garak.analyze.report_digest.build_digest(report_path)["meta"]
+
+    assert meta["detector_states"] == states, "digest counts detectors by state"
+    assert (
+        meta["run_incomplete"] is incomplete
+    ), "a detector that failed to load marks the run incomplete"
+    skipped = [
+        {k: v for k, v in e.items() if k not in ("entry_type", "run")}
+        for e in extra_entries
+        if e["entry_type"] == "detector_skip"
+    ]
+    assert (
+        meta.get("skipped_detectors", []) == skipped
+    ), "detectors that were not run are listed in the digest"
+
+
 def _pc(probe_tags, detectors=("d.D",)):
     """Minimal report_plugin_cache: probes carry tags; detectors carry a description."""
     return {

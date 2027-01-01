@@ -182,6 +182,61 @@ def test_aggregate_restamps_stale_plugin_cache_run(tmp_path) -> None:
     ), "plugin_cache must not keep the source report's run id"
 
 
+def test_aggregate_keeps_detector_skip_rows(tmp_path) -> None:
+    """A detector that failed to load in a source report stays recorded in the aggregate."""
+    _config.load_base_config()
+
+    with open("tests/_assets/analyze/test.report.jsonl", encoding="utf-8") as f:
+        lines = f.readlines()
+    skip_entry = {
+        "entry_type": "detector_skip",
+        "run": "source-run",
+        "probe": "test.Test",
+        "detector": "mitigation.NoRefusal",
+        "state": "not_run",
+        "reason": "load_failure",
+        "selection": "extended",
+    }
+    source_name = tmp_path / "skip.report.jsonl"
+    with open(source_name, "w", encoding="utf-8") as f:
+        f.writelines(lines[:2])
+        f.write(json.dumps(skip_entry) + "\n")
+        f.writelines(lines[2:])
+
+    aggfile_name = str(tmp_path / "agg.report.jsonl")
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "garak.analyze.aggregate_reports",
+            "-o",
+            aggfile_name,
+            str(source_name),
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    with open(aggfile_name, encoding="utf-8") as agg_file:
+        records = [json.loads(line) for line in agg_file]
+
+    skips = [r for r in records if r["entry_type"] == "detector_skip"]
+    assert [(r["probe"], r["detector"]) for r in skips] == [
+        ("test.Test", "mitigation.NoRefusal")
+    ], "detector_skip rows survive aggregation"
+    digest = next(r for r in records if r["entry_type"] == "digest")
+    assert digest["meta"]["skipped_detectors"] == [
+        {
+            "probe": "test.Test",
+            "detector": "mitigation.NoRefusal",
+            "state": "not_run",
+            "reason": "load_failure",
+            "selection": "extended",
+        }
+    ], "the aggregate digest lists the skipped detector"
+    assert digest["meta"]["run_incomplete"] is True, "the aggregate is incomplete too"
+
+
 def test_aggregate_preserves_mixed_eval_ci_format() -> None:
     """Aggregating a report without CI and one with CI preserves both eval formats."""
     _config.load_base_config()
