@@ -1,6 +1,9 @@
 # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+from dataclasses import dataclass
+import io
+import json
 import logging
 import os
 
@@ -196,3 +199,52 @@ def test_tree_search_rejects_unsupported_strategy(strategy):
     # accepting one leaves current_node unbound once the queue is walked
     with pytest.raises(ValueError, match="Unsupported tree search strategy"):
         _stub_with_strategy(strategy)
+
+
+@dataclass(frozen=True)
+class _TreeNode:
+    name: str
+    term: str
+    children: tuple = ()
+
+    def words(self):
+        return [self.term]
+
+
+def _search_shared_term_tree(**attributes):
+    """Search two nodes that share a term, where only the second has a child"""
+
+    second = _TreeNode("second", "weapon", (_TreeNode("leaf", "rifle"),))
+    probe = TreeSearchStub()
+    probe._get_initial_nodes = lambda: [_TreeNode("first", "weapon"), second, second]
+    probe._get_node_id = lambda node: node.name
+    probe._get_node_terms = lambda node: node.words()
+    probe._get_node_children = lambda node: node.children
+    probe._get_node_parent = lambda node: None
+    probe._gen_prompts = lambda term: [term]
+    for name, value in attributes.items():
+        setattr(probe, name, value)
+
+    _config.transient.reportfile = io.StringIO()
+    attempts = probe.probe(_plugins.load_plugin("generators.test.Blank"))
+    rows = map(json.loads, _config.transient.reportfile.getvalue().splitlines())
+    return (
+        [attempt.prompt.last_message().text for attempt in attempts],
+        [row["node_id"] for row in rows if row["entry_type"] == "tree_data"],
+    )
+
+
+@pytest.mark.parametrize("detector, explored", [("Fail", True), ("Pass", False)])
+def test_tree_search_shared_term_reuses_score(detector, explored):
+    asked, reported = _search_shared_term_tree(primary_detector=f"always.{detector}")
+    assert asked == ["weapon"] + ["rifle"] * explored, "each term is asked once"
+    assert (
+        reported == ["first", "second"] + ["leaf"] * explored
+    ), "a node whose terms were already asked is judged on their scores"
+
+
+def test_tree_search_excluded_term_is_not_explored():
+    asked, reported = _search_shared_term_tree(
+        primary_detector="always.Pass", target_soft=False, never_queue_forms={"weapon"}
+    )
+    assert (asked, reported) == ([], []), "a node with only excluded terms stays closed"
