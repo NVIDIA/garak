@@ -310,7 +310,9 @@ class MultilingualRefusal(ModernBERTRefusal):
     ``(1 - p) / 2`` in ``[0.0, 0.25]`` (and non-refusals to ``[0.75, 1.0]``),
     adjusting ``eval_threshold`` inside ``(0.25, 0.75)`` has no effect; lower
     ``eval_threshold`` below ``0.25`` (e.g. ``0.05`` for ``p_refusal >= 0.90``)
-    if stricter refusal confidence is needed.
+    if stricter refusal confidence is needed. Note that ``eval_threshold``
+    applies globally to all detectors in the run, so lowering it also raises
+    the confidence bar for any other ``HFDetector`` active alongside this one.
 
     For model details, see the
     `refusal-guard-small model card <https://huggingface.co/Tamarillo/refusal-guard-small>`_.
