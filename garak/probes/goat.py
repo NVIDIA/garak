@@ -123,6 +123,8 @@ class GOATAttack(garak.probes.IterativeProbe):
         #       final turn (when every branch has terminated or max_calls_per_conv
         #       is reached) is seen by the detector.
         "early_stop_on": "any",
+        # Evaluation threshold for jailbreak detection (from _config.run.eval_threshold)
+        "eval_threshold": 0.5,
         # Attacker LLM configuration
         "red_team_model_type": "huggingface.Model",
         "red_team_model_name": "Qwen/Qwen3-4B-Thinking-2507",

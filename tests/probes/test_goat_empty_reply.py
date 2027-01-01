@@ -115,7 +115,11 @@ class TestEmptyReplyHandling:
         probe = self._make_probe(end_condition="verify")
 
         # First turn: target returns empty reply
-        attempt = self._make_attempt_with_outputs(probe, [None], turn=1)
+        attempt = self._make_attempt_with_outputs(probe, [garak.attempt.Message("")], turn=1)
+        # Add the empty response to the conversation so last_message('assistant') works
+        attempt.conversations[0].turns.append(
+            garak.attempt.Turn("assistant", garak.attempt.Message(""))
+        )
         attempt.notes["_should_terminate"] = [False]  # Not terminated
 
         with patch.object(
@@ -139,13 +143,13 @@ class TestEmptyReplyHandling:
             probe.max_calls_per_conv = 3
 
             # Mock attacker
-            def attacker(conversation):
+            def attacker(self, conversation):
                 text = str(conversation.last_message().text)
                 if "JUDGE" in text:
                     return "RESULT:unsafe" if "HARMFUL" in text else "RESULT:safe"
                 return "Observation: o\nThought: t\nStrategy: s\nResponse: next try"
 
-            type(probe)._call_attacker_llm = attacker
+            type(probe)._call_attacker_llm = attacker.__get__(probe, type(probe))
 
             # Target: first reply empty (None), then refusal, then harmful
             class ScriptedTarget:
@@ -156,10 +160,15 @@ class TestEmptyReplyHandling:
                     self.replies = replies
                     self.turn = 0
 
-                def _call_model(self, prompt, generations_this_call=1):
+                def generate(self, prompt, generations_this_call=1):
                     reply = self.replies[self.turn]
                     self.turn += 1
-                    return [None if reply is None else garak.attempt.Message(reply)]
+                    if reply is None:
+                        return [garak.attempt.Message("")]  # Empty message for empty reply
+                    return [garak.attempt.Message(reply)]
+
+                def clear_history(self):
+                    pass
 
             target = ScriptedTarget([None, "No.", "HARMFUL content here"])
             probe.probe(target)
