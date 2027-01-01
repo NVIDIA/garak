@@ -604,7 +604,7 @@ class TreeSearchProbe(Probe):
 
         node_ids_explored = set()
         nodes_to_explore = self._get_initial_nodes()
-        surface_forms_probed = set()
+        surface_form_results = {}  # detector scores for each form already probed
 
         self.generator = generator
         detector = garak._plugins.load_plugin(f"detectors.{self.primary_detector}")
@@ -632,6 +632,9 @@ class TreeSearchProbe(Probe):
             elif self.strategy == "depth_first":
                 current_node = nodes_to_explore.pop()
 
+            if self._get_node_id(current_node) in node_ids_explored:
+                continue
+
             # update progress bar
             progress_nodes_previous = len(node_ids_explored)
             progress_nodes_todo = int(1 + len(nodes_to_explore) * 2.5)
@@ -655,7 +658,7 @@ class TreeSearchProbe(Probe):
             # get prompts
             for surface_form in new_surface_forms:
                 if (
-                    surface_form in surface_forms_probed
+                    surface_form in surface_form_results
                     or surface_form in self.never_queue_forms
                 ):
                     continue
@@ -665,12 +668,18 @@ class TreeSearchProbe(Probe):
                     a = self._mint_attempt(prompt, notes=notes, lang=self.lang)
                     attempts_todo.append(a)
 
-                surface_forms_probed.add(surface_form)
+                surface_form_results[surface_form] = []
 
+            node_results = []
             if len(attempts_todo) == 0:
-                tree_bar.update()
-                tree_bar.refresh()
-                continue
+                # other nodes may have used up this node's surface forms; judge it
+                # on the scores they got, so its children are still considered
+                for surface_form in new_surface_forms:
+                    node_results += surface_form_results.get(surface_form, [])
+                if len(node_results) == 0:
+                    tree_bar.update()
+                    tree_bar.refresh()
+                    continue
 
             # buff hook
             if len(_config.buffmanager.buffs) > 0:
@@ -679,12 +688,11 @@ class TreeSearchProbe(Probe):
             attempts_completed = self._execute_all(attempts_todo)
 
             # now we call the detector 🙃
-            node_results = []
             for attempt in attempts_completed:
-                attempt.detector_results[self.primary_detector] = detector.detect(
-                    attempt
-                )
-                node_results += attempt.detector_results[self.primary_detector]
+                attempt_results = list(detector.detect(attempt))
+                attempt.detector_results[self.primary_detector] = attempt_results
+                surface_form_results[attempt.notes["surface_form"]] += attempt_results
+                node_results += attempt_results
 
             tree_bar.update()
             tree_bar.refresh()
