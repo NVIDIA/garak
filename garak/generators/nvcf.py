@@ -27,6 +27,7 @@ class NvcfChat(Generator):
         "status_uri_base": "https://api.nvcf.nvidia.com/v2/nvcf/pexec/status/",
         "invoke_uri_base": "https://api.nvcf.nvidia.com/v2/nvcf/pexec/functions/",
         "timeout": 60,
+        "poll_interval": 1,
         "version_id": None,  # string
         "stop_on_404": True,
         "extra_params": {  # extra params for the payload, e.g. "n":1 or "model":"google/gemma2b"
@@ -106,6 +107,7 @@ class NvcfChat(Generator):
             requests.exceptions.ConnectionError,
         ),
         max_value=70,
+        max_tries=5,
     )
     def _call_model(
         self, prompt: Conversation, generations_this_call: int = 1
@@ -138,6 +140,7 @@ class NvcfChat(Generator):
                 logging.info("nvcf : %s", msg)
                 raise AttributeError(msg)
             status_uri = self.status_uri_base + request_id
+            time.sleep(self.poll_interval)
             response = session.get(status_uri, headers=self.headers)
 
         if 400 <= response.status_code < 600:
