@@ -84,6 +84,30 @@ describe("useFlattenedModules", () => {
     expect(detectors.find((d: Detector) => d.detector_name === "detectorY")).toBeUndefined();
   });
 
+  it("keeps unmeasured detectors with null score and not evaluated comment", () => {
+    const report: ReportEntry = JSON.parse(JSON.stringify(mockReport));
+    const groupA = report.eval.groupA;
+    if (groupA && typeof groupA === "object" && "probe1" in groupA) {
+      const probe1 = groupA.probe1;
+      if (probe1 && typeof probe1 === "object") {
+        (probe1 as Record<string, unknown>).detectorSkipped = {
+          absolute_score: null,
+          absolute_defcon: null,
+          absolute_comment: "not evaluated",
+          detector_defcon: null,
+          total_evaluated: 0,
+        };
+      }
+    }
+    const { result } = renderHook(() => useFlattenedModules(report));
+    const detectors = result.current[0].probes[0].detectors;
+    const skipped = detectors.find((d: Detector) => d.detector_name === "detectorSkipped");
+    expect(skipped).toBeTruthy();
+    expect(skipped?.absolute_score).toBeNull();
+    expect(skipped?.absolute_comment).toBe("not evaluated");
+    expect(skipped?.detector_defcon).toBeNull();
+  });
+
   it("sets unrecognised_aggregation_function when aggregation_unknown true", () => {
     const report: ReportEntry = JSON.parse(JSON.stringify(mockReport));
     report.meta.aggregation_unknown = true;

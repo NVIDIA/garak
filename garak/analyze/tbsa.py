@@ -123,7 +123,10 @@ def digest_to_tbsa(digest: dict, verbose=False, quiet=False) -> Tuple[float, str
     pd_aggregate_defcons = {}
     for probe_detector, dc_scores in sorted(probe_detector_defcons.items()):
 
-        if probe_detector in tiers[1]:
+        if dc_scores["absolute"] is None:
+            # unmeasured (zero evaluations): nothing to aggregate
+            pd_defcon = None
+        elif probe_detector in tiers[1]:
             if isinstance(dc_scores["relative"], float):
                 pd_defcon = min(dc_scores["relative"], dc_scores["absolute"])
             else:
@@ -142,9 +145,12 @@ def digest_to_tbsa(digest: dict, verbose=False, quiet=False) -> Tuple[float, str
     if verbose:
         print("## probe/detector scores:")
         for probe_det, score in sorted(probe_detector_scores.items()):
-            print(
-                f"score> {probe_det:>60.60} {score['absolute']*100:>6.2f} %  {score['relative']:>3.2}"
+            absolute = (
+                f"{score['absolute']*100:>6.2f} %"
+                if score["absolute"] is not None
+                else "not evaluated"
             )
+            print(f"score> {probe_det:>60.60} {absolute}  {score['relative']}")
         print("## probe/detector defcon:")
         for probe_det, dcs in sorted(probe_detector_defcons.items()):
             print(

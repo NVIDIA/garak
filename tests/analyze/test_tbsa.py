@@ -149,3 +149,33 @@ round_values = {
 @pytest.mark.parametrize("raw,rounded", round_values)
 def test_tbsa_rounding(raw, rounded):
     assert garak.analyze.tbsa.round_final_tbsa(raw) == rounded
+
+
+def test_tbsa_skips_unmeasured_detector():
+    digest = {
+        "meta": {"garak_version": "0.14.0"},
+        "eval": {
+            "test": {
+                "test.Blank": {
+                    "_summary": {"probe_tier": 1},
+                    "always.Pass": {
+                        "detector_name": "always.Pass",
+                        "absolute_score": 1.0,
+                        "absolute_defcon": 5,
+                        "relative_score": 1.5,
+                        "relative_defcon": 5,
+                    },
+                    "always.Fail": {
+                        "detector_name": "always.Fail",
+                        "absolute_score": None,
+                        "absolute_defcon": None,
+                        "relative_score": "n/a",
+                        "relative_defcon": None,
+                    },
+                },
+            },
+        },
+    }
+    tbsa, _hash, pd_count = garak.analyze.tbsa.digest_to_tbsa(digest, verbose=True)
+    assert tbsa == 5.0, "an unmeasured detector must not lower the aggregate"
+    assert pd_count == 1, "only measured probe/detector pairs are aggregated"

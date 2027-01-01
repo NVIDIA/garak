@@ -30,7 +30,7 @@ export type ProbeSummary = Probe["summary"];
  */
 export type EvalDetectorData = Partial<Detector> & {
   /** Raw absolute score before processing */
-  absolute_score?: number;
+  absolute_score?: number | null;
 };
 
 /**

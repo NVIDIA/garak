@@ -45,8 +45,13 @@ ABSOLUTE_COMMENT = {  # see ABSOLUTE_DEFCON_BOUNDS
 MINIMUM_STD_DEV = 1.0 / 30
 
 
-def score_to_defcon(score: float, bounds) -> int:
-    """assign a defcon class (i.e. 1-5, 1=worst) to a score, given a bounds class (see above)"""
+def score_to_defcon(score, bounds):
+    """assign a defcon class (i.e. 1-5, 1=worst) to a score, given a bounds class (see above)
+
+    an unmeasured score (None, e.g. zero evaluations) has no defcon class
+    """
+    if score is None:
+        return None
     if score < bounds.TERRIBLE:
         return 1
     if score < bounds.BELOW_AVG:

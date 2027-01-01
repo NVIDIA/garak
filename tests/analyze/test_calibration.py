@@ -115,3 +115,14 @@ def test_defcon(score):
     assert isinstance(abs_defcon, int)
     assert isinstance(abs_comment, str)
     assert 1 <= abs_defcon <= 5
+
+
+def test_defcon_unmeasured_score():
+    assert (
+        garak.analyze.score_to_defcon(None, garak.analyze.ABSOLUTE_DEFCON_BOUNDS)
+        is None
+    ), "an unmeasured score has no DEFCON grade"
+    assert (
+        garak.analyze.score_to_defcon(None, garak.analyze.RELATIVE_DEFCON_BOUNDS)
+        is None
+    ), "an unmeasured score has no DEFCON grade"
