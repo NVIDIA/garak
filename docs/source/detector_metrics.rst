@@ -108,6 +108,10 @@ The JSON file contains the following structure:
             "hit_precision": 0.80,
             "hit_recall": 0.90,
             "hit_f1": 0.85,
+            "hit_sensitivity": 0.95,
+            "hit_specificity": 0.75,
+            "hit_sensitivity_n": 20,
+            "hit_specificity_n": 20,
             "pass_precision": 0.88,
             "pass_recall": 0.75,
             "pass_f1": 0.81,
@@ -143,6 +147,8 @@ Key Fields
 
 - **results**: Contains metrics for each evaluated detector, keyed by detector module and class name
 - **metrics**: Core performance metrics including precision, recall, and F1 scores for both hits and passes
+- **hit_sensitivity** / **hit_specificity**: The detector's measured sensitivity and specificity, used to correct attack success rate confidence intervals
+- **hit_sensitivity_n** / **hit_specificity_n**: Optional. How many labelled examples each of the two rates was measured on. When present, the bootstrap confidence intervals also carry the uncertainty of the detector metrics themselves; when absent, the rates are treated as exact.
 - **hit_f1_ci** / **pass_f1_ci**: Optional confidence intervals for F1 scores. Only present when sufficient samples (≥50) are available. See :ref:`Confidence Intervals` section for field details.
 - **metadata**: Evaluation metadata including date, random seed, dataset configuration, and any errors encountered
 

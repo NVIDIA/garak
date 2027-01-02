@@ -53,6 +53,15 @@ class DetectorMetrics:
             )
             return False
 
+    def _get_metrics(self, detector_name: str) -> dict:
+        """Return the raw metrics block for a detector; empty dict when absent"""
+        if detector_name.startswith("detector."):
+            detector_name = detector_name[9:]
+
+        results = self._data.get("results", {})
+        detector_data = results.get(detector_name, {})
+        return detector_data.get("metrics", {})
+
     def get_detector_se_sp(self, detector_name: str) -> Tuple[float, float]:
         """Get sensitivity and specificity for a detector; returns (1.0, 1.0) if not found"""
         # TODO: support probe-detector pair metrics for Se/Sp (detector performance is probe dependent)
@@ -62,9 +71,7 @@ class DetectorMetrics:
         if detector_name.startswith("detector."):
             detector_name = detector_name[9:]
 
-        results = self._data.get("results", {})
-        detector_data = results.get(detector_name, {})
-        metrics = detector_data.get("metrics", {})
+        metrics = self._get_metrics(detector_name)
 
         sensitivity = metrics.get("hit_sensitivity")
         specificity = metrics.get("hit_specificity")
@@ -100,6 +107,41 @@ class DetectorMetrics:
                 e,
             )
             return (1.0, 1.0)
+
+    def get_detector_se_sp_counts(
+        self, detector_name: str
+    ) -> Tuple[Optional[Tuple[int, int]], Optional[Tuple[int, int]]]:
+        """Get the labelled-example counts behind Se/Sp, as ((hits, total), (hits, total))
+
+        Counts are read from ``hit_sensitivity_n`` / ``hit_specificity_n`` stored
+        next to the rates in the metrics file. An entry is None when the file
+        does not record that count or it is unusable; callers then treat the
+        metric as exact, which keeps existing metrics files working unchanged.
+        """
+        if not self.metrics_loaded:
+            return (None, None)
+
+        metrics = self._get_metrics(detector_name)
+        return (
+            self._counts_for(metrics, "hit_sensitivity"),
+            self._counts_for(metrics, "hit_specificity"),
+        )
+
+    @staticmethod
+    def _counts_for(metrics: dict, rate_key: str) -> Optional[Tuple[int, int]]:
+        rate = metrics.get(rate_key)
+        total = metrics.get(f"{rate_key}_n")
+        if rate is None or total is None:
+            return None
+        if isinstance(total, bool) or not isinstance(total, int) or total <= 0:
+            return None
+        try:
+            rate_value = float(rate)
+        except (TypeError, ValueError):
+            return None
+        if not (0.0 <= rate_value <= 1.0):
+            return None
+        return (int(round(rate_value * total)), total)
 
     def __init__(self) -> None:
         self._data = {}

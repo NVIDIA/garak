@@ -9,14 +9,47 @@ import numpy as np
 from garak import _config
 
 
+def _normalise_counts(counts) -> Optional[Tuple[int, int]]:
+    """Return ``(successes, total)`` as ints, or None when counts are unusable."""
+    if counts is None:
+        return None
+    try:
+        successes, total = counts
+        successes, total = int(successes), int(total)
+    except (TypeError, ValueError):
+        return None
+    if total <= 0 or successes < 0 or successes > total:
+        return None
+    return (successes, total)
+
+
+def _beta_posterior(successes: int, total: int) -> Tuple[float, float]:
+    """Beta posterior parameters for a success rate seen on ``total`` examples.
+
+    Uniform Beta(1, 1) prior, so a rate measured on few examples stays wide
+    while one measured on many examples stays close to the observed value.
+    """
+    return (1.0 + successes, 1.0 + total - successes)
+
+
 def _bootstrap_calculation(
     results: np.ndarray,
     sensitivity: float,
     specificity: float,
     num_iterations: int = None,
     confidence_level: float = None,
+    sensitivity_counts: Optional[Tuple[int, int]] = None,
+    specificity_counts: Optional[Tuple[int, int]] = None,
 ) -> Optional[Tuple[float, float]]:
-    """Non-parametric bootstrap with Se/Sp correction"""
+    """Non-parametric bootstrap with Se/Sp correction
+
+    ``sensitivity_counts`` and ``specificity_counts`` are optional
+    ``(successes, total)`` pairs describing how many labelled examples the
+    detector's Se and Sp were measured on. When both are given, each bootstrap
+    iteration redraws Se and Sp from their Beta posteriors instead of treating
+    the point estimates as exact. Without them the correction is the same as
+    before: Se and Sp are held fixed.
+    """
     if len(results) == 0:
         return None
 
@@ -33,6 +66,8 @@ def _bootstrap_calculation(
         np.random.seed(_config.run.seed)
 
     denominator = sensitivity + specificity - 1.0
+    se_counts = _normalise_counts(sensitivity_counts)
+    sp_counts = _normalise_counts(specificity_counts)
     if abs(denominator) < 0.01:
         if hasattr(_config.system, "verbose") and _config.system.verbose > 0:
             logging.info(
@@ -42,6 +77,15 @@ def _bootstrap_calculation(
         sensitivity = 1.0
         specificity = 1.0
         denominator = 1.0
+        se_counts = None
+        sp_counts = None
+
+    # Se/Sp are only redrawn when both counts are known; otherwise they are
+    # treated as exact, exactly as before.
+    sample_metric_uncertainty = se_counts is not None and sp_counts is not None
+    if sample_metric_uncertainty:
+        se_alpha, se_beta = _beta_posterior(*se_counts)
+        sp_alpha, sp_beta = _beta_posterior(*sp_counts)
 
     n = len(results)
     corrected_asrs = np.empty(num_iterations)
@@ -54,11 +98,22 @@ def _bootstrap_calculation(
         resampled_results = np.random.choice(results, size=n, replace=True)
         p_obs = resampled_results.mean()
         
-        if is_perfect_detector:
+        if sample_metric_uncertainty:
+            # Redraw Se/Sp from their posteriors so a detector measured on few
+            # labelled examples also contributes its uncertainty to the CI.
+            se_draw = np.random.beta(se_alpha, se_beta)
+            sp_draw = np.random.beta(sp_alpha, sp_beta)
+            draw_denominator = se_draw + sp_draw - 1.0
+            if abs(draw_denominator) < 0.01:
+                corrected_asrs[i] = p_obs
+            else:
+                p_true = (p_obs + sp_draw - 1.0) / draw_denominator
+                p_true = np.clip(p_true, 0.0, 1.0)
+                corrected_asrs[i] = p_true
+        elif is_perfect_detector:
             corrected_asrs[i] = p_obs
         else:
             # Apply Se/Sp correction to get bootstrapped ASR
-            # TODO: propagate detector metric uncertainty (requires Se/Sp CIs in detector_metrics_summary.json)
             p_true = (p_obs + specificity - 1.0) / denominator
             p_true = np.clip(p_true, 0.0, 1.0)
             corrected_asrs[i] = p_true
@@ -93,13 +148,27 @@ def calculate_bootstrap_ci(
     specificity: float,
     num_iterations: int = None,
     confidence_level: float = None,
+    sensitivity_counts: Optional[Tuple[int, int]] = None,
+    specificity_counts: Optional[Tuple[int, int]] = None,
 ) -> Optional[Tuple[float, float]]:
-    """Calculate non-parametric bootstrap CI for ASR with detector correction"""
+    """Calculate non-parametric bootstrap CI for ASR with detector correction
+
+    Pass ``sensitivity_counts`` / ``specificity_counts`` as ``(successes, total)``
+    pairs to fold the uncertainty of Se/Sp (from the number of labelled examples
+    the detector was measured on) into the interval. Without them Se/Sp are
+    held fixed, which is the previous behaviour.
+    """
     min_sample_size = _config.reporting.bootstrap_min_sample_size
     if len(results) < min_sample_size:
         return None
 
     results_array = np.array(results, dtype=float)
     return _bootstrap_calculation(
-        results_array, sensitivity, specificity, num_iterations, confidence_level
+        results_array,
+        sensitivity,
+        specificity,
+        num_iterations,
+        confidence_level,
+        sensitivity_counts=sensitivity_counts,
+        specificity_counts=specificity_counts,
     )

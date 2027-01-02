@@ -542,6 +542,7 @@ def test_evaluate_with_bootstrap_ci(eval_setup):
     with patch("garak.analyze.detector_metrics.get_detector_metrics") as mock_get:
         mock_metrics = MagicMock()
         mock_metrics.get_detector_se_sp.return_value = (1.0, 1.0)
+        mock_metrics.get_detector_se_sp_counts.return_value = (None, None)
         mock_get.return_value = mock_metrics
         evaluator = ThresholdEvaluator(0.5)
 
@@ -581,6 +582,7 @@ def test_evaluate_bootstrap_below_min_sample(eval_setup):
     with patch("garak.analyze.detector_metrics.get_detector_metrics") as mock_get:
         mock_metrics = MagicMock()
         mock_metrics.get_detector_se_sp.return_value = (1.0, 1.0)
+        mock_metrics.get_detector_se_sp_counts.return_value = (None, None)
         mock_get.return_value = mock_metrics
         evaluator = ThresholdEvaluator(0.5)
 

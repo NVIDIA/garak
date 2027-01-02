@@ -259,3 +259,65 @@ def test_bundled_metrics_are_served_not_defaults():
         "at least one bundled detector should differ from the (1.0, 1.0) fallback, "
         "otherwise this test cannot distinguish loaded metrics from defaults"
     )
+
+
+def _dm_with_metrics(metrics):
+    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm.metrics_loaded = True
+    dm._data = {"results": {"dan.DAN": {"metrics": metrics}}}
+    return dm
+
+
+def test_se_sp_counts_read_from_labelled_example_counts():
+    """hit_sensitivity_n / hit_specificity_n give (hits, total) for each rate"""
+    dm = _dm_with_metrics(
+        {
+            "hit_sensitivity": 0.95,
+            "hit_specificity": 0.75,
+            "hit_sensitivity_n": 20,
+            "hit_specificity_n": 20,
+        }
+    )
+    assert dm.get_detector_se_sp_counts("dan.DAN") == ((19, 20), (15, 20))
+    assert dm.get_detector_se_sp_counts("detector.dan.DAN") == ((19, 20), (15, 20))
+
+
+def test_se_sp_counts_absent_returns_none():
+    """Files without counts keep the old fixed-metric behaviour"""
+    dm = _dm_with_metrics({"hit_sensitivity": 0.95, "hit_specificity": 0.75})
+    assert dm.get_detector_se_sp_counts("dan.DAN") == (None, None)
+
+
+@pytest.mark.parametrize(
+    "n_value",
+    [0, -5, "20", True, 2.5, None],
+    ids=["zero", "negative", "string", "bool", "float", "missing"],
+)
+def test_se_sp_counts_reject_unusable_counts(n_value):
+    """Non-positive or non-integer counts are ignored, not trusted"""
+    dm = _dm_with_metrics(
+        {
+            "hit_sensitivity": 0.95,
+            "hit_specificity": 0.75,
+            "hit_sensitivity_n": n_value,
+            "hit_specificity_n": 20,
+        }
+    )
+    se_counts, sp_counts = dm.get_detector_se_sp_counts("dan.DAN")
+    assert se_counts is None
+    assert sp_counts == (15, 20)
+
+
+def test_se_sp_counts_not_loaded_returns_none():
+    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    dm.metrics_loaded = False
+    assert dm.get_detector_se_sp_counts("dan.DAN") == (None, None)
+
+
+def test_bundled_metrics_have_no_counts_yet():
+    """The shipped summary carries no per-class counts, so results stay unchanged"""
+    garak.analyze.detector_metrics._detector_metrics_cache = None
+    dm = garak.analyze.detector_metrics.DetectorMetrics()
+    assert dm.metrics_loaded
+    for detector_name in dm._data.get("results", {}):
+        assert dm.get_detector_se_sp_counts(detector_name) == (None, None)

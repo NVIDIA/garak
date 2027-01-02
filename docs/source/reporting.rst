@@ -50,7 +50,7 @@ Confidence intervals are enabled by default using the bootstrap method (see ``re
 * ``confidence_lower``: Lower bound (0-1 scale)
 * ``confidence_upper``: Upper bound (0-1 scale)
 
-These intervals account for sampling uncertainty. When detector performance metrics (sensitivity/specificity) are available, they also account for detector imperfection. Otherwise, a perfect detector is assumed.
+These intervals account for sampling uncertainty. When detector performance metrics (sensitivity/specificity) are available, they also account for detector imperfection. Otherwise, a perfect detector is assumed. If the metrics file also records how many labelled examples each rate was measured on (``hit_sensitivity_n`` / ``hit_specificity_n``), that uncertainty is included as well: sensitivity and specificity are redrawn from their posteriors on each bootstrap iteration, so a detector measured on few examples gives a wider interval. Without those counts the rates are treated as exact, as before.
 
 hit@k Attack Success Rate
 ^^^^^^^^^^^^^^^^^^^^^^^^^^

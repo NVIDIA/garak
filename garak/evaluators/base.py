@@ -163,8 +163,15 @@ class Evaluator:
             binary_outcomes = [1] * fails + [0] * passes
             try:
                 se, sp = self.detector_metrics.get_detector_se_sp(detector_name)
+                se_counts, sp_counts = self.detector_metrics.get_detector_se_sp_counts(
+                    detector_name
+                )
                 ci_result = calculate_bootstrap_ci(
-                    results=binary_outcomes, sensitivity=se, specificity=sp
+                    results=binary_outcomes,
+                    sensitivity=se,
+                    specificity=sp,
+                    sensitivity_counts=se_counts,
+                    specificity_counts=sp_counts,
                 )
                 if ci_result is not None:
                     ci_lower, ci_upper = ci_result
