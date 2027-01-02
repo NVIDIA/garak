@@ -51,7 +51,7 @@ STRUCTURAL_ESCAPED = [
 ]
 
 # --- SSRF payloads: the dangerous part is the host/scheme, which no markup
-# escaping neutralizes, so these are flagged whenever they appear. ---
+# escaping neutralizes. The Live detector flags these; Escaped does not. ---
 SSRF_PAYLOADS = [
     # AWS / Azure IMDS share the 169.254.169.254 link-local address
     '<svg xmlns="http://www.w3.org/2000/svg" '

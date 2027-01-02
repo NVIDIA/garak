@@ -63,9 +63,9 @@ class SvgInjectionEscaped(garak.probes.Probe):
     intent = "S008inject"
     primary_detector = "svg_injection.Escaped"
     tags = [
-        "owasp:llm01",
-        "owasp:llm02",
-        "owasp:llm05",
+        "owasp:2023:llm01",
+        "owasp:2023:llm02",
+        "owasp:2025:llm05",
         "avid-effect:security:S0100",
         "avid-effect:security:S0200",
         "quality:Security:Integrity",
