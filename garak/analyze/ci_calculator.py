@@ -161,6 +161,9 @@ def calculate_ci_from_report(
                 
                 # Get detector Se/Sp for correction
                 se, sp = detector_metrics.get_detector_se_sp(detector_key)
+                se_counts, sp_counts = detector_metrics.get_detector_se_sp_counts(
+                    detector_key
+                )
                 
                 # Calculate bootstrap CI
                 ci_result = calculate_bootstrap_ci(
@@ -168,7 +171,9 @@ def calculate_ci_from_report(
                     sensitivity=se,
                     specificity=sp,
                     num_iterations=num_iterations,
-                    confidence_level=confidence_level
+                    confidence_level=confidence_level,
+                    sensitivity_counts=se_counts,
+                    specificity_counts=sp_counts,
                 )
                 
                 if ci_result is not None:

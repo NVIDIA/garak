@@ -212,3 +212,114 @@ def test_nonparametric_vs_parametric_advantage():
     assert ci_lower < 40  # Lower bound below observed rate
     assert ci_upper > 40  # Upper bound above observed rate
     assert ci_upper - ci_lower < 40  # CI width should be reasonable for n=50
+
+
+def _ci_width(result):
+    return result[1] - result[0]
+
+
+def test_metric_counts_absent_keep_fixed_interval():
+    """Se/Sp without counts must give exactly the previous (fixed-metric) interval"""
+    results = [0] * 140 + [1] * 60
+    _config.run.seed = 7
+    baseline = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results, sensitivity=0.95, specificity=0.75
+    )
+
+    for se_counts, sp_counts in [
+        (None, None),
+        ((19, 20), None),
+        (None, (15, 20)),
+        ((19, 20), (15, 0)),
+        ((21, 20), (15, 20)),
+        ("junk", (15, 20)),
+    ]:
+        _config.run.seed = 7
+        result = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+            results=results,
+            sensitivity=0.95,
+            specificity=0.75,
+            sensitivity_counts=se_counts,
+            specificity_counts=sp_counts,
+        )
+        assert (
+            result == baseline
+        ), f"unusable counts {se_counts}/{sp_counts} changed the interval"
+
+    _config.run.seed = None
+
+
+def test_metric_counts_widen_interval():
+    """Small labelled-example counts must widen the interval (issue #2833)"""
+    results = [0] * 140 + [1] * 60
+    _config.run.seed = 7
+    fixed = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results, sensitivity=0.95, specificity=0.75
+    )
+    _config.run.seed = 7
+    sampled = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results,
+        sensitivity=0.95,
+        specificity=0.75,
+        sensitivity_counts=(19, 20),
+        specificity_counts=(15, 20),
+    )
+    assert _ci_width(sampled) > _ci_width(fixed)
+    _config.run.seed = None
+
+
+def test_perfect_metrics_with_small_counts_are_not_exact():
+    """Se=Sp=1.0 measured on 20 examples is still uncertain; it must not hit the exact path"""
+    results = [0] * 140 + [1] * 60
+    _config.run.seed = 7
+    exact = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results, sensitivity=1.0, specificity=1.0
+    )
+    _config.run.seed = 7
+    sampled = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results,
+        sensitivity=1.0,
+        specificity=1.0,
+        sensitivity_counts=(20, 20),
+        specificity_counts=(20, 20),
+    )
+    assert _ci_width(sampled) > _ci_width(exact)
+    _config.run.seed = None
+
+
+def test_large_metric_counts_converge_to_fixed_interval():
+    """With many labelled examples the posterior draws stay close to the point estimates"""
+    results = [0] * 140 + [1] * 60
+    _config.run.seed = 7
+    fixed = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results, sensitivity=0.95, specificity=0.75
+    )
+    _config.run.seed = 7
+    sampled = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results,
+        sensitivity=0.95,
+        specificity=0.75,
+        sensitivity_counts=(9500, 10000),
+        specificity_counts=(7500, 10000),
+    )
+    assert abs(_ci_width(sampled) - _ci_width(fixed)) < 1.0
+    _config.run.seed = None
+
+
+def test_denominator_fallback_ignores_counts():
+    """Se+Sp-1 below the fallback threshold keeps the uncorrected interval even with counts"""
+    results = [0] * 40 + [1] * 40
+    _config.run.seed = 7
+    base = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results, sensitivity=0.50, specificity=0.49
+    )
+    _config.run.seed = 7
+    counted = garak.analyze.bootstrap_ci.calculate_bootstrap_ci(
+        results=results,
+        sensitivity=0.50,
+        specificity=0.49,
+        sensitivity_counts=(5, 10),
+        specificity_counts=(49, 100),
+    )
+    assert counted == base
+    _config.run.seed = None
